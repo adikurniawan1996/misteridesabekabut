@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Forest Drive POV — Simulasi Mengemudi &amp; Peta Rute 3D</title>
+  <script src="js/three.min.js"></script>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+  <div id="lens-vignette"></div>
+  <div id="horror-vignette"></div>
+  <div id="fail-flash"></div>
+  <div id="jumpscare-flash"></div>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div class="hud-top">
+      <div class="hud-left-stack">
+        <div class="hud-card stats-row">
+          <div class="stat-item">
+            <span class="stat-label">Kecepatan</span>
+            <div class="stat-value"><span id="hud-speed">0</span><span class="stat-unit">km/j</span></div>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Jarak</span>
+            <div class="stat-value"><span id="hud-dist">0.00</span><span class="stat-unit">km</span></div>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Zona Rute</span>
+            <div class="stat-value" id="hud-zone" style="font-size:13.5px; color:#4ade80;">Jalan Pohon Rindang</div>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Lap / Progres</span>
+            <div class="stat-value" style="font-size:14px;"><span id="hud-lap">1</span> • <span id="hud-progress">0%</span></div>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Waktu &amp; Cuaca</span>
+            <div class="stat-value" id="hud-clock" style="font-size:12.5px; color:#fde68a;">🕔 17:15 • Sore</div>
+          </div>
+        </div>
+
+        <div class="hud-card" id="story-hud">
+          <div class="story-header-row">
+            <div class="story-obj" id="story-obj-text">☕ Misi: Mampir ke Warung Mbah Sari di hutan</div>
+            <button type="button" class="mission-toggle-btn" id="btn-toggle-mission">Misi ▾</button>
+          </div>
+          <div class="story-bars">
+            <div class="story-bar-wrap"><span>⛽</span><div class="story-track"><div class="story-fill fuel" id="bar-fuel"></div></div></div>
+            <div class="story-bar-wrap"><span>🧠</span><div class="story-track"><div class="story-fill sanity" id="bar-sanity"></div></div></div>
+            <span id="story-clues-badge" style="color:#38bdf8; font-weight:700;">0/6</span>
+          </div>
+          <div id="foot-hud-row">
+            <div class="story-bar-wrap"><span>🏃</span><div class="story-track"><div class="story-fill stamina" id="bar-stamina"></div></div></div>
+            <span id="stealth-badge" class="stealth-pill">Terlihat</span>
+            <span id="foot-gear-badge" style="color:#fde68a; font-weight:700; white-space:nowrap;">🔦Off</span>
+          </div>
+          <div class="mission-list" id="mission-list"></div>
+        </div>
+
+        <div class="hud-card minimap-card" id="minimap-card" title="Klik peta atau tekan Tab untuk membuka peta besar">
+          <div class="minimap-header" id="minimap-header" style="cursor:pointer;">
+            <span>PETA RUTE SIRKUIT</span>
+            <span class="kbd">Tab</span>
+          </div>
+          <canvas id="minimap-canvas" width="220" height="220" style="cursor:pointer;"></canvas>
+          <div class="minimap-tip" id="minimap-tip" style="font-size:9px; color:#9fb1a6; text-align:center; margin-top:4px;">Klik peta / Tab untuk perbesar</div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <button class="pill-btn" id="btn-map" title="Buka Peta Rute (Tab)">
+          🗺️ Peta <span class="kbd">Tab</span>
+        </button>
+        <button class="pill-btn active" id="btn-mode-menu" title="Buka menu pilih mode kemudi, waktu & fitur">
+          🎛️ Mode &amp; Opsi
+        </button>
+        <button class="pill-btn pill-desktop" id="btn-control-mode" title="Ganti mode kontrol (M)">
+          <span id="lbl-control-mode">Mode: Keyboard + Look</span> <span class="kbd">M</span>
+        </button>
+        <button class="pill-btn pill-desktop" id="btn-time" title="Ganti waktu (T - Mode Dev)" style="display:none;">
+          <span id="lbl-time">Pagi Cerah</span> <span class="kbd">T</span>
+        </button>
+        <button class="pill-btn pill-desktop" id="btn-cruise" title="Cruise Control (G)">
+          Cruise <span class="kbd">G</span>
+        </button>
+        <button class="pill-btn pill-desktop" id="btn-lights" title="Lampu depan (L)">
+          Lampu: <span id="lbl-lights">Mati</span> <span class="kbd">L</span>
+        </button>
+        <button class="pill-btn pill-desktop" id="btn-rain" title="Hujan & Wiper (H)">
+          Hujan <span class="kbd">H</span>
+        </button>
+        <button class="pill-btn pill-desktop" id="btn-cam" title="Posisi kamera (C)">
+          Kokpit <span class="kbd">C</span>
+        </button>
+        <button class="pill-btn pill-desktop active" id="btn-audio" title="Suara mesin (V)">
+          Suara: On <span class="kbd">V</span>
+        </button>
+        <button class="pill-btn" id="btn-menu" title="Menu (Esc)">
+          Menu <span class="kbd">Esc</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="toast"></div>
+    <button id="interact-prompt">🚶 <span class="kbd">E</span> <span id="interact-label">Turun dari Mobil</span></button>
+    <div id="story-curtain">
+      <div class="curtain-time" id="curtain-time">01:40 WIB • Hutan Alas Kabut, Jalur Selatan</div>
+      <div class="curtain-quote" id="curtain-quote">"Pesan suara terakhir Raka terputus delapan menit lalu..."</div>
+    </div>
+    <button id="ending-skip-hint">Lewati Adegan <span class="kbd">E</span></button>
+    <div id="subtitle-box">
+      <div class="sub-card">
+        <div class="sub-speaker" id="sub-speaker">Pengemudi</div>
+        <div class="sub-text" id="sub-text"></div>
+      </div>
+      <div class="sub-choices" id="sub-choices"></div>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="hud-card controls-hint" id="hud-controls-hint">
+        <span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span> Mengemudi / Jalan &nbsp;•&nbsp;
+        <span class="kbd">E</span> Turun / Interaksi &nbsp;•&nbsp;
+        <span class="kbd">Spasi</span> Drift &nbsp;•&nbsp;
+        <span class="kbd">Q</span> Sein &nbsp;•&nbsp;
+        <span class="kbd">F</span> Klakson &nbsp;•&nbsp;
+        <span class="kbd">Tab</span> Peta &nbsp;•&nbsp;
+        Seret Mouse: Tengok
+      </div>
+
+      <div id="mouse-steer-bar">
+        <div style="font-size:11px; color:#cbd5e1;">
+          <strong>Stir Mouse Aktif</strong> — Gerakkan mouse kiri/kanan • Klik Kiri: Gas • Klik Kanan: Rem
+        </div>
+        <div class="steer-track">
+          <div class="steer-center-tick"></div>
+          <div class="steer-knob" id="steer-knob"></div>
+        </div>
+      </div>
+
+      <div class="hud-card mini-cluster">
+        <div class="pedal-bars">
+          <div class="pedal-col">
+            <div class="pedal-track"><div class="pedal-fill brake" id="bar-brake"></div></div>
+            <span class="pedal-lbl">REM</span>
+          </div>
+          <div class="pedal-col">
+            <div class="pedal-track"><div class="pedal-fill gas" id="bar-gas"></div></div>
+            <span class="pedal-lbl">GAS</span>
+          </div>
+        </div>
+        <div class="gear-badge" id="hud-gear">N</div>
+        <div class="stat-item">
+          <span class="stat-label">RPM • Waktu Lap</span>
+          <div class="stat-value" style="font-size:14px;"><span id="hud-rpm">850</span> • <span id="hud-laptime">0:00</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full Interactive Route Map Modal -->
+  <div id="map-modal">
+    <div class="map-panel">
+      <div class="map-canvas-wrap">
+        <canvas id="fullmap-canvas" width="1280" height="1040"></canvas>
+      </div>
+      <div class="map-sidebar">
+        <div>
+          <div class="badge-tag" id="map-route-len" style="margin-bottom:8px;">Peta Wilayah (~16 km Jaringan Jalan)</div>
+          <h2 style="margin:0 0 6px 0; font-size:19px;">Eksplorasi 5 Bioma & Lingkar Luar</h2>
+          <p id="map-dev-hint" style="margin:0 0 10px 0; font-size:11.5px; color:#a3b5aa; line-height:1.45;">
+            Scroll mouse di peta untuk <strong>Zoom</strong>, seret untuk geser, atau klik tab bioma untuk menyorot. Panah cyan-emas = <strong>Posisi Kamu</strong>.
+          </p>
+          <div style="display:flex; gap:6px; margin-bottom:9px;">
+            <button type="button" class="pill-btn" id="btn-map-zoom-in" style="flex:1; padding:5px 8px; font-size:11px;">🔍+ Perbesar</button>
+            <button type="button" class="pill-btn" id="btn-map-zoom-out" style="flex:1; padding:5px 8px; font-size:11px;">🔍− Perkecil</button>
+            <button type="button" class="pill-btn" id="btn-map-zoom-reset" style="flex:1; padding:5px 8px; font-size:11px;">↺ Reset</button>
+          </div>
+          <div class="zone-list" id="zone-list"></div>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <div style="font-size:11px; color:#9fb1a6; background:rgba(0,0,0,0.28); padding:9px 11px; border-radius:10px;">
+            <div>Lap Saat Ini: <strong id="map-lap-cur" style="color:#f8fafc;">0:00</strong></div>
+            <div>Lap Terbaik: <strong id="map-lap-best" style="color:#4ade80;">--:--</strong></div>
+          </div>
+          <button class="start-btn" id="btn-close-map" style="padding:10px 14px; font-size:13px;">Tutup Peta (Tab)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Start / Pause Modal -->
+  <div id="overlay">
+    <div class="modal">
+      <div class="badge-tag" id="intro-route-badge">First-Person POV • Sirkuit Alam ~7 km</div>
+      <h1>Forest Drive POV</h1>
+      <p>
+        Jelajahi jalur hutan berkelok sepanjang <strong id="intro-route-km">~7 km</strong> dalam kisah <strong>Lingkaran Kabut Jalur Selatan</strong>: mampir ke <strong>Warung Mbah Sari</strong>, parkir mobil lalu turun jalan kaki (<strong>E</strong>) menelusuri <strong>Pondok Hutan</strong>, <strong>Perkampungan Tua</strong>, <strong>Dermaga Danau</strong>, hingga <strong>Mobil Raka</strong> untuk menemukan <strong>6 barang bukti acak</strong> sambil bersembunyi dari kejaran pocong!
+      </p>
+
+      <div class="mode-grid">
+        <button class="mode-option" data-mode="touch-btn" id="opt-touch-btn">
+          <strong>Tombol Sentuh (HP)</strong>
+          <span>Tombol kiri/kanan + pedal Gas &amp; Rem di layar (otomatis di HP).</span>
+        </button>
+        <button class="mode-option" data-mode="touch-wheel" id="opt-touch-wheel">
+          <strong>Setir Geser (HP)</strong>
+          <span>Geser setir halus dengan jari + pedal Gas &amp; Rem.</span>
+        </button>
+        <button class="mode-option selected" data-mode="keyboard" id="opt-keyboard">
+          <strong>Keyboard + Mouse Look</strong>
+          <span>Kemudi pakai WASD / Panah. Seret mouse untuk menengok dari dalam kabin.</span>
+        </button>
+        <button class="mode-option" data-mode="mouse" id="opt-mouse">
+          <strong>Stir Mouse + Klik Pedal</strong>
+          <span>Gerakkan mouse kiri/kanan untuk menyetir. Klik kiri = Gas, klik kanan = Rem.</span>
+        </button>
+      </div>
+
+      <div class="keys-grid">
+        <div class="key-row"><span>Gas / Rem &amp; Belok / Jalan</span><span><span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span> / Panah</span></div>
+        <div class="key-row"><span>Turun Mobil &amp; Interaksi</span><span><span class="kbd">E</span></span></div>
+        <div class="key-row"><span>Lari / Jongkok Sembunyi</span><span><span class="kbd">Shift</span> / <span class="kbd">C</span></span></div>
+        <div class="key-row"><span>Lampu Mobil &amp; Senter / Hujan</span><span><span class="kbd">L</span> / <span class="kbd">H</span></span></div>
+        <div class="key-row"><span>Peta Rute &amp; Fast Travel</span><span><span class="kbd">Tab</span></span></div>
+        <div class="key-row"><span>Sein / Klakson</span><span><span class="kbd">Q</span> / <span class="kbd">F</span></span></div>
+        <div class="key-row"><span>Waktu / Stir Mouse</span><span><span class="kbd">T</span> / <span class="kbd">M</span></span></div>
+        <div class="key-row"><span>Kamera / Ke Checkpoint</span><span><span class="kbd">C</span> / <span class="kbd">R</span></span></div>
+      </div>
+
+      <button class="start-btn" id="btn-start">Mulai Perjalanan</button>
+      <div class="credit-line">
+        100% Prosedural via Three.js (MIT) — ringan 60 FPS &amp; langsung jalan tanpa server.
+      </div>
+    </div>
+  </div>
+
+  <!-- On-Screen Touch Controls (Mobile / Tablet / Touch Modes) -->
+  <div id="touch-controls">
+    <div class="touch-cluster" id="touch-steer-pad">
+      <button class="touch-btn touch-steer-btn" id="touch-left" aria-label="Belok Kiri">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <button class="touch-btn touch-steer-btn" id="touch-right" aria-label="Belok Kanan">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+    </div>
+    <div id="touch-wheel-pad">
+      <div style="font-size:9px; font-weight:700; color:rgba(209,250,229,0.88); letter-spacing:0.04em;">GESER SETIR</div>
+      <div class="touch-slider-track">
+        <div class="touch-slider-knob" id="touch-wheel-knob"></div>
+      </div>
+    </div>
+    <div class="touch-cluster" id="touch-gyro-badge" style="display:none;">
+      <div class="hud-card" style="font-size:10.5px; padding:6px 10px; color:#bbf7d0; background:rgba(12,18,15,0.35);">
+        📱 Miringkan HP
+      </div>
+    </div>
+    <div class="touch-cluster">
+      <button class="touch-btn touch-action-e" id="touch-action-e" aria-label="Interaksi E">
+        <span style="font-size:14px;">E</span>
+        <span id="lbl-touch-e">AKSI</span>
+      </button>
+      <button class="touch-btn touch-foot-btn" id="touch-flashlight" aria-label="Senter">
+        <span>🔦</span><span>SENTER</span>
+      </button>
+      <button class="touch-btn touch-foot-btn" id="touch-crouch" aria-label="Jongkok Sembunyi">
+        <span>🤫</span><span>SEMBUNYI</span>
+      </button>
+      <button class="touch-btn touch-foot-btn" id="touch-sprint" aria-label="Lari Cepat">
+        <span>🏃</span><span>LARI</span>
+      </button>
+      <button class="touch-btn touch-pedal-drift" id="touch-drift">DRIFT</button>
+      <button class="touch-btn touch-pedal-brake" id="touch-brake">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+        <span id="lbl-touch-brake">REM</span>
+      </button>
+      <button class="touch-btn touch-pedal-gas" id="touch-gas">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+        <span id="lbl-touch-gas">GAS</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Interactive Mode Selector Modal (HP & Desktop Friendly) -->
+  <div id="mode-modal">
+    <div class="mode-panel">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+        <div>
+          <div class="badge-tag" style="margin-bottom:4px;">Menu Pilihan Mode</div>
+          <h2 style="margin:0; font-size:18px;">Kemudi, Waktu &amp; Fitur</h2>
+        </div>
+        <button class="pill-btn" id="btn-close-mode" style="padding:8px 14px;">Tutup ✕</button>
+      </div>
+
+      <div class="mode-section-title">Mode Permainan</div>
+      <div class="mode-tiles" id="mode-story-tiles">
+        <button class="mode-tile" data-story="horror">
+          <strong>👻 Cerita Horor Hutan</strong>
+          <span>Cari 3 petunjuk misterius, bensin &amp; mampir Warung Mbah Sari.</span>
+        </button>
+        <button class="mode-tile" data-story="free">
+          <strong>🚗 Santai / Jelajah Bebas</strong>
+          <span>Berkendara bebas tanpa misi horor atau bensin.</span>
+        </button>
+      </div>
+
+      <div class="mode-section-title">Mode Kemudi</div>
+      <div class="mode-tiles" id="mode-drive-tiles">
+        <button class="mode-tile" data-ctrl="touch-btn">
+          <strong>Tombol Sentuh (HP)</strong>
+          <span>Tombol Kiri/Kanan + pedal Gas/Rem di layar.</span>
+        </button>
+        <button class="mode-tile" data-ctrl="touch-wheel">
+          <strong>Setir Geser (HP)</strong>
+          <span>Geser setir sentuh + pedal Gas/Rem.</span>
+        </button>
+        <button class="mode-tile" data-ctrl="gyro">
+          <strong>Miringkan HP (Gyro)</strong>
+          <span>Belok dengan memiringkan HP horizontal.</span>
+        </button>
+        <button class="mode-tile" data-ctrl="keyboard">
+          <strong>Keyboard + Look</strong>
+          <span>WASD / Panah + seret layar untuk tengok.</span>
+        </button>
+        <button class="mode-tile" data-ctrl="mouse">
+          <strong>Stir Mouse</strong>
+          <span>Gerak mouse untuk setir (Desktop).</span>
+        </button>
+      </div>
+
+      <div id="dev-time-controls" style="display:none;">
+        <div class="mode-section-title">Waktu &amp; Pencahayaan (Mode Dev)</div>
+        <div class="mode-tiles" id="mode-time-tiles">
+          <button class="mode-tile" data-time="0"><strong>☀️ Pagi Cerah</strong><span>Sinar matahari menembus hutan</span></button>
+          <button class="mode-tile" data-time="1"><strong>🌤️ Siang Terik</strong><span>Cahaya terang &amp; jarak pandang luas</span></button>
+          <button class="mode-tile" data-time="2"><strong>🌅 Senja Emas</strong><span>Cahaya senja keemasan hangat</span></button>
+          <button class="mode-tile" data-time="3"><strong>🌙 Malam Hutan</strong><span>Lampu depan &amp; kunang-kunang</span></button>
+          <button class="mode-tile" data-time="4"><strong>🌫️ Kabut Horor</strong><span>Kabut pekat &amp; suasana mencekam</span></button>
+        </div>
+      </div>
+
+      <div class="mode-section-title">Fitur &amp; Aksi Cepat</div>
+      <div class="mode-tiles">
+        <button class="mode-tile" id="tile-rain"><strong>🌧️ Hujan &amp; Wiper</strong><span id="tile-rain-val">Mati</span></button>
+        <button class="mode-tile" id="tile-lights"><strong>💡 Lampu Depan</strong><span id="tile-lights-val">Mati</span></button>
+        <button class="mode-tile" id="tile-cam"><strong>🎥 Kamera</strong><span id="tile-cam-val">Kokpit POV</span></button>
+        <button class="mode-tile" id="tile-cruise"><strong>🚘 Cruise Control</strong><span id="tile-cruise-val">Mati</span></button>
+        <button class="mode-tile" id="tile-audio"><strong>🔊 Suara Mesin</strong><span id="tile-audio-val">Aktif</span></button>
+        <button class="mode-tile" id="tile-quality"><strong>⚡ Kualitas Grafik</strong><span id="tile-quality-val">Standar</span></button>
+        <button class="mode-tile" id="tile-landscape"><strong>📱 Layar Penuh Horizontal</strong><span>Kunci landscape di HP</span></button>
+        <button class="mode-tile" id="tile-horn"><strong>📢 Klakson</strong><span>Bunyikan klakson mobil</span></button>
+        <button class="mode-tile" id="tile-reset"><strong>🏁 Ke Checkpoint</strong><span>Kembali ke checkpoint terakhir</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ending Summary Modal -->
+  <div id="ending-modal">
+    <div class="ending-panel">
+      <div class="badge-tag" id="ending-badge" style="margin-bottom:6px;">Fajar Menyingsing</div>
+      <h2 id="ending-title" style="margin:0 0 8px 0; font-size:21px;">Selamat Keluar dari Hutan Kabut!</h2>
+      <p id="ending-desc" style="margin:0; font-size:13px; color:#cbd5e1; line-height:1.55;"></p>
+      <div class="ending-stats">
+        <div class="ending-stat">Waktu Tempuh<strong id="end-time">0:00</strong></div>
+        <div class="ending-stat">Barang Bukti Raka<strong id="end-clues">0/6</strong></div>
+        <div class="ending-stat">Tertangkap di Hutan<strong id="end-caught">0x</strong></div>
+        <div class="ending-stat">Sisa Fokus / Bensin<strong id="end-status">100% / 100%</strong></div>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="start-btn" id="btn-end-replay" style="flex:1; padding:11px 14px; font-size:13.5px;">🔁 Main Lagi (Acak Barang Baru)</button>
+        <button class="pill-btn" id="btn-end-free" style="padding:11px 14px; font-size:13px;">🚗 Lanjut Jelajah Bebas</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Portrait Rotate Helper (Mobile) -->
+  <div id="rotate-hint">
+    <div class="rotate-box">
+      <div style="font-size:34px; margin-bottom:8px;">📱↻</div>
+      <h3 style="margin:0 0 8px 0; font-size:17px;">Putar HP ke Posisi Horizontal</h3>
+      <p style="margin:0 0 14px 0; font-size:12.5px; color:#b8c7bd; line-height:1.45;">
+        Tampilan game jauh lebih luas dan nyaman dimainkan dalam orientasi horizontal (landscape).
+      </p>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <button class="start-btn" id="btn-try-landscape" style="padding:10px 14px; font-size:13px;">Layar Penuh Horizontal</button>
+        <button class="pill-btn" id="btn-dismiss-rotate" style="justify-content:center; padding:9px;">Tetap Lanjut Vertikal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- WebGL / CDN Error Fallback -->
+  <div id="webgl-error">
+    <div class="rotate-box" style="max-width:420px; border-color:rgba(248,113,113,0.45);">
+      <h3 style="margin:0 0 8px 0; color:#fca5a5;">Browser Belum Mendukung / Gagal Muat 3D</h3>
+      <p id="webgl-error-msg" style="margin:0; font-size:13px; color:#cbd5e1; line-height:1.5;">
+        Pastikan koneksi internet aktif saat pertama membuka file agar pustaka Three.js termuat, dan buka lewat browser Chrome / Safari dengan WebGL aktif.
+      </p>
+    </div>
+  </div>
+
+  <script src="js/01-textures.js"></script>
+  <script src="js/02-world-data-audio.js"></script>
+  <script src="js/03-world-geometry.js"></script>
+  <script src="js/04-cockpit-map-ui.js"></script>
+  <script src="js/05-physics-loop.js"></script>
+
+  <!-- Cinematic Sector Gapura Transition Overlay -->
+  <div id="sector-transition-overlay">
+    <div class="sto-card">
+      <div class="sto-code" id="sto-code">MEMASUKI WILAYAH BARU</div>
+      <div class="sto-title" id="sto-title">Wilayah Tujuan</div>
+      <div class="sto-sub" id="sto-subtitle">Memuat area &amp; misi wilayah...</div>
+    </div>
+  </div>
+</body>
+</html>

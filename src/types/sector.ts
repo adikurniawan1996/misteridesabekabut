@@ -1,0 +1,186 @@
+import type * as THREE from 'three';
+
+export type SectorKey = 'pasar' | 'kebun_teh' | 'gardu' | 'kuburan' | 'pabrik' | 'menara' | 'sekolah';
+
+export interface SectorMeta {
+  key: SectorKey;
+  branchId: number;
+  file: string;
+  code: string;
+  title: string;
+  sub: string;
+  accent: number;
+  accentCss: string;
+}
+
+export interface RoadFrame {
+  x: number;
+  y: number;
+  z: number;
+  tx: number;
+  ty: number;
+  tz: number;
+  rx: number;
+  rz: number;
+  heading: number;
+  halfW: number;
+  t: number;
+  u: number;
+  idx: number;
+  zone: number;
+  isBridge: boolean;
+  isBranch: boolean;
+  branchId: number;
+  branchName: string;
+  mainIdx: number;
+  cliffBlend: number;
+}
+
+export interface ExploreAnchor {
+  id: string;
+  name: string;
+  x: number;
+  y: number;
+  z: number;
+  heading: number;
+  t?: number;
+  isBranch?: boolean;
+  branchId?: number;
+  branchName?: string;
+}
+
+export interface SectorBorderGate {
+  id: string;
+  sectorKey: SectorKey;
+  meta: SectorMeta;
+  branchId: number;
+  uGate: number;
+  x: number;
+  y: number;
+  z: number;
+  tx: number;
+  tz: number;
+  heading: number;
+  inwardSign: number;
+  triggerRadius: number;
+}
+
+export interface SectorInteractable {
+  id: string;
+  label: string | (() => string);
+  x: number;
+  z: number;
+  radius?: number;
+  canInteract: () => boolean;
+  onInteract: () => void;
+}
+
+export interface StoryState {
+  mode: string;
+  fuel: number;
+  sanity: number;
+  visitedWarung: boolean;
+  metElder: boolean;
+  treeInspected: boolean;
+  hasChainsaw: boolean;
+  treeCleared: boolean;
+  landslideInspected: boolean;
+  hasShovel: boolean;
+  landslideCleared: boolean;
+  clockMinutes: number;
+  weatherMode: string;
+  weatherTimer: number;
+  lastEnvPhase: number;
+  cluesFound: number;
+  loreIdx: number;
+  ghostEncounters: number;
+  caughtCount: number;
+  totalSeconds: number;
+  finished: boolean;
+  prologuePlayed: boolean;
+  lowFuelWarned: boolean;
+  emptyFuelWarned: boolean;
+  flickerTimer: number;
+  heartbeatTimer: number;
+  nearWarung: boolean;
+  nearExploreId: string | null;
+  hasTowerFuse: boolean;
+  towerBeaconLit: boolean;
+  hasFactoryCard: boolean;
+  factoryArchiveOpened: boolean;
+  teaWarehouseChecked: boolean;
+  cemeterySearched: boolean;
+  substationFixed: boolean;
+  hasSchoolKey: boolean;
+  schoolArchiveRead: boolean;
+  currentStage: number;
+  unlockedStage: number;
+  hp: number;
+  bandages: number;
+  hasCrowbar: boolean;
+  hasCameraRaka: boolean;
+  activeGear: string;
+  stage1KangAsepMet: boolean;
+  stage1MandorCode: string;
+  stage1ReceiptRead: boolean;
+  stage1CalendarRead: boolean;
+  stage1SafeUnlocked: boolean;
+  stage1HasPortalKey: boolean;
+  stage1PortalOpened: boolean;
+  stage1WarehouseOfficePrized: boolean;
+}
+
+export interface SectorApi {
+  THREE: typeof THREE;
+  BRANCH_ROADS: Array<{ id: number; frames: RoadFrame[]; name?: string }>;
+  EXPLORE_ANCHORS: Record<string, ExploreAnchor>;
+  HIDING_SPOTS: Array<Record<string, any>>;
+  exploreZones: Array<Record<string, any>>;
+  randomLootSpots: Array<Record<string, any>>;
+  computeWorldTerrainHeight: (x: number, z: number) => number;
+  addSolidObstacle: (x: number, z: number, radius: number, sectorTag?: string | null) => void;
+  registerWalkBox: (cx: number, cz: number, rotY: number, hx: number, hz: number, keyTag?: string | null, carSolid?: boolean, carOnly?: boolean, minY?: number, maxY?: number) => any;
+  registerCarOnlyBox: (parent: THREE.Object3D, lx: number, lz: number, totalRotY: number, hx: number, hz: number, keyTag?: string) => any;
+  registerDamageableShack?: (group: THREE.Object3D, wx: number, wz: number, rotY: number, hx: number, hz: number) => void;
+  addWorldWallCollider: (parent: THREE.Object3D, lx: number, lz: number, rotY: number, hx: number, hz: number, keyTag?: string | null, minY?: number, maxY?: number, skipCircleObstacles?: boolean) => void;
+  resolveWalkBoxes: (nx: number, nz: number, rad?: number, carOnly?: boolean, curY?: number | null) => [number, number];
+  setIndoorHooks: (opts: {
+    evalFloorY?: (x: number, z: number, curY: number) => number | null;
+    update?: (dt: number) => void;
+    resolveProps?: (nx: number, nz: number, curY: number, rad: number) => [number, number];
+  }) => void;
+  setIndoorDarkness: (v: number) => void;
+  triggerAmbush: (immediateChase?: boolean) => void;
+  registerWarmLight: (x: number, y: number, z: number, colorHex: number, intensity: number, dist: number, sectorTag?: string | null) => void;
+  buildStreetLampRow: (parentGroup: THREE.Group, frames: RoadFrame[], uStart: number, uEnd: number, stepFrames: number, sideOffset?: number) => void;
+  buildTownHouse: (parentGroup: THREE.Group, x: number, z: number, rotY: number, opts?: Record<string, any>) => THREE.Group;
+  buildColonialHouse: (parentGroup: THREE.Group, x: number, z: number, rotY: number, opts?: Record<string, any>) => THREE.Group;
+  buildVillageHouse: (parentGroup: THREE.Group, anchor: ExploreAnchor, lx: number, lz: number, rotY: number, w: number, d: number, h: number, opts?: Record<string, any>) => THREE.Group;
+  createZoneBase: (anchor: ExploreAnchor, clearRadius: number, parentGroup?: THREE.Group) => { g: THREE.Group; rotY: number };
+  addCampfireProp: (parent: THREE.Group, lx: number, lz: number) => void;
+  createVillagerNPC: (opts: Record<string, any>) => Record<string, any>;
+  activeSectorInteractables: SectorInteractable[];
+  expPt: (g: THREE.Object3D, lx: number, ly: number, lz: number) => THREE.Vector3;
+  mats: Record<string, any>;
+  geos?: Record<string, any>;
+  getStory: () => StoryState;
+  sound: {
+    playUnlock: () => void;
+    playNoiseTrap: (soft?: boolean) => void;
+    playCheckpointChime: () => void;
+  };
+  showToast: (msg: string) => void;
+  showSubtitle: (speaker: string, text: string, choices?: any, duration?: number) => void;
+  updateStoryUI: () => void;
+  openPadlockModal?: (opts: {
+    title: string;
+    subtitle: string;
+    code: string;
+    hintText?: string;
+    onSuccess: () => void;
+  }) => void;
+  triggerAmbushAt?: (x: number, z: number, immediateChase?: boolean) => void;
+  playerPos?: () => { x: number; y: number; z: number; yaw: number };
+}
+
+export type SectorBuilder = (api: SectorApi, sectorGrp: THREE.Group) => void;

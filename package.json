@@ -1,0 +1,21 @@
+{
+  "name": "misteridesabekabut",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Forest Drive POV: Misteri Desa Berkabut — Modular Multi-Sector Vite + TypeScript + Three.js",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "three": "0.149.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.149.0",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.11"
+  }
+}
