@@ -3,9 +3,10 @@ import * as THREE from 'three';
 import { showFatalError } from './textures';
 import { CIRCUIT_WAYPOINTS, routeCurve, ROUTE_LENGTH_M, ROAD_SAMPLES, roadFrames, LAKE_CENTER_X, LAKE_CENTER_Z, LAKE_WATER_Y, ZONES, CHECKPOINTS, getZoneAtT, smoothstep01, wrapAngle, GRID_MIN, GRID_MAX, GRID_CELL, GRID_DIM, roadGrid, naturalRollingH, HUB_CEN_X, HUB_CEN_Z, HUB_CEN_Y, HUB_NORTH_X, HUB_NORTH_Z, HUB_NORTH_Y, SWAMP_CENTER_X, SWAMP_CENTER_Z, SWAMP_WATER_Y, branchPoint, mainPtAtT, BRANCH_SPECS, BRANCH_ROADS, allBranchFrames, queryNearestRoad, WARUNG_FRAME, WARUNG_POS, isNearWarungArea, makeExploreAnchor, makeBranchAnchor, EXPLORE_ANCHORS, EXPLORE_ANCHOR_LIST, campHendraAnchor, LONE_CAMPS, GAS_STATIONS, MUSHOLA_LIST, distToSegmentXZ, isNearExploreZone, computeWorldTerrainHeight, SoundEngine, canvas, renderer, maxAniso, HD_TEX, HD_LEAF, scene, camera, skyUniforms, skyMat, skyDome, hemiLight, sunLight, dCam, warmLightSources, pooledWarmLights, setActiveSectorBuildTag, registerWarmLight, clearWarmLightsByTag, pmremGenerator, updateEnvironmentMap, TIME_PRESETS } from './world-data-audio';
 import { asphaltTex, roadMat, meadowTex, terrainMat, oakBarkTex, oakBarkMat, pineBarkTex, pineBarkMat, birchBarkTex, birchBarkMat, rockTex, rockMat, cliffWallMat, oakLeafTex, oakLeafMat, treeCrownLeafMat, pineLeafTex, pineLeafMat, pineCrownLeafMat, grassTuftTex, grassTuftMat, woodFenceMat, railSteelMat, waterNormal1, worldGroup, bridgeGroup, swampGroup, tunnelGroup, CLIFF_LAT, CLIFF_H, evalCliffSurface, appendGeometry, createForkedTrunkGeo, _shellZ, _shellOut, _shellQuat, addCuppedLeafSpray, buildVolumetricCrownGeo, createBroadleafCrownGeo, createPineCrownGeo, createBirchTrunkGeo, createBirchCrownGeo, createUmbrellaTrunkGeo, createUmbrellaCrownGeo, createShrubGeo, createBoulderGeo, createGrassTuftGeo, forkedTrunkGeo, broadleafCrownGeo, pineTrunkGeo, pineCrownGeo, birchTrunkGeo, birchCrownGeo, umbrellaTrunkGeo, umbrellaCrownGeo, shrubGeo, boulderGeoA, boulderGeoB, grassTuftGeo, fencePostGeo, fenceRailGeo, guardBeamGeo, NUM_SECTORS, NUM_BRANCH_SECTORS, TOTAL_SECTORS, sectors, sectorBuckets, sectorCenters, sectorBounds, updateSectorVisibility, solidObstacles, OBS_CELL, OBS_MIN, OBS_MAX, OBS_DIM, obsGrid, addSolidObstacle, clearSolidObstaclesByTag, resolveCircleObstacles, spawnInstanced, propRand, isInsideLake, isInsideSwamp, isInTunnelClearance, tryAddTree, addMixedTree, addShrub, addGroundedGrass, addRockCluster, isOuterBuiltCorridor, mossyBrickTex, gapuraStoneMat, gapuraTrimMat, gapuraMossMat, gapuraVineMat, gapuraLanternMat, gpPlinthGeo, gpPedestalGeo, gpColGeo, gpCollarGeo, gpCorbelTopGeo, gpTier1Geo, gpTier2Geo, gpFinialGeo, gpBracketGeo, gpKalaGeo, gpLanternHousingGeo, gpLanternCoreGeo, gpMossPadGeo, gpVinePlaneGeo, addGapuraRootTube, timberGapuraMat, dockLanternMat, GAPURA_CONFIGS, createGapuraSignTexture, addGapuraSignPlaque, checkpointArches, createMbahFaceTexture, createLurikClothTexture, mbahChestMesh, mbahHeadGroup, warungGroup, exploreZones, HIDING_SPOTS, NOISE_TRAPS, walkBoxes, villageDoorObj, colonialHouses, colonialDoors, colonialProps, rakaHazardMats, dirtTex, featherAlphaTex, bambooTex, plankTex, roofTileTex, expWoodMat, expRoofMat, expRoofSlateMat, expRoofThatchMat, expDirtMat, expWallMat, expWallLimeMat, expPlankMat, expWallDarkPlankMat, expStoneWellMat, expPuddleMat, registerWalkBox, resolveWalkBoxes, addWorldWallCollider, addDirtTrailToAnchor, buildVillageHouse, addHidingBush, addNoiseTrap, addVillageFenceLine, expPt, randomLootSpots, ZONE_SHORT_NAMES, pondokCandidates, villageKeyCandidates, villageItem1Candidates, villageItem2Candidates, villageLockedSpot, pierCandidates, pierDeckRef, mooredBoats, rakaItemSpot, villageCampFires, addCampfireProp, rakaEndNpc, buildCenterSettlement, vSouthGroup, vMidGroup, vNorthGroup, NPCS, npcCampGroups, sharedNpcFaceTex, sharedNpcSkinMat, sharedNpcFaceMat, sharedNpcHairMat, createVillagerNPC, addLoneForestCamp, gasStationGroups, musholaZones, makeCorrugatedTinTex, makeStripedTarpTex, tinRustMat, tinGalvMat, tarpBlueMat, tarpRedMat, graveyardStoneMat, ironRustMat, industrialConcreteMat, teaHedgeMat, townWallCremaMat, townWallTealMat, createZoneBase, buildTownHouse, buildStreetLampRow, loadedSectorScripts, SECTOR_META, activeOuterSectorKey, activeOuterSectorGroup, activeOuterSectorDispose, activeSectorInteractables, disposeGroupHierarchy, unloadActiveOuterSector, sectorApi, loadOuterSector, getSectorKeyForBranch, SECTOR_BORDER_GATES, sampleGroundLocalY, sampleMinGroundLocalY, fallenTreeObj, landslideObj, shovelPickup, chainsawPickup, CLUES, clueRingMat, clueRiskRingMat, clueBeamMat, clueRiskBeamMat, keyRingMat, makeItemLabelTex, createRealisticKeyModel, createRealisticClueModel, villageKeyItem, randomizeHorrorLoot, GHOSTS, shroudTex, pocongBaseMat, pocongRagMatBase, pocongTieMatBase, generatePocongFaceTexture, pocongFaceTexPool, pocongEyeColors, redGlowCanvas, rgCtx, rgGrad, redGlowTex, pocongPts, pocongBodyGeo, pocongTieGeos, pocongRagGeo, pocongFaceGeo, pocongEyeGeo, pocongHaloGeo, pocongMouthGeo, createPocongEntity, setPocongVariant, GHOST_BASE_TS, randomizeRoadGhosts, hunterPocong, trafficCars, createTrafficCar, DUST_COUNT, dustGeo, dustPos, dustSeeds, dustMat, dustPoints, waterWakeGroup, waterWakeRings, waterWakeBow, SPLASH_COUNT, splashGeo, splashPos, splashVel, splashLife, waterSplashPoints, MIST_COUNT, fogMistGeo, fogMistPos, fogMistSeeds, fogMistMat, fogMistPoints, sunRayUniforms, sunRayMat, sunRayGroup, sunShafts, SUN_RAY_COUNT, RAY_SPAN, RAY_HALF, rayPlaneGeo, rayRand, _sunDirNorm, _sunRayQuat } from './world-geometry';
-import { carGroup, chassisTiltGroup, leatherTex, dashMat, trimDarkMat, brushedMetalMat, hoodPaintMat, hoodGeo, hoodMesh, exteriorBodyGroup, extHeadMat, cockpitGroup, DRIVER_X, dashBody, cowlPanel, dashBolster, dashAccent, gaugeCanvas, gCtx, gaugeTex, clusterFrame, gaugeScreen, drawDashboardGauges, navCanvas, navCtx, navTex, navBezel, navScreen, drawCockpitNavScreen, steeringWheelGroup, topMarker, hub, hubEmblem, spokeLeft, spokeRight, spokeBottom, createAlignedPillar, roofHeader, rearMirror, createSideMirror, WINDSHIELD_TILT, windshield, wiperMat, wiperPivotL, wiperBladeL, wiperPivotR, wiperBladeR, headLightL, headLightR, HEADLIGHT_INTENSITIES, HEADLIGHT_DISTANCES, flashlightSpot, flashlightTarget, povFlashlightGroup, applyQualityMode, applyHeadlights, RAIN_COUNT, rainGeo, rainPos, rainSeeds, rainAlphaAttr, rainUniforms, rainMat, rainLines, updateSunRayMood, setRain, applyTimePreset, miniCanvas, miniCtx, fullCanvas, fullCtx, mapModal, WORLD_CX, WORLD_CZ, WORLD_W, WORLD_H, FULL_MAP_PAD, selectedBiomeId, hoveredBiomeId, mapZoom, mapPanX, mapPanZ, isDraggingMap, mapDragMoved, mapDragStartX, mapDragStartY, getMapViewport, worldToMap, isTInZone, drawMapLabel, findClosestRoadFrameAny, mapHoverFrame, getMapHoverFrameFromEvent, drawRouteMap, drawMiniMap, drawFullMap, syncBiomeTabHighlightUI, setDevTeleportEnabled, zoneListEl, modeModal, queueStoryBeats, startHorrorPrologue, WARUNG_LORE, HORROR_MONOLOGUES, heldBottleGroup, bShell, bNeck, bCap, bottleLiquidMesh, _mbahWorldPos, showSubtitle, hideSubtitle, getWarungMainChoices, showWarungMenuLine, startWarungDialogue, closeWarungDialogue, getDynamicClueHintText, describeDirectionFromNpc, showNpcWayfindingMenu, getNpcDialogChoices, startNpcDialogue, syncTouchLayoutForFoot, triggerPocongAmbush, deactivateHunterPocong, exitCarToFoot, enterCarFromFoot, getAvailableAction, executeAction, updateStoryUI, openEndingModal, finishEndingCutscene, triggerEnding, resetHorrorCampaign, setGhostOpacity, setStoryMode, requestLandscapeFullscreen, checkOrientationHint, updatePauseState, toggleFullMap, toggleModeModal } from './cockpit-map-ui';
+import { carGroup, chassisTiltGroup, leatherTex, dashMat, trimDarkMat, brushedMetalMat, hoodPaintMat, hoodGeo, hoodMesh, exteriorBodyGroup, extHeadMat, cockpitGroup, DRIVER_X, dashBody, cowlPanel, dashBolster, dashAccent, gaugeCanvas, gCtx, gaugeTex, clusterFrame, gaugeScreen, drawDashboardGauges, navCanvas, navCtx, navTex, navBezel, navScreen, drawCockpitNavScreen, steeringWheelGroup, topMarker, hub, hubEmblem, spokeLeft, spokeRight, spokeBottom, createAlignedPillar, roofHeader, rearMirror, createSideMirror, WINDSHIELD_TILT, windshield, wiperMat, wiperPivotL, wiperBladeL, wiperPivotR, wiperBladeR, headLightL, headLightR, HEADLIGHT_INTENSITIES, HEADLIGHT_DISTANCES, flashlightSpot, flashlightBounce, flashlightTarget, povFlashlightGroup, povCrowbarGroup, povCarriedGroup, syncPovCarriedMesh, applyQualityMode, applyHeadlights, RAIN_COUNT, rainGeo, rainPos, rainSeeds, rainAlphaAttr, rainUniforms, rainMat, rainLines, updateSunRayMood, setRain, applyTimePreset, miniCanvas, miniCtx, fullCanvas, fullCtx, mapModal, WORLD_CX, WORLD_CZ, WORLD_W, WORLD_H, FULL_MAP_PAD, selectedBiomeId, hoveredBiomeId, mapZoom, mapPanX, mapPanZ, isDraggingMap, mapDragMoved, mapDragStartX, mapDragStartY, getMapViewport, worldToMap, isTInZone, drawMapLabel, findClosestRoadFrameAny, mapHoverFrame, getMapHoverFrameFromEvent, drawRouteMap, drawMiniMap, drawFullMap, syncBiomeTabHighlightUI, setDevTeleportEnabled, zoneListEl, modeModal, docModal, inventoryModal, closeDocumentModal, toggleInventoryModal, triggerSompralViolation, queueStoryBeats, startHorrorPrologue, WARUNG_LORE, HORROR_MONOLOGUES, heldBottleGroup, bShell, bNeck, bCap, bottleLiquidMesh, _mbahWorldPos, showSubtitle, hideSubtitle, getWarungMainChoices, showWarungMenuLine, startWarungDialogue, closeWarungDialogue, getDynamicClueHintText, describeDirectionFromNpc, showNpcWayfindingMenu, getNpcDialogChoices, startNpcDialogue, syncTouchLayoutForFoot, triggerPocongAmbush, deactivateHunterPocong, exitCarToFoot, enterCarFromFoot, getAvailableAction, executeAction, updateStoryUI, openEndingModal, finishEndingCutscene, triggerEnding, resetHorrorCampaign, setGhostOpacity, setStoryMode, requestLandscapeFullscreen, checkOrientationHint, updatePauseState, toggleFullMap, toggleModeModal } from './cockpit-map-ui';
 import { RT } from './runtime';
 import { STAGE_BARRICADES, isStageBarricadeLocked, updateStageBarricades, SHACK_DAMAGE_LIST } from './world-geometry';
+import { clearCombatZombies, getMeleeSwingProgress, getZombieDangerLevel, resolveZombieCarCollision, resolveZombieWalkCollision, spawnChainedZombie, spawnZombie, triggerFootPrimaryAttack, updateCombatZombies } from './combat-zombies';
 // =========================================================================
 // 8. INPUT HANDLING & PHYSICS LOOP (DESKTOP + MOBILE TOUCH / GYRO)
 // =========================================================================
@@ -17,9 +18,10 @@ export let blinkerMode = 0;
 export let blinkerTimer = 0;
 export let blinkerOnPhase = false;
 
-RT.mouseState = { normX: 0, leftDown: false, rightDown: false, draggingLook: false, lastX: 0, lastY: 0, lookYaw: 0, lookPitch: 0 };
+RT.mouseState = { normX: 0, leftDown: false, rightDown: false, draggingLook: false, lastX: 0, lastY: 0, downX: 0, downY: 0, downTime: 0, lookYaw: 0, lookPitch: 0 };
 RT.touchState = { left: false, right: false, gas: false, brake: false, drift: false, sprint: false, wheelVal: 0, wheelActive: false, gyroSteer: 0, gyroEnabled: false, lookPointerId: null };
 RT.sound = new SoundEngine();
+RT.activeZombieHook = { spawn: spawnZombie, spawnChained: spawnChainedZombie, clear: clearCombatZombies };
 
 export function showToast(msg) {
   const el = document.getElementById('toast');
@@ -39,7 +41,7 @@ export function syncModeModalUI() {
     el.classList.toggle('active', Number(el.dataset.time) === RT.timeIdx);
   });
   document.getElementById('tile-rain').classList.toggle('active', RT.rainEnabled);
-  document.getElementById('tile-rain-val').textContent = RT.rainEnabled ? 'Aktif' : 'Mati';
+  document.getElementById('tile-rain-val').textContent = RT.rainEnabled ? (RT.rainHeavy ? 'Deras' : 'Ringan') : 'Mati';
   document.getElementById('tile-lights').classList.toggle('active', RT.lightsMode > 0);
   document.getElementById('tile-lights-val').textContent = ['Mati', 'Dekat', 'Jauh'][RT.lightsMode];
   document.getElementById('tile-cam').classList.toggle('active', RT.camMode === 1);
@@ -97,7 +99,10 @@ export function setControlMode(mode) {
   const knob = document.getElementById('touch-wheel-knob');
   if (knob) knob.style.left = '50%';
   RT.mouseState.lookYaw = 0; RT.mouseState.lookPitch = 0;
-  if (mode === 'gyro') enableGyroIfNeeded();
+  if (mode === 'gyro') {
+    ensureGyroOrientationListener();
+    enableGyroIfNeeded();
+  }
   syncModeModalUI();
 }
 
@@ -127,6 +132,8 @@ export function openMenu() {
 }
 
 window.addEventListener('keydown', (e) => {
+  const introEl = document.getElementById('intro-cinematic');
+  if (introEl && introEl.classList.contains('intro-active')) return;
   const code = e.code; RT.keys[code] = true;
   if (code === 'F9' || ((e.ctrlKey || e.metaKey) && e.shiftKey && code === 'KeyD')) {
     e.preventDefault();
@@ -138,7 +145,27 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault(); finishEndingCutscene(); return;
   }
   if (code === 'Tab') { e.preventDefault(); if (RT.gameStarted) toggleFullMap(); return; }
+  if (code === 'KeyI') {
+    if (RT.gameStarted && !RT.player.inDialogue) {
+      e.preventDefault();
+      if (docModal && docModal.classList.contains('open')) closeDocumentModal();
+      toggleInventoryModal();
+    }
+    return;
+  }
+  if (RT.player.onFoot && RT.player.knockdown && (RT.player.knockdownTimer || 0) > 0.35 && (code === 'Space' || code === 'KeyE')) {
+    e.preventDefault();
+    standUpFromKnockdown();
+    return;
+  }
+  if ((code === 'KeyE' || code === 'Space') && docModal && docModal.classList.contains('open')) {
+    e.preventDefault();
+    closeDocumentModal();
+    return;
+  }
   if (code === 'Escape') {
+    if (docModal && docModal.classList.contains('open')) { closeDocumentModal(); return; }
+    if (inventoryModal && inventoryModal.classList.contains('open')) { toggleInventoryModal(false); return; }
     if (RT.player.inDialogue) { closeWarungDialogue(); return; }
     const puzEl = document.getElementById('puzzle-modal');
     if (puzEl && puzEl.classList.contains('open')) { RT.hooks.closePadlockModal(); return; }
@@ -174,7 +201,7 @@ window.addEventListener('keydown', (e) => {
     RT.devManualTimeOverride = true;
     applyTimePreset(RT.timeIdx + 1); showToast('Waktu (Dev): ' + TIME_PRESETS[RT.timeIdx].name);
   } else if (code === 'KeyH') {
-    setRain(!RT.rainEnabled); showToast(RT.rainEnabled ? 'Hujan & Wiper Aktif' : 'Cuaca Cerah');
+    cycleRainMode();
   } else if (code === 'KeyC') {
     if (RT.player.onFoot) {
       RT.player.crouching = !RT.player.crouching;
@@ -209,7 +236,13 @@ window.addEventListener('keydown', (e) => {
     else if (!RT.player.onFoot) { blinkerMode = blinkerMode === 1 ? 0 : 1; blinkerTimer = 0; blinkerOnPhase = true; }
   }
   else if (code === 'KeyF') {
-    if (!RT.player.onFoot) { RT.sound.init(); RT.sound.playHorn(); }
+    if (!RT.player.onFoot) {
+      RT.sound.init();
+      RT.sound.playHorn();
+      if (RT.story.mode === 'horror' && !RT.story.stage1HasPortalKey && Math.hypot(RT.car.x - EXPLORE_ANCHORS.pasarMalam.x, RT.car.z - EXPLORE_ANCHORS.pasarMalam.z) < 52) {
+        triggerSompralViolation('Membunyikan klakson keras di area Pasar Malam yang mati listrik!', 1);
+      }
+    }
   }
   else if (code === 'KeyR') {
     if (RT.player.onFoot) return;
@@ -234,6 +267,9 @@ canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 canvas.addEventListener('mousedown', (e) => {
   if (RT.isPaused) return;
   RT.sound.init();
+  RT.mouseState.downX = e.clientX;
+  RT.mouseState.downY = e.clientY;
+  RT.mouseState.downTime = performance.now();
   if (!RT.player.onFoot) {
     if (e.button === 0) RT.mouseState.leftDown = true;
     if (e.button === 2) RT.mouseState.rightDown = true;
@@ -241,6 +277,10 @@ canvas.addEventListener('mousedown', (e) => {
   if (RT.controlMode === 'keyboard' || RT.player.onFoot) { RT.mouseState.draggingLook = true; RT.mouseState.lastX = e.clientX; RT.mouseState.lastY = e.clientY; }
 });
 window.addEventListener('mouseup', (e) => {
+  if (e.button === 0 && !RT.isPaused && RT.player.onFoot && !RT.player.inDialogue && !RT.player.knockdown) {
+    const dragDist = Math.hypot(e.clientX - (RT.mouseState.downX ?? e.clientX), e.clientY - (RT.mouseState.downY ?? e.clientY));
+    if (dragDist < 12) triggerFootPrimaryAttack();
+  }
   if (e.button === 0) RT.mouseState.leftDown = false;
   if (e.button === 2) RT.mouseState.rightDown = false;
   RT.mouseState.draggingLook = false;
@@ -308,7 +348,26 @@ document.getElementById('btn-lights').addEventListener('click', () => {
     RT.lightsMode = (RT.lightsMode + 1) % 3; applyHeadlights(); syncModeModalUI();
   }
 });
-document.getElementById('btn-rain').addEventListener('click', () => { setRain(!RT.rainEnabled); syncModeModalUI(); });
+function cycleRainMode() {
+  if (!RT.rainEnabled) {
+    RT.story.weatherMode = 'rain';
+    RT.story.weatherTimer = 45;
+    setRain(true, false);
+    showToast('🌧️ Hujan Ringan & Wiper Aktif');
+  } else if (!RT.rainHeavy) {
+    RT.story.weatherMode = 'storm';
+    RT.story.weatherTimer = 35;
+    setRain(true, true);
+    showToast('⛈️ Hujan Deras & Petir!');
+  } else {
+    RT.story.weatherMode = 'fog';
+    RT.story.weatherTimer = 150;
+    setRain(false, false);
+    showToast('🌫️ Hujan Reda — Kabut Malam');
+  }
+  syncModeModalUI();
+}
+document.getElementById('btn-rain').addEventListener('click', cycleRainMode);
 document.getElementById('btn-cam').addEventListener('click', () => {
   RT.camMode = (RT.camMode + 1) % 2; cockpitGroup.visible = RT.camMode === 0;
   document.getElementById('btn-cam').innerHTML = (RT.camMode === 0 ? 'Kokpit' : 'Kap Mesin') + ' <span class="kbd">C</span>';
@@ -348,7 +407,7 @@ document.querySelectorAll('#mode-time-tiles .mode-tile').forEach((el) => {
     showToast('Waktu (Dev): ' + TIME_PRESETS[RT.timeIdx].name);
   });
 });
-document.getElementById('tile-rain').addEventListener('click', () => { setRain(!RT.rainEnabled); syncModeModalUI(); });
+document.getElementById('tile-rain').addEventListener('click', cycleRainMode);
 document.getElementById('tile-lights').addEventListener('click', () => { RT.lightsMode = (RT.lightsMode + 1) % 3; applyLightsAndToast(); syncModeModalUI(); });
 document.getElementById('tile-cam').addEventListener('click', () => {
   RT.camMode = (RT.camMode + 1) % 2; cockpitGroup.visible = RT.camMode === 0;
@@ -486,18 +545,23 @@ export const endTouchLook = (e) => {
 canvas.addEventListener('pointerup', endTouchLook);
 canvas.addEventListener('pointercancel', endTouchLook);
 
-window.addEventListener('deviceorientation', (e) => {
-  if (RT.controlMode !== 'gyro' || e.beta === null || e.gamma === null) return;
-  const angle = (screen.orientation && typeof screen.orientation.angle === 'number')
-    ? screen.orientation.angle : (typeof window.orientation === 'number' ? window.orientation : 0);
-  let tilt = e.gamma;
-  if (angle === 90) tilt = e.beta;
-  else if (angle === -90 || angle === 270) tilt = -e.beta;
-  else if (angle === 180) tilt = -e.gamma;
-  const dead = 4.0;
-  if (Math.abs(tilt) < dead) RT.touchState.gyroSteer = 0;
-  else RT.touchState.gyroSteer = Math.sign(tilt) * Math.min(1, (Math.abs(tilt) - dead) / 28);
-});
+let _gyroListenerAdded = false;
+function ensureGyroOrientationListener() {
+  if (_gyroListenerAdded) return;
+  _gyroListenerAdded = true;
+  window.addEventListener('deviceorientation', (e) => {
+    if (RT.controlMode !== 'gyro' || e.beta === null || e.gamma === null) return;
+    const angle = (typeof screen !== 'undefined' && screen.orientation && typeof screen.orientation.angle === 'number')
+      ? screen.orientation.angle : 0;
+    let tilt = e.gamma;
+    if (angle === 90) tilt = e.beta;
+    else if (angle === -90 || angle === 270) tilt = -e.beta;
+    else if (angle === 180) tilt = -e.gamma;
+    const dead = 4.0;
+    if (Math.abs(tilt) < dead) RT.touchState.gyroSteer = 0;
+    else RT.touchState.gyroSteer = Math.sign(tilt) * Math.min(1, (Math.abs(tilt) - dead) / 28);
+  });
+}
 
 RT.car = {
   frameIdx: 24, curRoadFrame: roadFrames[24], x: 0, y: 0, z: 0, heading: 0, speed: 0, steer: 0, pitch: 0, roll: 0,
@@ -575,9 +639,12 @@ export function teleportToRouteT(t, label) {
 }
 
 export const routeKmStr = (ROUTE_LENGTH_M / 1000).toFixed(1).replace('.', ',');
-document.getElementById('map-route-len').textContent = `Peta Rute Sirkuit (~${routeKmStr} km)`;
-document.getElementById('intro-route-badge').textContent = `First-Person POV • Sirkuit Alam ${routeKmStr} km`;
-document.getElementById('intro-route-km').textContent = `${routeKmStr} km`;
+const mapRouteLenEl = document.getElementById('map-route-len');
+if (mapRouteLenEl) mapRouteLenEl.textContent = `Peta Rute Sirkuit (~${routeKmStr} km)`;
+const introBadgeEl = document.getElementById('intro-route-badge');
+if (introBadgeEl) introBadgeEl.textContent = `First-Person POV • Sirkuit Alam ${routeKmStr} km`;
+const introKmEl = document.getElementById('intro-route-km');
+if (introKmEl) introKmEl.textContent = `${routeKmStr} km`;
 
 export function findNearestRoadAt(wx, wz, carHeading) {
   const gx = Math.max(0, Math.min(GRID_DIM - 1, Math.floor((wx - GRID_MIN) / GRID_CELL)));
@@ -635,15 +702,26 @@ export function updateDynamicAtmosphere(dt) {
     if (RT.story.weatherTimer <= 0) {
       const isEveningOrNight = RT.story.clockMinutes >= 17 * 60 + 38 || RT.story.clockMinutes < 5 * 60;
       if (isEveningOrNight) {
-        RT.story.weatherMode = RT.story.weatherMode === 'rain' ? 'fog' : 'rain';
-        RT.story.weatherTimer = RT.story.weatherMode === 'rain' ? (32 + Math.random() * 18) : (34 + Math.random() * 20);
-        setRain(RT.story.weatherMode === 'rain');
+        if (RT.story.weatherMode === 'fog') {
+          RT.story.weatherMode = 'rain';
+          RT.story.weatherTimer = 24 + Math.random() * 14;
+        } else if (RT.story.weatherMode === 'rain' && Math.random() < 0.22) {
+          RT.story.weatherMode = 'storm';
+          RT.story.weatherTimer = 18 + Math.random() * 8;
+        } else {
+          RT.story.weatherMode = 'fog';
+          RT.story.weatherTimer = 135 + Math.random() * 75;
+        }
+        setRain(RT.story.weatherMode !== 'fog', RT.story.weatherMode === 'storm');
         syncModeModalUI();
         if (RT.gameStarted && !RT.isPaused) {
-          showToast(RT.story.weatherMode === 'rain' ? '🌧️ Hujan mulai turun membasahi hutan...' : '🌫️ Hujan reda, kabut malam semakin pekat...');
+          const msg = RT.story.weatherMode === 'storm'
+            ? '⛈️ Hujan deras dan guntur singkat mengguyur hutan!'
+            : (RT.story.weatherMode === 'rain' ? '🌧️ Gerimis tipis mulai turun membasahi hutan...' : '🌫️ Hujan reda, kabut malam kembali sunyi...');
+          showToast(msg);
         }
       } else {
-        RT.story.weatherTimer = 12;
+        RT.story.weatherTimer = 24;
       }
     }
   }
@@ -689,33 +767,41 @@ export function updateDynamicAtmosphere(dt) {
 
   const inDark = RT.player.onFoot ? Math.max(RT.indoorDarkness || 0, RT.colonialIndoorDarkness || 0) : 0;
   sunLight.color.copy(skyUniforms.sunColor.value);
-  sunLight.intensity = (kA.sunIntensity + (kB.sunIntensity - kA.sunIntensity) * alpha) * Math.max(0, 1 - 1.25 * inDark);
+  sunLight.intensity = Math.max(0.08, (kA.sunIntensity + (kB.sunIntensity - kA.sunIntensity) * alpha) * Math.max(0.28, 1 - 0.68 * inDark));
   _atmColA.setHex(kA.hemiSky); _atmColB.setHex(kB.hemiSky); hemiLight.color.lerpColors(_atmColA, _atmColB, alpha);
   _atmColA.setHex(kA.hemiGround); _atmColB.setHex(kB.hemiGround); hemiLight.groundColor.lerpColors(_atmColA, _atmColB, alpha);
   const rawHemi = kA.hemiIntensity + (kB.hemiIntensity - kA.hemiIntensity) * alpha;
-  // Balanced DreadOut indoor ambient: dark horror interior illuminated primarily by player's flashlight
-  hemiLight.intensity = inDark > 0.05
-    ? Math.max(0.055, rawHemi * (1 - 0.68 * inDark))
-    : rawHemi;
+  // Balanced DreadOut silhouette lighting: smooth doorway transition & clear silhouettes of furniture/walls even with flashlight OFF
   if (inDark > 0.05) {
-    _atmColA.setHex(0x04070a);
-    scene.fog.color.lerp(_atmColA, inDark * 0.90);
-    scene.fog.density = scene.fog.density * (1 - inDark * 0.45) + 0.018 * inDark;
+    _atmColA.setHex(0x6e8396); hemiLight.color.lerp(_atmColA, Math.min(1, inDark * 0.88));
+    _atmColB.setHex(0x465462); hemiLight.groundColor.lerp(_atmColB, Math.min(1, inDark * 0.88));
+    const eyeAdapt = RT.player.flashlightOn ? 0 : 0.08;
+    hemiLight.intensity = Math.max(0.42 + eyeAdapt, rawHemi * (1 - 0.12 * inDark) + eyeAdapt);
+    _atmColA.setHex(0x111a22);
+    scene.fog.color.lerp(_atmColA, inDark * 0.72);
+    scene.fog.density = scene.fog.density * (1 - inDark * 0.62) + 0.0042 * inDark;
+  } else {
+    if (rawHemi < 0.25) {
+      _atmColA.setHex(0x36495a); hemiLight.color.lerp(_atmColA, 0.70);
+      _atmColB.setHex(0x222e38); hemiLight.groundColor.lerp(_atmColB, 0.80);
+    }
+    hemiLight.intensity = Math.max(0.28, rawHemi);
   }
-  const wantEnv = inDark > 0.25 ? null : (RT.currentEnvRT ? RT.currentEnvRT.texture : null);
+  const wantEnv = RT.currentEnvRT ? RT.currentEnvRT.texture : null;
   if (scene.environment !== wantEnv) scene.environment = wantEnv;
-  // Keep FULL car headlights shining naturally onto surrounding environment when parked outdoors!
-  // Only attenuate gently when deep inside roofed building interiors so beams don't bleed through masonry walls
+  // Keep parked car headlights consistent across doorway thresholds (no sudden blackout when stepping inside!)
   const carHeadInt = HEADLIGHT_INTENSITIES[RT.lightsMode] || 0;
   const carHeadDist = HEADLIGHT_DISTANCES[RT.lightsMode] || 1;
-  const beamAtten = inDark > 0.1 ? Math.max(0, 1 - inDark * 1.1) : 1.0;
+  const beamAtten = inDark > 0.1 ? Math.max(0.45, 1 - inDark * 0.55) : 1.0;
   headLightL.intensity = carHeadInt * beamAtten;
   headLightR.intensity = carHeadInt * beamAtten;
   headLightL.distance = carHeadDist;
   headLightR.distance = carHeadDist;
-  // Skip directional sun shadow pass during dim nocturnal driving so forest areas run silky smooth 60 FPS!
-  sunLight.castShadow = !RT.isMobileDevice && RT.qualityMode !== 'low' && sunLight.intensity >= 0.35;
-  renderer.toneMappingExposure = (kA.exposure + (kB.exposure - kA.exposure) * alpha) * (1 - 0.08 * inDark);
+  // Enable soft directional moonlight/sunlight shadows & dynamic player flashlight shadows on non-low desktop
+  const allowShadows = !RT.isMobileDevice && RT.qualityMode !== 'low';
+  sunLight.castShadow = allowShadows;
+  flashlightSpot.castShadow = allowShadows && RT.player.onFoot && !!RT.player.flashlightOn;
+  renderer.toneMappingExposure = (kA.exposure + (kB.exposure - kA.exposure) * alpha) * (1 - 0.02 * inDark);
   updateSunRayMood();
 
   const phase = m < 1065 ? 0 : (m < 1100 ? 1 : (m < 1140 ? 2 : 3));
@@ -809,6 +895,33 @@ export function stepWalkingPhysics(dt) {
     );
     return;
   }
+  if (RT.player.ghostGraceTimer > 0 && dt > 0) RT.player.ghostGraceTimer = Math.max(0, RT.player.ghostGraceTimer - dt);
+  if (RT.player.knockdown && dt > 0) {
+    RT.player.knockdownTimer = (RT.player.knockdownTimer || 0) + dt;
+    if (RT.player.knockdownTimer > 0.35) {
+      document.getElementById('knockdown-overlay')?.classList.add('open');
+    }
+    const kvx = RT.player.knockbackVx || 0, kvz = RT.player.knockbackVz || 0;
+    const kSpd = Math.hypot(kvx, kvz);
+    if (kSpd > 0.04) {
+      let knx = RT.player.x + kvx * dt;
+      let knz = RT.player.z + kvz * dt;
+      for (let pass = 0; pass < 2; pass++) {
+        const kr = resolveCircleObstacles(knx, knz, 0.44);
+        knx = kr.x; knz = kr.z;
+        [knx, knz] = resolveWalkBoxes(knx, knz, 0.42, false, RT.player.y);
+      }
+      RT.player.x = knx;
+      RT.player.z = knz;
+      const kdamp = Math.exp(-dt * 5.2);
+      RT.player.knockbackVx = kvx * kdamp;
+      RT.player.knockbackVz = kvz * kdamp;
+    }
+  } else if (RT.player.knockRoll) {
+    RT.player.knockRoll *= dt > 0 ? Math.exp(-dt * 10) : 0;
+    if (Math.abs(RT.player.knockRoll) < 0.005) RT.player.knockRoll = 0;
+  }
+
   let isMoving = false;
   if (RT.player.inDialogue) {
     const tgt = RT.player.talkingTarget || _mbahWorldPos;
@@ -817,7 +930,7 @@ export function stepWalkingPhysics(dt) {
     RT.player.yaw += dYaw * Math.min(1, dt * 7);
     RT.player.pitch += (-0.04 - RT.player.pitch) * Math.min(1, dt * 7);
     RT.player.isHidden = false;
-  } else {
+  } else if (!RT.player.knockdown) {
     const fwd = (RT.keys.KeyW || RT.keys.ArrowUp || RT.touchState.gas ? 1 : 0) - (RT.keys.KeyS || RT.keys.ArrowDown || RT.touchState.brake ? 1 : 0);
     const strafe = (RT.keys.KeyD || RT.keys.ArrowRight || RT.touchState.right ? 1 : 0) - (RT.keys.KeyA || RT.keys.ArrowLeft || RT.touchState.left ? 1 : 0);
     isMoving = fwd !== 0 || strafe !== 0;
@@ -862,6 +975,7 @@ export function stepWalkingPhysics(dt) {
           const res = resolveCircleObstacles(sxN, szN, 0.44);
           sxN = res.x; szN = res.z;
           [sxN, szN] = resolveWalkBoxes(sxN, szN, 0.42, false, RT.player.y);
+          [sxN, szN] = resolveZombieWalkCollision(sxN, szN, 0.42);
           if (RT.activeSectorWalkResolveFn) {
             [sxN, szN] = RT.activeSectorWalkResolveFn(sxN, szN, RT.player.y, 0.42);
           }
@@ -875,16 +989,27 @@ export function stepWalkingPhysics(dt) {
           if (typeof colonialProps !== 'undefined' && colonialProps.length > 0) {
             for (let cpi = 0; cpi < colonialProps.length; cpi++) {
               const cp = colonialProps[cpi];
+              if (cp.pickedUp) continue;
               if (Math.abs(sxN - cp.wx) > 1.8 || Math.abs(szN - cp.wz) > 1.8) continue;
+              if (Math.abs(RT.player.y - (cp.worldY ?? RT.player.y)) > 1.6) continue;
               const dx = sxN - cp.wx, dz = szN - cp.wz;
               const minD = cp.halfR + 0.42;
               const d = Math.hypot(dx, dz);
               if (d < minD && d > 1e-4) {
                 const pNx = dx / d, pNz = dz / d, pen = minD - d;
-                cp.vx -= pNx * 1.45; cp.vz -= pNz * 1.45; cp.vRot += (pNx - pNz) * 1.2;
+                cp.vx -= pNx * 2.15; cp.vz -= pNz * 2.15; cp.vRot += (pNx - pNz) * 1.45;
+                let nextCx = cp.wx - pNx * pen * 0.35;
+                let nextCz = cp.wz - pNz * pen * 0.35;
+                [nextCx, nextCz] = resolveWalkBoxes(nextCx, nextCz, cp.halfR, false, cp.worldY ?? null);
+                cp.wx = nextCx; cp.wz = nextCz;
                 if (cp.tipTarget === 0) { cp.tipTarget = cp.canRoll ? Math.PI * 0.5 : 1.45; cp.tipDir = pNx >= 0 ? -1 : 1; }
                 if (!cp.clattered) { cp.clattered = true; RT.sound.playNoiseTrap(false); }
-                sxN += pNx * pen * 0.55; szN += pNz * pen * 0.55;
+                const nDx = sxN - cp.wx, nDz = szN - cp.wz;
+                const nD = Math.hypot(nDx, nDz);
+                if (nD < minD && nD > 1e-4) {
+                  sxN = cp.wx + (nDx / nD) * minD;
+                  szN = cp.wz + (nDz / nD) * minD;
+                }
               }
             }
           }
@@ -1026,35 +1151,77 @@ export function stepWalkingPhysics(dt) {
   RT.player.camYaw += wrapAngle(RT.player.yaw - RT.player.camYaw) * lookSmooth;
   RT.player.camPitch += (RT.player.pitch - RT.player.camPitch) * lookSmooth;
 
-  const eyeH = RT.player.crouching ? 1.04 : 1.64;
-  const bobScale = Math.min(1, Math.hypot(RT.player.vx || 0, RT.player.vz || 0) / 3.8);
-  const bob = Math.sin(RT.player.bobPhase) * (RT.player.inDialogue ? 0 : (RT.player.crouching ? 0.012 : 0.028) * bobScale);
+  const baseEyeH = RT.player.crouching ? 1.04 : 1.64;
+  const eyeH = RT.player.knockdown
+    ? (0.36 + (baseEyeH - 0.36) * Math.exp(-(RT.player.knockdownTimer || 0) * 9.0))
+    : baseEyeH;
+  const bobScale = RT.player.knockdown ? 0 : Math.min(1, Math.hypot(RT.player.vx || 0, RT.player.vz || 0) / 3.8);
+  const bob = Math.sin(RT.player.bobPhase) * (RT.player.inDialogue || RT.player.knockdown ? 0 : (RT.player.crouching ? 0.012 : 0.028) * bobScale);
   camera.rotation.order = 'YXZ';
-  camera.rotation.set(RT.player.camPitch, RT.player.camYaw, 0);
+  camera.rotation.set(RT.player.camPitch, RT.player.camYaw, RT.player.knockRoll || 0);
   camera.position.set(RT.player.x, RT.player.y + eyeH + bob, RT.player.z);
 
-  // Update pocket flashlight beam + POV hand holding flashlight (strictly synced to camYaw/camPitch!)
+  // Update pocket flashlight beam (hand-offset avoids retro-specular glare!) + soft indirect silhouette bounce
   if (RT.player.flashlightOn) {
     const flk = RT.story.flickerTimer > 0 ? (Math.sin(clockTime * 52) > 0.15 ? 0.2 : 1.0) : 1.0;
-    flashlightSpot.intensity = (Math.max(RT.indoorDarkness || 0, RT.colonialIndoorDarkness || 0) > 0.25 ? 4.8 : 3.9) * flk;
-    flashlightSpot.position.copy(camera.position);
+    const isInd = Math.max(RT.indoorDarkness || 0, RT.colonialIndoorDarkness || 0) > 0.25;
+    flashlightSpot.intensity = (isInd ? 4.65 : 4.25) * flk;
     const cp = Math.cos(RT.player.camPitch);
+    const fx = -Math.sin(RT.player.camYaw), fz = -Math.cos(RT.player.camYaw);
+    const rx = Math.cos(RT.player.camYaw), rz = -Math.sin(RT.player.camYaw);
+    flashlightSpot.position.set(
+      camera.position.x - rx * 0.21 + fx * 0.10,
+      camera.position.y - 0.18,
+      camera.position.z - rz * 0.21 + fz * 0.10
+    );
+    flashlightBounce.position.set(
+      camera.position.x + fx * 0.65,
+      camera.position.y - 0.05,
+      camera.position.z + fz * 0.65
+    );
+    flashlightBounce.intensity = (isInd ? 0.72 : 0.34) * flk;
     flashlightTarget.position.set(
-      camera.position.x - Math.sin(RT.player.camYaw) * cp * 12,
+      camera.position.x + fx * cp * 12,
       camera.position.y + Math.sin(RT.player.camPitch) * 12,
-      camera.position.z - Math.cos(RT.player.camYaw) * cp * 12
+      camera.position.z + fz * cp * 12
     );
     flashlightTarget.updateMatrixWorld();
     povFlashlightGroup.visible = true;
     povFlashlightGroup.position.set(
-      0.19 + Math.cos(RT.player.bobPhase * 0.5) * 0.008,
+      -0.19 - Math.cos(RT.player.bobPhase * 0.5) * 0.008,
       -0.20 + Math.abs(Math.sin(RT.player.bobPhase)) * 0.009,
       -0.37
     );
-    povFlashlightGroup.rotation.set(0.04 + bob * 0.6, 0.28, -0.10);
+    povFlashlightGroup.rotation.set(0.04 + bob * 0.6, -0.28, 0.10);
   } else {
     flashlightSpot.intensity = 0;
+    flashlightBounce.intensity = 0;
     povFlashlightGroup.visible = false;
+  }
+
+  // Right hand: carried prop OR forged Crowbar with swing animation
+  const showCarry = !RT.player.inDialogue && RT.player.caughtTimer <= 0 && !!RT.carriedProp;
+  syncPovCarriedMesh(showCarry ? RT.carriedProp : null);
+  if (showCarry) {
+    povCarriedGroup.position.set(0.18, -0.24 + bob * 0.55, -0.52);
+    povCrowbarGroup.visible = false;
+  } else {
+    const showCrowbar = !RT.player.inDialogue && RT.player.caughtTimer <= 0 && !!RT.story.hasCrowbar && !RT.player.carryingEmptyBottle && !RT.player.carryingFullBottle;
+    povCrowbarGroup.visible = showCrowbar;
+    if (showCrowbar) {
+      const sw = getMeleeSwingProgress();
+      const swSin = sw > 0 ? Math.sin(sw * Math.PI) : 0;
+      povCrowbarGroup.position.set(
+        0.22 - swSin * 0.14 + Math.cos(RT.player.bobPhase * 0.5) * 0.007,
+        -0.22 + bob * 0.65 - swSin * 0.05,
+        -0.40 - swSin * 0.12
+      );
+      povCrowbarGroup.rotation.set(
+        0.18 - swSin * 1.15,
+        -0.22 + swSin * 0.45,
+        0.12 + swSin * 0.55
+      );
+    }
   }
 
   if (Math.abs(camera.fov - 62) > 0.05) {
@@ -1072,28 +1239,52 @@ export function stepWalkingPhysics(dt) {
   }
 }
 
+export function standUpFromKnockdown() {
+  if (!RT.player.knockdown) return;
+  RT.player.knockdown = false;
+  RT.player.knockdownTimer = 0;
+  RT.player.knockbackVx = 0;
+  RT.player.knockbackVz = 0;
+  RT.player.ghostGraceTimer = 3.2;
+  RT.player.stamina = Math.min(100, (RT.player.stamina || 0) + 30);
+  RT.player.pitch = Math.max(-0.08, RT.player.pitch || 0);
+  document.getElementById('knockdown-overlay')?.classList.remove('open');
+  document.getElementById('jumpscare-flash')?.classList.remove('active');
+  showToast('🏃 Bangkit! Cepat lihat arah hantu & lari [Shift]!');
+  updateStoryUI();
+}
+document.getElementById('btn-get-up')?.addEventListener('click', standUpFromKnockdown);
+
 export function updateHunterPocong(dt) {
   if (RT.player.caughtTimer > 0) {
     RT.player.caughtTimer -= dt;
     if (RT.player.caughtTimer > 0) {
-      const cp = Math.cos(0.06);
-      const hx = camera.position.x - Math.sin(RT.player.yaw) * cp * 0.72;
-      const hz = camera.position.z - Math.cos(RT.player.yaw) * cp * 0.72;
-      const hy = camera.position.y - 1.815 + Math.sin(clockTime * 48) * 0.025;
-      hunterPocong.mesh.visible = true;
-      hunterPocong.mesh.position.set(hx, hy, hz);
-      hunterPocong.mesh.lookAt(camera.position.x, camera.position.y - 1.815, camera.position.z);
+      if ((RT.story.hp ?? 100) <= 0 && hunterPocong.active) {
+        const cp = Math.cos(0.06);
+        const hx = camera.position.x - Math.sin(RT.player.yaw) * cp * 0.72;
+        const hz = camera.position.z - Math.cos(RT.player.yaw) * cp * 0.72;
+        const hy = camera.position.y - 1.815 + Math.sin(clockTime * 48) * 0.025;
+        hunterPocong.mesh.visible = true;
+        hunterPocong.mesh.position.set(hx, hy, hz);
+        hunterPocong.mesh.lookAt(camera.position.x, camera.position.y - 1.815, camera.position.z);
+      }
       hunterPocong.haloMat.opacity = 1.0;
       RT.story.flickerTimer = 0.35;
       return;
     }
     RT.player.caughtTimer = 0;
-    document.getElementById('jumpscare-flash').classList.remove('active');
-    deactivateHunterPocong();
-    const cosH = Math.cos(RT.car.heading), sinH = Math.sin(RT.car.heading);
-    RT.player.x = RT.car.x - cosH * 2.0; RT.player.z = RT.car.z + sinH * 2.0;
-    RT.player.crouching = false; RT.player.isHidden = false; RT.player.pitch = 0;
-    showSubtitle('Pengemudi', '"Hah... hah...! Wajahnya barusan tepat di depan mataku! Untung aku sempat kabur ke mobil!"', null, 5.2);
+    document.getElementById('jumpscare-flash')?.classList.remove('active');
+    if ((RT.story.hp ?? 100) <= 0) {
+      RT.story.hp = 55;
+      RT.player.knockdown = false;
+      document.getElementById('knockdown-overlay')?.classList.remove('open');
+      deactivateHunterPocong();
+      const cosH = Math.cos(RT.car.heading), sinH = Math.sin(RT.car.heading);
+      RT.player.x = RT.car.x - cosH * 2.0; RT.player.z = RT.car.z + sinH * 2.0;
+      RT.player.crouching = false; RT.player.isHidden = false; RT.player.pitch = 0; RT.player.knockRoll = 0;
+      showSubtitle('Pengemudi', '"Uhuk... Tenagaku sempat habis, untung masih sempat menyeret diri ke mobil..."', null, 5.2);
+      updateStoryUI();
+    }
     return;
   }
 
@@ -1224,14 +1415,36 @@ export function updateHunterPocong(dt) {
       } else {
         hp.x = rx; hp.z = rz;
       }
-      if (distToP < 1.18 && !RT.player.isHidden) {
-        // Face-to-face jumpscare right in front of the camera before waking beside the car!
+      if (distToP < 1.18 && !RT.player.isHidden && !RT.player.knockdown && (RT.player.ghostGraceTimer || 0) <= 0) {
+        // Knock player backward onto the floor instead of instant car respawn — let player look around & hit Bangkit Lagi!
         RT.story.caughtCount += 1;
-        RT.story.sanity = Math.max(10, RT.story.sanity - 28);
+        RT.story.hp = Math.max(0, (RT.story.hp ?? 100) - 28);
+        RT.story.sanity = Math.max(10, RT.story.sanity - 22);
         RT.sound.playCaughtScare();
-        document.getElementById('jumpscare-flash').classList.add('active');
-        RT.player.caughtTimer = 1.35;
-        showSubtitle('Pengemudi', '"TIDAKKKK—!!"', null, 1.5);
+        document.getElementById('jumpscare-flash')?.classList.add('active');
+        const awayX = RT.player.x - hp.x, awayZ = RT.player.z - hp.z;
+        const aLen = Math.hypot(awayX, awayZ) || 1;
+        const kx = awayX / aLen, kz = awayZ / aLen;
+        if (RT.story.hp <= 0) {
+          RT.player.caughtTimer = 1.35;
+          showSubtitle('Pengemudi', '"TIDAKKKK—!!"', null, 1.5);
+        } else {
+          RT.player.knockdown = true;
+          RT.player.knockdownTimer = 0;
+          RT.player.knockbackVx = kx * 5.6;
+          RT.player.knockbackVz = kz * 5.6;
+          RT.player.knockRoll = (Math.random() < 0.5 ? 1 : -1) * 0.36;
+          RT.player.pitch = -0.14;
+          RT.player.ghostGraceTimer = 6.5;
+          RT.player.caughtTimer = 0.42;
+          // Step ghost back slightly & pause into search loom so player spots it from the floor
+          const [bx, bz] = resolveWalkBoxes(hp.x - kx * 2.8, hp.z - kz * 2.8, 0.34);
+          hp.x = bx; hp.z = bz;
+          hp.state = 'search';
+          hp.searchTimer = 2.8;
+          showSubtitle('Pengemudi', '"AARGHH—! Aku terpental jatuh! Lihat ke mana sosoknya dan cepat bangkit lari!"', null, 4.2);
+          updateStoryUI();
+        }
         return;
       }
     }
@@ -1949,6 +2162,11 @@ export function stepPhysics(dt) {
     }
     RT.car.speed = (hitWallBox && Math.abs(RT.car.speed) > 5.5) ? -RT.car.speed * 0.20 : RT.car.speed * 0.22;
   }
+  const zCarCol = resolveZombieCarCollision(RT.car.x, RT.car.z, RT.car.heading, RT.car.speed);
+  if (zCarCol.hit) {
+    RT.car.shakeIntensity = Math.max(RT.car.shakeIntensity, zCarCol.rammed ? 0.08 : 0.045);
+    RT.car.speed *= zCarCol.rammed ? 0.68 : 0.30;
+  }
   newPerp = (RT.car.x - nf.x) * nf.rx + (RT.car.z - nf.z) * nf.rz;
 
   if (!nf.isBranch) {
@@ -2105,6 +2323,8 @@ export function stepPhysics(dt) {
     }
 
     updateHunterPocong(dt);
+    updateCombatZombies(dt, clockTime);
+    const zombieDanger = getZombieDangerLevel();
 
     // Roadside random Pocongs + Radio Static Detector
     let nearestRoadGhostDist = Infinity;
@@ -2139,6 +2359,14 @@ export function stepPhysics(dt) {
         if (gh.fade <= 0.02) gh.mesh.visible = false;
       }
     }
+    const hunterDist = hunterPocong.active ? Math.hypot(RT.player.x - hunterPocong.x, RT.player.z - hunterPocong.z) : Infinity;
+    const nearestAnyGhostDist = Math.min(nearestRoadGhostDist, hunterDist);
+    const ghostProx = !RT.player.inMushola && nearestAnyGhostDist < 36
+      ? Math.max(zombieDanger, Math.max(0, Math.min(1, 1 - (nearestAnyGhostDist - 2.5) / 33.5)))
+      : zombieDanger;
+
+    RT.sound.setGhostWhisper?.(ghostProx);
+
     const staticIntensity = RT.player.inMushola ? 0 : (!RT.player.onFoot && nearestRoadGhostDist < 52 ? Math.max(0, 1 - (nearestRoadGhostDist - 16) / 36) : (hunterPocong.active && hunterPocong.state === 'chase' ? 0.65 : 0));
     RT.sound.setRadioStatic(staticIntensity);
 
@@ -2150,31 +2378,39 @@ export function stepPhysics(dt) {
       headLightR.intensity = baseI * flk;
       if (RT.story.flickerTimer === 0) applyHeadlights();
     }
-    const sanityThreshold = hunterPocong.active && hunterPocong.state === 'chase' ? 105 : 58;
-    if (RT.story.sanity < sanityThreshold) {
-      RT.story.heartbeatTimer -= dt;
-      const pulse = 0.25 + (1 - Math.min(1, RT.story.sanity / 62)) * 0.55 + Math.sin(clockTime * 6.0) * 0.14;
-      const nextOp = String(Math.max(0, Math.min(0.88, pulse)).toFixed(2));
+    const sanityThreshold = (hunterPocong.active && hunterPocong.state === 'chase') || zombieDanger > 0.35 ? 105 : 58;
+    const vigFromGhost = ghostProx > 0 ? (0.12 + ghostProx * 0.66 + Math.sin(clockTime * 5.0) * (0.06 * ghostProx)) : 0;
+    const vigFromSanity = RT.story.sanity < sanityThreshold ? (0.20 + (1 - Math.min(1, RT.story.sanity / 62)) * 0.46 + Math.sin(clockTime * 6.0) * 0.12) : 0;
+    const vigTarget = RT.player.knockdown ? Math.max(0.68, vigFromGhost) : Math.max(vigFromGhost, vigFromSanity);
+    if (vigTarget > 0.02) {
+      const nextOp = String(Math.max(0, Math.min(0.88, vigTarget)).toFixed(2));
       if (_lastVigOp !== nextOp) {
         _lastVigOp = nextOp;
-        document.getElementById('horror-vignette').style.opacity = nextOp;
+        const hvEl = document.getElementById('horror-vignette');
+        if (hvEl) hvEl.style.opacity = nextOp;
       }
-      if (RT.story.heartbeatTimer <= 0) {
-        RT.story.heartbeatTimer = (hunterPocong.active && hunterPocong.state === 'chase') ? 0.65 : 1.15;
-        RT.sound.playHeartbeat();
+      if (RT.story.sanity < sanityThreshold || ghostProx > 0.42 || RT.player.knockdown) {
+        RT.story.heartbeatTimer -= dt;
+        if (RT.story.heartbeatTimer <= 0) {
+          RT.story.heartbeatTimer = (hunterPocong.active && hunterPocong.state === 'chase') || ghostProx > 0.65 ? 0.62 : 1.15;
+          RT.sound.playHeartbeat();
+        }
       }
     } else if (_lastVigOp !== '0') {
       _lastVigOp = '0';
-      document.getElementById('horror-vignette').style.opacity = '0';
+      const hvEl = document.getElementById('horror-vignette');
+      if (hvEl) hvEl.style.opacity = '0';
     }
     if (RT.story.cluesFound >= 5 && !RT.story.finished && (RT.story.nearWarung || (nf.t < 0.04 && RT.car.passedHalf))) {
       triggerEnding();
     }
   } else {
     RT.sound.setRadioStatic(0);
+    RT.sound.setGhostWhisper?.(0);
     if (_lastVigOp !== '0') {
       _lastVigOp = '0';
-      document.getElementById('horror-vignette').style.opacity = '0';
+      const hvEl = document.getElementById('horror-vignette');
+      if (hvEl) hvEl.style.opacity = '0';
     }
   }
 
@@ -2302,11 +2538,12 @@ export function stepPhysics(dt) {
     }
   }
 
-  const p = TIME_PRESETS[RT.timeIdx];
-  const snapX = Math.round(RT.car.x * 0.5) * 2;
-  const snapZ = Math.round(RT.car.z * 0.5) * 2;
-  sunLight.position.set(snapX + p.sunDir.x * 82, RT.car.y + Math.max(16, p.sunDir.y * 82), snapZ + p.sunDir.z * 82);
-  sunLight.target.position.set(snapX + nf.tx * 20, RT.car.y, snapZ + nf.tz * 20);
+  const focusObj = RT.player.onFoot ? RT.player : RT.car;
+  const sunDir = skyUniforms.sunDir.value;
+  const snapX = Math.round(focusObj.x * 0.5) * 2;
+  const snapZ = Math.round(focusObj.z * 0.5) * 2;
+  sunLight.position.set(snapX + sunDir.x * 82, focusObj.y + Math.max(24, sunDir.y * 82), snapZ + sunDir.z * 82);
+  sunLight.target.position.set(snapX, focusObj.y, snapZ);
   sunLight.target.updateMatrixWorld();
   skyDome.position.copy(camera.position);
 
@@ -2461,7 +2698,7 @@ export function stepPhysics(dt) {
 
   // Update slanted forest sunbeams anchored around the car in world coordinates
   sunRayUniforms.uTime.value = clockTime;
-  _sunDirNorm.copy(p.sunDir).normalize();
+  _sunDirNorm.copy(skyUniforms.sunDir.value).normalize();
   _sunRayQuat.setFromUnitVectors(_upAxis, _sunDirNorm);
   const showRays = sunRayUniforms.uOpacity.value > 0.005;
   sunRayGroup.visible = showRays;
@@ -2493,16 +2730,19 @@ export function stepPhysics(dt) {
   if (RT.rainEnabled && !indoorHideEnv) {
     rainLines.position.set(viewX, camera.position.y - 1.2, viewZ);
     rainLines.rotation.y = RT.player.onFoot ? (RT.player.camYaw ?? RT.player.yaw) : RT.car.heading;
-    rainUniforms.uOpacity.value = RT.player.inMushola ? 0.15 : 0.28;
+    rainUniforms.uOpacity.value = RT.player.inMushola ? 0.16 : (RT.rainHeavy ? 0.46 : 0.34);
+    const activeRainDrops = RT.rainHeavy ? RAIN_COUNT : Math.floor(RAIN_COUNT * 0.78);
+    rainGeo.setDrawRange(0, activeRainDrops * 2);
     const rp = rainGeo.attributes.position;
     const speedDrift = RT.player.onFoot ? 1.4 : RT.car.speed * 0.55;
-    const streakSlantZ = 0.09 + Math.min(0.24, Math.abs(speedDrift) * 0.012);
-    for (let i = 0; i < RAIN_COUNT; i++) {
+    const fallRate = RT.rainHeavy ? 42 : 29;
+    const streakSlantZ = (RT.rainHeavy ? 0.13 : 0.09) + Math.min(0.26, Math.abs(speedDrift) * 0.012);
+    for (let i = 0; i < activeRainDrops; i++) {
       let rx = rainSeeds[i * 4], ry = rainSeeds[i * 4 + 1], rz = rainSeeds[i * 4 + 2];
-      const len = rainSeeds[i * 4 + 3];
-      ry -= dt * 34;
+      const len = rainSeeds[i * 4 + 3] * (RT.rainHeavy ? 1.38 : 1.05);
+      ry -= dt * fallRate;
       rz += dt * (4.2 + speedDrift);
-      rx += dt * 1.1;
+      rx += dt * (RT.rainHeavy ? 1.8 : 0.9);
       if (ry < -4.5) ry += 16;
       if (rz > 12) rz -= 34;
       if (rz < -22) rz += 34;
@@ -2514,7 +2754,8 @@ export function stepPhysics(dt) {
     }
     rp.needsUpdate = true;
     if (!RT.player.onFoot) {
-      const sweep = 0.04 + (Math.sin(clockTime * 5.2) * 0.5 + 0.5) * 1.15;
+      const wiperSpd = RT.rainHeavy ? 7.2 : 4.4;
+      const sweep = 0.04 + (Math.sin(clockTime * wiperSpd) * 0.5 + 0.5) * 1.15;
       wiperPivotL.rotation.z = sweep; wiperPivotR.rotation.z = sweep;
     }
   }
@@ -2570,7 +2811,8 @@ export function stepPhysics(dt) {
         let wIcon = '🌙', wLbl = 'Malam';
         if (totM >= 1020 && totM < 1065) { wIcon = '🕔'; wLbl = 'Sore'; }
         else if (totM >= 1065 && totM < 1105) { wIcon = '🌇'; wLbl = 'Senja'; }
-        else if (RT.rainEnabled) { wIcon = '🌧️'; wLbl = 'Hujan'; }
+        else if (RT.rainEnabled && RT.rainHeavy) { wIcon = '⛈️'; wLbl = 'Hujan Deras'; }
+        else if (RT.rainEnabled) { wIcon = '🌧️'; wLbl = 'Hujan Ringan'; }
         else if (RT.story.weatherMode === 'fog') { wIcon = '🌫️'; wLbl = 'Kabut'; }
         clkEl.textContent = `${wIcon} ${hh}:${mm} • ${wLbl}`;
       }
@@ -2592,6 +2834,7 @@ export function stepPhysics(dt) {
   if (typeof colonialProps !== 'undefined' && dt > 0) {
     for (let i = 0; i < colonialProps.length; i++) {
       const p = colonialProps[i];
+      if (p.pickedUp) continue;
       const moving = Math.abs(p.vx) > 0.005 || Math.abs(p.vz) > 0.005;
       const tipping = Math.abs(p.tipTarget - p.tipAngle) > 0.005 || Math.abs(p.tipSpeed) > 0.005;
       if (!moving && !tipping) continue;
@@ -2601,7 +2844,20 @@ export function stepPhysics(dt) {
         if (p.canRoll && p.tipAngle > 0.45) p.rollAngle += spd * dt * 2.2;
         const drag = Math.exp(-dt * (p.canRoll ? 3.2 : 6.0));
         p.vx *= drag; p.vz *= drag; p.vRot *= drag;
-        const [rwX, rwZ] = resolveWalkBoxes(p.wx, p.wz, p.halfR, false, p.baseY);
+        const cObs = resolveCircleObstacles(p.wx, p.wz, p.halfR);
+        let [rwX, rwZ] = resolveWalkBoxes(cObs.x, cObs.z, p.halfR, false, p.worldY ?? null);
+        for (let oi = 0; oi < colonialProps.length; oi++) {
+          if (oi === i) continue;
+          const op = colonialProps[oi];
+          if (op.pickedUp || Math.abs((p.worldY ?? p.baseY) - (op.worldY ?? op.baseY)) > 1.4) continue;
+          const odx = rwX - op.wx, odz = rwZ - op.wz;
+          const oMin = p.halfR + op.halfR;
+          const od = Math.hypot(odx, odz);
+          if (od < oMin && od > 1e-4) {
+            rwX = op.wx + (odx / od) * oMin;
+            rwZ = op.wz + (odz / od) * oMin;
+          }
+        }
         if (Math.hypot(rwX - p.wx, rwZ - p.wz) > 0.004) {
           p.wx = rwX; p.wz = rwZ;
           p.vx *= -0.35; p.vz *= -0.35;
@@ -2653,7 +2909,32 @@ export function stepPhysics(dt) {
 
   const slip = Math.abs(RT.car.steer) * (handbrake ? 1.0 : Math.min(0.6, speedAbs / 40));
   const engineOff = RT.story.mode === 'horror' && RT.story.fuel <= 0.2;
-  RT.sound.update(RT.car.rpm, speedAbs, throttleInput, RT.car.offRoad, slip, RT.player.onFoot, engineOff, RT.rainEnabled);
+  const inAnyIndoorZone = RT.player.onFoot && (Math.max(RT.indoorDarkness || 0, RT.colonialIndoorDarkness || 0) > 0.14 || !!RT.player.inMushola);
+  if (RT.rainEnabled) {
+    RT.player.postRainCricketCooldown = 30.0;
+  } else if (dt > 0 && (RT.player.postRainCricketCooldown || 0) > 0) {
+    RT.player.postRainCricketCooldown = Math.max(0, RT.player.postRainCricketCooldown - dt);
+  }
+  if (!RT.player.onFoot) {
+    RT.player.outdoorWalkTimer = 0;
+    RT.player.cricketEnv = 0;
+  } else if (dt > 0 && !inAnyIndoorZone && !RT.player.inDialogue) {
+    RT.player.outdoorWalkTimer = Math.min(30, (RT.player.outdoorWalkTimer || 0) + dt);
+  }
+  const canCricketsPlay = RT.player.onFoot
+    && !inAnyIndoorZone
+    && !RT.rainEnabled
+    && (RT.player.postRainCricketCooldown || 0) <= 0
+    && (RT.player.outdoorWalkTimer || 0) > 10.0;
+  if (!RT.player.onFoot || inAnyIndoorZone || RT.rainEnabled || (RT.player.postRainCricketCooldown || 0) > 0) {
+    RT.player.cricketEnv = 0;
+  } else if (canCricketsPlay && dt > 0) {
+    const walkCap = Math.min(1, ((RT.player.outdoorWalkTimer || 0) - 10.0) / 6.0);
+    RT.player.cricketEnv = Math.min(walkCap, (RT.player.cricketEnv || 0) + dt / 6.0);
+  }
+  const envRaw = RT.player.cricketEnv || 0;
+  const cricketLevel = envRaw * envRaw * (3 - 2 * envRaw);
+  RT.sound.update(RT.car.rpm, speedAbs, throttleInput, RT.car.offRoad, slip, RT.player.onFoot, engineOff, RT.rainEnabled, !!RT.rainHeavy, !!inAnyIndoorZone, cricketLevel);
 }
 
 export let lastFullMapAnimAt = 0;
@@ -2662,6 +2943,27 @@ export function animate(now) {
   const dt = Math.min(0.05, (now - RT.lastTime) / 1000);
   RT.lastTime = now;
   if (RT.isPaused) {
+    if (RT.docInspect && RT.docInspect.active && docModal && docModal.classList.contains('open')) {
+      const zoomK = Math.min(1, Math.max(0.01, dt || 0.016) * 11);
+      if (RT.docInspect.targetX !== null && RT.docInspect.targetZ !== null) {
+        const dx = RT.docInspect.targetX - camera.position.x;
+        const dy = (RT.docInspect.targetY ?? camera.position.y) - camera.position.y;
+        const dz = RT.docInspect.targetZ - camera.position.z;
+        const hDist = Math.hypot(dx, dz) || 0.01;
+        const wantYaw = Math.atan2(-dx, -dz);
+        const wantPitch = Math.max(-0.9, Math.min(0.6, Math.atan2(dy, hDist)));
+        RT.player.camYaw = (RT.player.camYaw ?? RT.player.yaw) + wrapAngle(wantYaw - (RT.player.camYaw ?? RT.player.yaw)) * zoomK;
+        RT.player.camPitch = (RT.player.camPitch ?? RT.player.pitch) + (wantPitch - (RT.player.camPitch ?? RT.player.pitch)) * zoomK;
+        camera.rotation.order = 'YXZ';
+        camera.rotation.set(RT.player.camPitch, RT.player.camYaw, 0);
+      }
+      if (Math.abs(camera.fov - 34) > 0.1) {
+        camera.fov += (34 - camera.fov) * zoomK;
+        camera.updateProjectionMatrix();
+      }
+      renderer.render(scene, camera);
+      return;
+    }
     if (RT.needsPausedRender) {
       RT.needsPausedRender = false;
       try { stepPhysics(0); renderer.render(scene, camera); } catch (_) {}
@@ -2710,13 +3012,28 @@ RT.hooks.formatTime = formatTime;
 RT.hooks.updateDynamicAtmosphere = updateDynamicAtmosphere;
 RT.hooks.showToast = showToast;
 RT.hooks.stepPhysics = stepPhysics;
-// Pre-compile all WebGL shaders once on startup so sectors & villages never freeze mid-drive
+// Defer multi-sector shader precompile asynchronously so #overlay opens immediately after intro
+let precompileIdx = 0;
 try {
-  for (let s = 0; s < TOTAL_SECTORS; s++) sectors[s].visible = true;
+  const activeSector = 0;
+  if (sectors[activeSector]) sectors[activeSector].visible = true;
   renderer.compile(scene, camera);
-  for (let s = 0; s < TOTAL_SECTORS; s++) sectors[s].visible = false;
-  RT.lastActiveSector = -1;
+  RT.lastActiveSector = activeSector;
 } catch (_) {}
+
+const scheduleWarmSector = () => {
+  if (!RT.isPaused || precompileIdx >= TOTAL_SECTORS) return;
+  const s = precompileIdx++;
+  try {
+    if (sectors[s] && !sectors[s].visible) {
+      sectors[s].visible = true;
+      renderer.compile(scene, camera);
+      sectors[s].visible = false;
+    }
+  } catch (_) {}
+  if (RT.isPaused && precompileIdx < TOTAL_SECTORS) setTimeout(scheduleWarmSector, 24);
+};
+setTimeout(scheduleWarmSector, 120);
 
 drawDashboardGauges(0, 850, 'N', RT.lightsMode, false, false, false);
 drawCockpitNavScreen(RT.car.x, RT.car.z, RT.car.heading, ZONES[0].name);

@@ -26,7 +26,7 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     computeWorldTerrainHeight, addWorldWallCollider, registerWarmLight, resolveWalkBoxes,
     buildStreetLampRow, buildColonialHouse, buildTownHouse, createVillagerNPC,
     setIndoorHooks, setIndoorDarkness, activeSectorInteractables,
-    expPt, mats, geos, getStory, sound, showToast, showSubtitle, updateStoryUI
+    expPt, mats, geos, getStory, sound, showToast, showSubtitle, updateStoryUI, openDocumentModal
   } = api;
   const story = getStory();
   const frames = BRANCH_ROADS[6].frames;
@@ -324,15 +324,33 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
   wtBox.position.set(0, 3.6, 0); wtFrame.add(wtBox);
   g.add(wtFrame);
 
-  // Twin Giant Riveted Steam Boilers & Cast-Iron Flywheel inside Left Hall
+  // Twin Giant Riveted Steam Boilers, Domed End Caps, Firebox Slit & Cast-Iron Valve Wheel inside Left Hall
+  const brassValveMat = new T.MeshStandardMaterial({ color: 0xb48a38, roughness: 0.38, metalness: 0.82, envMapIntensity: 0.05 });
+  const emberSlitMat = new T.MeshStandardMaterial({ color: 0x7c2d12, emissive: 0xea580c, emissiveIntensity: 0.38 });
   for (const bz of [-6.0, 1.5]) {
-    const boiler = new T.Mesh(new T.CylinderGeometry(1.45, 1.45, 7.6, 16), boilerSteelMat);
+    const boiler = new T.Mesh(new T.CylinderGeometry(1.45, 1.45, 7.2, 16), boilerSteelMat);
     boiler.rotation.z = Math.PI / 2;
     boiler.position.set(-14.5, plinthH + 2.05, bz);
     g.add(boiler);
+    for (const ex of [-18.1, -10.9]) {
+      const cap = new T.Mesh(new T.SphereGeometry(1.44, 14, 10), boilerSteelMat);
+      cap.scale.set(0.42, 1, 1); cap.position.set(ex, plinthH + 2.05, bz); g.add(cap);
+    }
+    for (const bx of [-16.6, -14.5, -12.4]) {
+      const band = new T.Mesh(new T.TorusGeometry(1.48, 0.05, 6, 16), factoryTrimMat);
+      band.rotation.y = Math.PI / 2; band.position.set(bx, plinthH + 2.05, bz); g.add(band);
+    }
     const cradle = new T.Mesh(new T.BoxGeometry(6.8, 1.1, 2.5), factoryTrimMat);
     cradle.position.set(-14.5, plinthH + 0.55, bz);
     g.add(cradle);
+    const fireboxDoor = new T.Mesh(new T.BoxGeometry(0.18, 0.72, 0.92), ironBarMat);
+    fireboxDoor.position.set(-10.32, plinthH + 1.45, bz); g.add(fireboxDoor);
+    const fSlit = new T.Mesh(new T.BoxGeometry(0.06, 0.16, 0.62), emberSlitMat);
+    fSlit.position.set(-10.22, plinthH + 1.48, bz); g.add(fSlit);
+    const dialRim = new T.Mesh(new T.CylinderGeometry(0.22, 0.22, 0.08, 12), brassValveMat);
+    dialRim.rotation.z = Math.PI / 2; dialRim.position.set(-10.32, plinthH + 2.65, bz + 0.35); g.add(dialRim);
+    const valveWheel = new T.Mesh(new T.TorusGeometry(0.22, 0.032, 6, 12), brassValveMat);
+    valveWheel.position.set(-10.30, plinthH + 2.15, bz - 0.55); valveWheel.rotation.y = Math.PI / 2; g.add(valveWheel);
     addWorldWallCollider(g, -14.5, bz, rotY, 3.85, 1.55, 'pabrik-boiler', -999, 999, true);
     const pipe = new T.Mesh(new T.CylinderGeometry(0.24, 0.24, 4.8, 8), ironBarMat);
     pipe.position.set(-16.5, plinthH + 4.4, bz);
@@ -366,12 +384,31 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
   const mandorPlaque = new T.Mesh(new T.BoxGeometry(2.2, 0.42, 0.08), makeFactoryPlaqueMat('KANTOR MANDOR'));
   mandorPlaque.position.set(-0.5, plinthH + 2.8, -10.7); mandorPlaque.rotation.y = Math.PI / 2; g.add(mandorPlaque);
 
-  // Archive Steel Locker & Desk inside Mandor Office (mission target!)
-  const archiveLocker = new T.Mesh(new T.BoxGeometry(1.15, 2.05, 0.72), boilerSteelMat);
-  archiveLocker.position.set(-5.8, plinthH + 1.02, -12.8); g.add(archiveLocker);
+  // Detailed 2-Door Steel Filing Archive Locker & Desk inside Mandor Office
+  {
+    const lckG = new T.Group(); lckG.position.set(-5.8, plinthH, -12.8);
+    const lBody = new T.Mesh(new T.BoxGeometry(1.15, 2.05, 0.72), boilerSteelMat); lBody.position.y = 1.025; lckG.add(lBody);
+    const lCrown = new T.Mesh(new T.BoxGeometry(1.20, 0.08, 0.76), factoryTrimMat); lCrown.position.y = 2.07; lckG.add(lCrown);
+    for (const dx of [-0.27, 0.27]) {
+      const door = new T.Mesh(new T.BoxGeometry(0.48, 1.72, 0.05), tinGalvDarkMat); door.position.set(dx, 1.02, 0.37); lckG.add(door);
+      const handle = new T.Mesh(new T.BoxGeometry(0.04, 0.14, 0.04), brassValveMat); handle.position.set(dx + (dx < 0 ? 0.16 : -0.16), 1.02, 0.41); lckG.add(handle);
+      for (let vy = 1.62; vy <= 1.78; vy += 0.06) {
+        const vent = new T.Mesh(new T.BoxGeometry(0.32, 0.02, 0.02), boilerSteelMat); vent.position.set(dx, vy, 0.40); lckG.add(vent);
+      }
+    }
+    const clasp = new T.Mesh(new T.BoxGeometry(0.10, 0.12, 0.06), brassValveMat); clasp.position.set(0, 1.02, 0.41); lckG.add(clasp);
+    g.add(lckG);
+  }
   addWorldWallCollider(g, -5.8, -12.8, rotY, 0.62, 0.42, 'pabrik-archive-locker', -999, 999, true);
-  const mandorDesk = new T.Mesh(new T.BoxGeometry(1.9, 0.82, 0.95), crateWoodMat);
-  mandorDesk.position.set(-3.6, plinthH + 0.41, -12.6); g.add(mandorDesk);
+  {
+    const dskG = new T.Group(); dskG.position.set(-3.6, plinthH, -12.6);
+    const dTop = new T.Mesh(new T.BoxGeometry(1.9, 0.07, 0.95), crateWoodMat); dTop.position.y = 0.80; dskG.add(dTop);
+    const dPed = new T.Mesh(new T.BoxGeometry(0.56, 0.74, 0.84), factoryTrimMat); dPed.position.set(0.62, 0.37, 0); dskG.add(dPed);
+    for (const lz of [-0.36, 0.36]) {
+      const leg = new T.Mesh(new T.BoxGeometry(0.09, 0.76, 0.09), factoryTrimMat); leg.position.set(-0.84, 0.38, lz); dskG.add(leg);
+    }
+    g.add(dskG);
+  }
   addWorldWallCollider(g, -3.6, -12.6, rotY, 0.98, 0.50, 'pabrik-mandor-desk', -999, 999, true);
 
   // --- D. RIGHT BAY (OPEN CORRUGATED SAWMILL HANGAR SHED WITH MONITOR ROOF: x = +9..+24, z = -14..+10) ---
@@ -389,11 +426,31 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
   addFacWall(16.5, -14.0, 15.0, 0.45, eaveH, plinthH, tinRoofMat, true, 'pabrik-rear-right');
   addFacWall(24.0, -2.0, 0.45, hallD, 2.4, plinthH, tinRoofMat, true, 'pabrik-right-dwarf-wall');
 
-  // Heavy Sawmill Band-Saw Machine + Timber Log Conveyor Table inside Right Hangar
-  const sawBench = new T.Mesh(new T.BoxGeometry(2.8, 1.05, 8.2), boilerSteelMat);
-  sawBench.position.set(16.5, plinthH + 0.52, -2.0); g.add(sawBench);
-  const sawHead = new T.Mesh(new T.BoxGeometry(2.4, 2.6, 1.4), drumRustMat);
-  sawHead.position.set(16.5, plinthH + 1.85, -3.5); g.add(sawHead);
+  // Detailed Heavy Circular Sawmill Carriage Machine (roller conveyor + vertical saw blade + pulley + chute)
+  {
+    const sawG = new T.Group(); sawG.position.set(16.5, plinthH, -2.0);
+    const sawBench = new T.Mesh(new T.BoxGeometry(2.6, 0.72, 8.2), boilerSteelMat);
+    sawBench.position.y = 0.44; sawG.add(sawBench);
+    for (const lx of [-1.1, 1.1]) for (const lz of [-3.6, -1.2, 1.2, 3.6]) {
+      const leg = new T.Mesh(new T.BoxGeometry(0.18, 0.82, 0.18), factoryTrimMat);
+      leg.position.set(lx, 0.41, lz); sawG.add(leg);
+    }
+    for (let rz = -3.4; rz <= 3.4; rz += 1.1) {
+      const roller = new T.Mesh(new T.CylinderGeometry(0.14, 0.14, 2.2, 10), ironBarMat);
+      roller.rotation.z = Math.PI / 2; roller.position.set(0, 0.88, rz); sawG.add(roller);
+    }
+    const sawCol = new T.Mesh(new T.BoxGeometry(0.65, 2.9, 1.1), drumRustMat);
+    sawCol.position.set(-0.95, 1.65, -1.5); sawG.add(sawCol);
+    const sawArm = new T.Mesh(new T.BoxGeometry(2.2, 0.48, 0.9), drumRustMat);
+    sawArm.position.set(-0.1, 2.95, -1.5); sawG.add(sawArm);
+    const sawBlade = new T.Mesh(new T.CylinderGeometry(0.86, 0.86, 0.045, 24), tinGalvDarkMat);
+    sawBlade.rotation.z = Math.PI / 2; sawBlade.position.set(0.25, 1.72, -1.5); sawG.add(sawBlade);
+    const sawHub = new T.Mesh(new T.CylinderGeometry(0.22, 0.22, 0.14, 12), brassValveMat);
+    sawHub.rotation.z = Math.PI / 2; sawHub.position.set(0.25, 1.72, -1.5); sawG.add(sawHub);
+    const drivePulley = new T.Mesh(new T.CylinderGeometry(0.42, 0.42, 0.24, 14), boilerSteelMat);
+    drivePulley.rotation.z = Math.PI / 2; drivePulley.position.set(-1.38, 1.15, -1.5); sawG.add(drivePulley);
+    g.add(sawG);
+  }
   addWorldWallCollider(g, 16.5, -2.0, rotY, 1.50, 4.25, 'pabrik-saw-machine', -999, 999, true);
 
   // =========================================================================
@@ -431,10 +488,17 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     grp.position.set(lx, baseY, lz);
     grp.rotation.y = yaw;
     const piv = new T.Group();
-    const bx = new T.Mesh(crateGeo, crateWoodMat);
+    const isCardboard = Math.abs(Math.round(lx + lz)) % 2 === 0;
+    const cMat = isCardboard ? (mats.cardboardBoxMat || crateWoodMat) : (mats.woodCrateMat || crateWoodMat);
+    const bx = new T.Mesh(crateGeo, cMat);
     bx.scale.set(scale, scale, scale);
     bx.position.y = 0.48 * scale;
     piv.add(bx);
+    if (!isCardboard) {
+      const cap = new T.Mesh(new T.BoxGeometry(1.14 * scale, 0.05 * scale, 1.14 * scale), factoryTrimMat);
+      cap.position.y = 0.94 * scale;
+      piv.add(cap);
+    }
     grp.add(piv); g.add(grp);
     props.push({
       lx, lz, baseY, halfR: 0.62 * scale, rotY: yaw,
@@ -741,8 +805,27 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
         s.sanity = Math.min(100, s.sanity + 25);
         sound.playCheckpointChime();
         showToast('Arsip Pabrik Terbuka! (+25% Fokus)');
-        showSubtitle('Catatan Shift Malam Pabrik', '"Tertulis log gerbang: Raka sempat berteduh di aula pabrik sebelum melaju ke utara menuju Jalur Rawa & Kuburan Keramat!"', null, 5.4);
         updateStoryUI();
+        if (openDocumentModal) {
+          openDocumentModal({
+            id: 'doc-log-pabrik',
+            title: 'Catatan Shift Malam Pabrik',
+            source: 'Loker Arsip Blok D (Pabrik 1928)',
+            style: 'printed',
+            header: 'LOG PENJAGAAN SHIFT MALAM PABRIK',
+            subHeader: 'NV Houtzagerij Kolonial • Sektor Industri Barat',
+            lines: [
+              'PUKUL 23:15 WIB — Mobil luar terlihat berteduh di aula gergaji.',
+              'PENGEMUDI : [[RAKA PRATAMA]] (tampak panik membawa kamera)',
+              'ARAH BERANGKAT : Melaju menuju Jalur Menara Pandang Selatan.',
+              'CATATAN : Mesin gergaji mati mendadak saat kabut masuk hanggar.'
+            ],
+            stamp: 'ARSIP BLOK D',
+            footerNote: 'Formulir cetak shift harian pabrik kayu.',
+            targetX: arsipWorld.x, targetY: arsipWorld.y + 1.2, targetZ: arsipWorld.z,
+            onAfterClose: () => showSubtitle('Catatan Shift Malam Pabrik', '"Tertulis log gerbang: Raka sempat berteduh di aula pabrik sebelum melaju menuju Jalur Menara Pandang Selatan!"', null, 5.4)
+          });
+        }
       }
     }
   );

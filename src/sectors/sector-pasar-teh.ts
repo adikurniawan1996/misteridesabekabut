@@ -8,33 +8,33 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     THREE: T, BRANCH_ROADS, EXPLORE_ANCHORS, exploreZones, HIDING_SPOTS,
     computeWorldTerrainHeight, addWorldWallCollider, registerWarmLight, buildVillageHouse,
     createZoneBase, createVillagerNPC, activeSectorInteractables, mats,
-    getStory, sound, showToast, showSubtitle, updateStoryUI, triggerAmbushAt, openPadlockModal
+    getStory, sound, showToast, showSubtitle, updateStoryUI, triggerAmbushAt, openPadlockModal, openDocumentModal, triggerSompralViolation, playerPos
   } = api;
 
   const frames = BRANCH_ROADS[3].frames;
   const h = createSectorEnvHelpers(api);
 
   // Dark moody horror materials for dead Pasar Malam & Dutch Indische colonial buildings
-  const deadBulbMat = new T.MeshStandardMaterial({ color: 0x1a1e24, roughness: 0.45, metalness: 0.35 });
-  const darkMetalMat = new T.MeshStandardMaterial({ color: 0x24282d, roughness: 0.62, metalness: 0.72, envMapIntensity: 0.02 });
-  const darkWireMat = new T.MeshStandardMaterial({ color: 0x16181c, roughness: 0.85, metalness: 0.4 });
+  const deadBulbMat = new T.MeshStandardMaterial({ color: 0x16191e, roughness: 0.72, metalness: 0.18, envMapIntensity: 0 });
+  const darkMetalMat = new T.MeshStandardMaterial({ color: 0x181b1e, roughness: 0.92, metalness: 0.14, envMapIntensity: 0 });
+  const darkWireMat = new T.MeshStandardMaterial({ color: 0x141619, roughness: 0.94, metalness: 0.10, envMapIntensity: 0 });
   const colExtMat = (mats.colonialPlasterMat || h.plasterDarkMat).clone();
-  colExtMat.color.setHex(0x8e897d);
-  colExtMat.roughness = 0.96;
-  colExtMat.envMapIntensity = 0.008;
+  colExtMat.color.setHex(0x666258);
+  colExtMat.roughness = 0.97;
+  colExtMat.envMapIntensity = 0.004;
   const colIntMat = (mats.colonialIntMat || h.plasterDarkMat).clone();
-  colIntMat.color.setHex(0x6e695e);
+  colIntMat.color.setHex(0x4e4a42);
   colIntMat.roughness = 0.98;
-  colIntMat.envMapIntensity = 0.006;
+  colIntMat.envMapIntensity = 0.004;
   const colStoneBase = (mats.expStoneWellMat || mats.rockMat).clone();
-  colStoneBase.color.setHex(0x3b3834);
-  colStoneBase.envMapIntensity = 0.01;
+  colStoneBase.color.setHex(0x2d2b28);
+  colStoneBase.envMapIntensity = 0.006;
   const colRoofMat = (mats.colonialRoofMat || mats.expRoofMat).clone();
-  colRoofMat.color.setHex(0x615349);
-  colRoofMat.envMapIntensity = 0.01;
+  colRoofMat.color.setHex(0x4f433b);
+  colRoofMat.envMapIntensity = 0.006;
   const colTileFloor = (mats.colonialTileMat || colStoneBase).clone();
-  colTileFloor.color.setHex(0x7c786e);
-  colTileFloor.envMapIntensity = 0.008;
+  colTileFloor.color.setHex(0x636058);
+  colTileFloor.envMapIntensity = 0.005;
   const colShutterMat = mats.colonialShutterMat || h.timberDarkMat;
   const colGlassMat = mats.colonialGlassDarkMat || new T.MeshStandardMaterial({ color: 0x0a0f14, roughness: 0.35, metalness: 0.25 });
 
@@ -50,7 +50,8 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
   // steep clay-tile roof + front gable pediment (bovenlicht) + tall louvered krepyak windows + tiled floor!
   const buildColonialPasarPavilion = (
     wx: number, wz: number, rotY: number, w: number, d: number,
-    signTxt: string, tagPrefix: string, withPediment = true, darkLevel = 0.90
+    signTxt: string, tagPrefix: string, withPediment = true, darkLevel = 0.90,
+    floorMat: THREE.Material = colTileFloor
   ) => {
     const cosR = Math.cos(rotY), sinR = Math.sin(rotY);
     const wy = h.sampleFootprintMaxY(wx, wz, rotY, w * 0.5 + 0.5, d * 0.5 + 1.4);
@@ -67,7 +68,7 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
       step.position.set(0, (st + 0.5) * 0.14, d * 0.5 + 1.75 + (2 - st) * 0.34);
       sg.add(step);
     }
-    const fl = new T.Mesh(new T.PlaneGeometry(w - 0.15, d - 0.15), colTileFloor);
+    const fl = new T.Mesh(new T.PlaneGeometry(w - 0.15, d - 0.15), floorMat);
     fl.rotation.x = -Math.PI / 2; fl.position.y = ph + 0.02; sg.add(fl);
     const porchFl = new T.Mesh(new T.PlaneGeometry(w + 0.2, 1.75), colStoneBase);
     porchFl.rotation.x = -Math.PI / 2; porchFl.position.set(0, ph + 0.015, d * 0.5 + 0.85); sg.add(porchFl);
@@ -154,6 +155,7 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     const sb = new T.Mesh(new T.BoxGeometry(3.2, 0.58, 0.10), h.makeSignMat(signTxt, '#181410', '#8c7244', '#d6cdb8', 22));
     sb.position.set(0, ph + wh + 0.12, d * 0.5 + 0.24); sg.add(sb);
 
+    h.addCobwebCornerCluster(sg, -w * 0.45, w * 0.45, -d * 0.45, d * 0.45, ph + wh - 0.05, 0.85);
     h.floorZones.push({ wx, wz, cosR, sinR, hx: w * 0.5 + 0.1, hz: d * 0.5 + 0.1, floorY: wy + ph, darkIndoor: true, darkLevel });
     h.floorZones.push({
       wx: wx + 0 * cosR + (d * 0.5 + 0.85) * sinR,
@@ -188,7 +190,7 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     const px = fPos.x + fPos.rx * (fPos.halfW + 7.5) * -1;
     const pz = fPos.z + fPos.rz * (fPos.halfW + 7.5) * -1;
     const pRot = fPos.heading + Math.PI / 2;
-    const posPav = buildColonialPasarPavilion(px, pz, pRot, 6.8, 5.4, 'POS RETRIBUSI (1926)', 'pos-ret', true);
+    const posPav = buildColonialPasarPavilion(px, pz, pRot, 6.8, 5.4, 'POS RETRIBUSI (1926)', 'pos-ret', true, 0.90, mats.plainCementTileMat || colTileFloor);
     h.addBox(posPav.sg, -1.3, -1.2, pRot, 2.4, 0.85, 0.92, posPav.ph, mats.expPlankMat, true, 'pos-ret-desk');
     const noteM = new T.Mesh(new T.BoxGeometry(0.42, 0.03, 0.30), h.paperNoteMat);
     noteM.position.set(-1.2, posPav.ph + 0.94, -1.15); posPav.sg.add(noteM);
@@ -203,7 +205,26 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
       x: nWp.x, z: nWp.z, radius: 2.4,
       canInteract: () => true,
       onInteract: () => {
-        showSubtitle('Pengumuman Retribusi', '"Listrik pasar malam diputus total! Semua pedagang mengungsi karena portal Perkebunan Teh Atas digembok Mandor. Temui Kang Asep di Pos Pasar Malam!"', null, 5.2);
+        if (openDocumentModal) {
+          openDocumentModal({
+            id: 'doc-pos-retribusi',
+            title: 'Catatan Teknisi Listrik Pasar',
+            source: 'Pos Retribusi (1926)',
+            style: 'handwritten',
+            header: 'CATATAN DARURAT TEKNISI PASAR',
+            subHeader: 'Memo Pemadaman Sektor Pasar Malam',
+            lines: [
+              'Listrik pasar sengaja kupadamkan malam ini agar korsleting tidak menjalar.',
+              'Kalau perlu masuk Los Gudang, masuklah ke dalam ruangan untuk menyalakan 3 panel BERURUTAN:',
+              '[[1. Panel Dapur Rumah Indische]]  →  [[2. Panel Dalam Kios Pak Wira]]  →  [[3. Panel Ruang Genset Bianglala]]',
+              'PAMALI: Jangan bunyikan klakson atau menginjak sesajen dupa di alun-alun!'
+            ],
+            stamp: 'TEKNISI',
+            footerNote: 'Catatan tangan petugas listrik pasar.',
+            targetX: nWp.x, targetY: posPav.wy + posPav.ph + 0.94, targetZ: nWp.z,
+            onAfterClose: () => showSubtitle('Memo Teknisi', '"Untuk membuka pintu Los Gudang, masuklah ke 3 ruangan berurutan: Dapur Rumah Indische → Dalam Kios Pak Wira → Ruang Genset Bianglala!"', null, 5.6)
+          });
+        }
       }
     });
   }
@@ -233,16 +254,20 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
       const deadBulb = new T.Mesh(new T.SphereGeometry(0.09, 6, 6), deadBulbMat);
       deadBulb.position.set(0, 2.45, 0.55); kiosk.add(deadBulb);
       sectorGrp.add(kiosk);
-      addWorldWallCollider(kiosk, 0, -0.1, rot, 2.25, 1.25, 'pasar-stall', -999, 999, true);
+      kiosk.updateMatrixWorld(true);
+      addWorldWallCollider(kiosk, 0, -0.1, rot, 2.20, 1.20, 'pasar-stall', -999, 999, true);
+      for (const px of [-2.1, 2.1]) for (const pz of [-1.2, 1.1]) {
+        addWorldWallCollider(kiosk, px, pz, rot, 0.14, 0.14, 'pasar-stall-pole', -999, 999, true);
+      }
       if (api.registerDamageableShack) api.registerDamageableShack(kiosk, sx, sz, rot, 2.3, 1.3);
     }
   }
 
   const ap = EXPLORE_ANCHORS.pasarMalam;
-  const { g: pg, rotY: pPlazaRot } = createZoneBase(ap, 68, sectorGrp);
+  const { g: pg, rotY: pPlazaRot } = createZoneBase(ap, 96, sectorGrp);
   const cosPlz = Math.cos(pPlazaRot), sinPlz = Math.sin(pPlazaRot);
 
-  // Dark Carnival Tent Helper (conical carnival stall tents with hanging dead bulb sockets & tables!)
+  // Dark Walkable Carnival Tent Helper (open front entrance so player can enter & explore inside!)
   const buildCarnivalTent = (lx: number, lz: number, yaw: number, w: number, d: number, redTarp: boolean, title?: string) => {
     const tWx = ap.x + lx * cosPlz + lz * sinPlz;
     const tWz = ap.z - lx * sinPlz + lz * cosPlz;
@@ -250,7 +275,7 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     const tg = new T.Group();
     tg.position.set(lx, ty, lz); tg.rotation.y = yaw;
     pg.add(tg);
-    const poleH = 2.65;
+    const poleH = 2.75;
     for (const px of [-w * 0.46, w * 0.46]) for (const pz of [-d * 0.46, d * 0.46]) {
       const p = new T.Mesh(new T.CylinderGeometry(0.055, 0.055, poleH, 6), darkMetalMat);
       p.position.set(px, poleH * 0.5, pz); tg.add(p);
@@ -260,35 +285,49 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     tentTop.position.set(0, poleH + peakH * 0.46, 0);
     tentTop.rotation.y = Math.PI / 4;
     tg.add(tentTop);
-    // Hanging valance trim + back cloth screen + merchant counter inside
-    const backCloth = new T.Mesh(new T.BoxGeometry(w * 0.92, 2.0, 0.08), redTarp ? darkTarpRed : darkTarpBlue);
-    backCloth.position.set(0, 1.15, -d * 0.44); tg.add(backCloth);
-    const table = new T.Mesh(new T.BoxGeometry(w * 0.78, 0.85, 0.95), mats.expWallDarkPlankMat);
-    table.position.set(0, 0.42, 0.15); tg.add(table);
+
+    const totalRot = pPlazaRot + yaw;
+    const sideMat = redTarp ? darkTarpRed : darkTarpBlue;
+    pg.updateMatrixWorld(true);
+    tg.updateMatrixWorld(true);
+    // Solid thick back & side cloth walls + corner poles, leaving +Z front cleanly open to walk inside!
+    h.addBox(tg, 0, -d * 0.45, totalRot, w * 0.94, 0.36, 2.25, 0, sideMat, true, 'carnival-tent', -999, 999, true);
+    h.addBox(tg, -w * 0.47, -d * 0.04, totalRot, 0.36, d * 0.86, 2.15, 0, sideMat, true, 'carnival-tent-wall', -999, 999, true);
+    h.addBox(tg, w * 0.47, -d * 0.04, totalRot, 0.36, d * 0.86, 2.15, 0, sideMat, true, 'carnival-tent-wall', -999, 999, true);
+    for (const px of [-w * 0.46, w * 0.46]) {
+      addWorldWallCollider(tg, px, d * 0.44, totalRot, 0.20, 0.20, 'carnival-tent-pole', -999, 999, true);
+    }
+    // Interior weathered merchant table + crates + rusted tin cans
+    h.addBox(tg, 0, -d * 0.16, totalRot, w * 0.68, 0.92, 0.82, 0, mats.expPlankMat, true, 'tent-table', -999, 999, true);
+    h.spawnTinCanCluster(tg, -w * 0.16, -d * 0.16, 0.83, 3);
+    h.spawnDynamicProp(tg, w * 0.24, 0.85, 0, 'crate', 0.25);
+
     for (const bx of [-w * 0.25, 0, w * 0.25]) {
       const db = new T.Mesh(new T.SphereGeometry(0.075, 6, 6), deadBulbMat);
       db.position.set(bx, poleH - 0.12, d * 0.44); tg.add(db);
     }
     if (title) {
-      const sign = new T.Mesh(new T.BoxGeometry(2.4, 0.44, 0.08), h.makeSignMat(title, '#181412', '#52525b', '#a1a1aa', 22));
+      const sign = new T.Mesh(new T.BoxGeometry(2.8, 0.46, 0.08), h.makeSignMat(title, '#181412', '#52525b', '#a1a1aa', 20));
       sign.position.set(0, poleH + 0.15, d * 0.47); tg.add(sign);
     }
-    const totalRot = pPlazaRot + yaw;
-    addWorldWallCollider(pg, lx, lz, totalRot, w * 0.44, d * 0.44, 'carnival-tent', -999, 999, true);
   };
 
-  // Many Dark Carnival Tents flanking the fairground paths!
-  buildCarnivalTent(-10.5, 9.5, 0.28, 4.8, 4.4, true, 'TENDA LEMPAR GELANG');
-  buildCarnivalTent(-12.5, 3.2, 1.45, 5.2, 4.2, false, 'TENDA PANCING MAINAN');
-  buildCarnivalTent(10.5, 9.5, -0.35, 5.0, 4.4, false, 'TENDA RUMAH HANTU');
-  buildCarnivalTent(13.5, 3.0, -1.55, 4.8, 4.2, true, 'KIOS KEMBANG GULA');
-  buildCarnivalTent(-12.5, -13.5, 0.65, 4.8, 4.2, true);
-  buildCarnivalTent(13.5, -13.5, -0.75, 5.0, 4.4, false);
-  buildCarnivalTent(-5.5, 13.8, 0.12, 4.6, 4.0, false);
-  buildCarnivalTent(4.5, 14.2, -0.15, 4.6, 4.0, true);
+  // Expanded Fairground Tent Avenue (10 walkable tents lining left & right sides of the street!)
+  buildCarnivalTent(-14.5, 19.5, Math.PI * 0.5, 5.4, 4.6, true, 'TENDA LEMPAR GELANG');
+  buildCarnivalTent(-14.5, 9.5, Math.PI * 0.5, 5.4, 4.6, false, 'TENDA PANCING MAINAN');
+  buildCarnivalTent(-14.5, -0.5, Math.PI * 0.5, 5.4, 4.6, true, 'KIOS KARTU & RAMALAN');
+  buildCarnivalTent(-14.5, -10.5, Math.PI * 0.5, 5.4, 4.6, false, 'TENDA BALON & TOPENG');
+
+  buildCarnivalTent(14.5, 19.5, -Math.PI * 0.5, 5.4, 4.6, false, 'TENDA RUMAH HANTU');
+  buildCarnivalTent(14.5, 9.5, -Math.PI * 0.5, 5.4, 4.6, true, 'KIOS KEMBANG GULA');
+  buildCarnivalTent(14.5, -0.5, -Math.PI * 0.5, 5.4, 4.6, false, 'TENDA BOLA GELINDING');
+  buildCarnivalTent(14.5, -10.5, -Math.PI * 0.5, 5.4, 4.6, true, 'TENDA KOPI & JAJAN');
+
+  buildCarnivalTent(-17.5, -22.0, 0.45, 5.2, 4.4, true);
+  buildCarnivalTent(17.5, -22.0, -0.45, 5.2, 4.4, false);
 
   // Dead Power Truss Tower + Sagging Overhead Unlit String Light Wire (matching reference photo!)
-  for (const [lx, lz] of [[-7.2, 6.2], [7.2, 6.2]]) {
+  for (const [lx, lz] of [[-8.6, 12.5], [8.6, 12.5]]) {
     const tower = new T.Group();
     tower.position.set(lx, 0, lz);
     for (const px of [-0.25, 0.25]) for (const pz of [-0.25, 0.25]) {
@@ -302,16 +341,19 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     pg.add(tower);
     addWorldWallCollider(pg, lx, lz, pPlazaRot, 0.42, 0.42, 'carnival-truss', -999, 999, true);
   }
-  const wireSpan = new T.Mesh(new T.CylinderGeometry(0.022, 0.022, 14.6, 6), darkWireMat);
-  wireSpan.position.set(0, 6.25, 6.2); wireSpan.rotation.z = Math.PI / 2; pg.add(wireSpan);
-  for (let b = -5; b <= 5; b++) {
+  const wireSpan = new T.Mesh(new T.CylinderGeometry(0.022, 0.022, 17.4, 6), darkWireMat);
+  wireSpan.position.set(0, 6.25, 12.5); wireSpan.rotation.z = Math.PI / 2; pg.add(wireSpan);
+  for (let b = -6; b <= 6; b++) {
     const bDead = new T.Mesh(new T.SphereGeometry(0.07, 6, 6), deadBulbMat);
-    bDead.position.set(b * 1.25, 6.12 - (1 - Math.abs(b) / 6) * 0.25, 6.2); pg.add(bDead);
+    bDead.position.set(b * 1.25, 6.12 - (1 - Math.abs(b) / 7) * 0.25, 12.5); pg.add(bDead);
   }
 
-  // DEAD FERRIS WHEEL (BIANGLALA LISTRIK MATI) — 14.5m tall silhouette grounded firmly on flat terrace!
+  // DEAD FERRIS WHEEL (BIANGLALA LISTRIK MATI) — pivots when emergency power is restored!
+  let ferrisWheelPivot: THREE.Group | null = null;
+  let ferrisSpinTimer = 0;
+  const ferrisBulbMats: THREE.MeshStandardMaterial[] = [];
   {
-    const fwX = 0.0, fwZ = -23.5;
+    const fwX = 0.0, fwZ = -30.5;
     const fwWx = ap.x + fwX * cosPlz + fwZ * sinPlz;
     const fwWz = ap.z - fwX * sinPlz + fwZ * cosPlz;
     const fwGroundOffset = computeWorldTerrainHeight(fwWx, fwWz) - ap.y;
@@ -319,7 +361,6 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     fwG.position.set(fwX, fwGroundOffset, fwZ);
     pg.add(fwG);
     const hubY = 8.4, wheelR = 5.4;
-    // Twin A-frame steel support towers + deep grounded stone anchor piers
     for (const sideZ of [-1.45, 1.45]) {
       for (const legS of [-1, 1]) {
         const leg = new T.Mesh(new T.CylinderGeometry(0.14, 0.19, 9.6, 8), darkMetalMat);
@@ -332,22 +373,24 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     }
     const axle = new T.Mesh(new T.CylinderGeometry(0.18, 0.18, 3.6, 10), darkMetalMat);
     axle.rotation.x = Math.PI / 2; axle.position.set(0, hubY, 0); fwG.add(axle);
-    // Double spoked outer rims + 10 hanging blacked-out gondolas
+    ferrisWheelPivot = new T.Group();
+    ferrisWheelPivot.position.set(0, hubY, 0);
+    fwG.add(ferrisWheelPivot);
     for (const rz of [-1.05, 1.05]) {
       const rim = new T.Mesh(new T.TorusGeometry(wheelR, 0.10, 6, 28), darkMetalMat);
-      rim.position.set(0, hubY, rz); fwG.add(rim);
+      rim.position.set(0, 0, rz); ferrisWheelPivot.add(rim);
       const innerRim = new T.Mesh(new T.TorusGeometry(wheelR * 0.58, 0.06, 5, 24), darkMetalMat);
-      innerRim.position.set(0, hubY, rz); fwG.add(innerRim);
+      innerRim.position.set(0, 0, rz); ferrisWheelPivot.add(innerRim);
       for (let sp = 0; sp < 10; sp++) {
         const ang = (sp / 10) * Math.PI * 2;
         const spoke = new T.Mesh(new T.CylinderGeometry(0.045, 0.045, wheelR * 2, 6), darkMetalMat);
-        spoke.position.set(0, hubY, rz); spoke.rotation.z = ang; fwG.add(spoke);
+        spoke.position.set(0, 0, rz); spoke.rotation.z = ang; ferrisWheelPivot.add(spoke);
       }
     }
     for (let gIdx = 0; gIdx < 10; gIdx++) {
       const ang = (gIdx / 10) * Math.PI * 2 + 0.18;
       const gx = Math.cos(ang) * wheelR;
-      const gy = hubY + Math.sin(ang) * wheelR;
+      const gy = Math.sin(ang) * wheelR;
       const gond = new T.Group();
       gond.position.set(gx, gy, 0);
       const hanger = new T.Mesh(new T.BoxGeometry(0.08, 0.72, 2.2), darkMetalMat);
@@ -356,19 +399,20 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
       cabin.position.y = -0.95; gond.add(cabin);
       const cabRoof = new T.Mesh(new T.BoxGeometry(1.28, 0.10, 1.48), darkMetalMat);
       cabRoof.position.y = -0.45; gond.add(cabRoof);
-      const deadCabBulb = new T.Mesh(new T.SphereGeometry(0.08, 6, 6), deadBulbMat);
+      const cabBulbMat = new T.MeshStandardMaterial({ color: 0x2a2e33, emissive: 0x000000, roughness: 0.55 });
+      ferrisBulbMats.push(cabBulbMat);
+      const deadCabBulb = new T.Mesh(new T.SphereGeometry(0.08, 6, 6), cabBulbMat);
       deadCabBulb.position.y = -1.46; gond.add(deadCabBulb);
-      fwG.add(gond);
+      ferrisWheelPivot.add(gond);
     }
-    // Snapped dangling power cable near base of Ferris Wheel
     const cutBox = new T.Mesh(new T.BoxGeometry(0.75, 1.25, 0.55), darkMetalMat);
     cutBox.position.set(3.8, 0.62, 1.5); fwG.add(cutBox);
     addWorldWallCollider(pg, fwX, fwZ, pPlazaRot, 4.4, 2.4, 'ferris-wheel-base', -999, 999, true);
   }
 
-  // ABANDONED HORSE CAROUSEL (KOMEDI PUTAR KUDA MATI) — Center-East Plaza!
+  // ABANDONED HORSE CAROUSEL (KOMEDI PUTAR KUDA MATI) — Center Plaza!
   {
-    const cx = 1.2, cz = -2.2;
+    const cx = -0.6, cz = -4.8;
     const carG = new T.Group();
     carG.position.set(cx, 0, cz);
     pg.add(carG);
@@ -381,9 +425,43 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     const rimRing = new T.Mesh(new T.CylinderGeometry(5.05, 5.05, 0.28, 12, 1, true), darkTarpBlue);
     rimRing.position.y = 3.72; carG.add(rimRing);
 
-    // 6 Carousel Horses suspended on thin vertical iron rods + dead unlit bulbs!
-    const horsePaleMat = new T.MeshStandardMaterial({ color: 0x9b9484, roughness: 0.78, envMapIntensity: 0.01 });
-    const horseSaddleMat = new T.MeshStandardMaterial({ color: 0x5c2424, roughness: 0.85, envMapIntensity: 0.01 });
+    // 6 Carousel Horses suspended on thin vertical iron rods + weathered chipped-paint fence panels!
+    const carouselPanelTex = (() => {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 128;
+      const ctx = c.getContext('2d');
+      if (ctx) {
+        ctx.fillStyle = '#474b49'; ctx.fillRect(0, 0, 256, 128);
+        ctx.strokeStyle = '#2b241d'; ctx.lineWidth = 10; ctx.strokeRect(5, 5, 246, 118);
+        ctx.fillStyle = '#574e42'; ctx.fillRect(14, 16, 228, 13);
+        ctx.fillRect(14, 99, 228, 13);
+        // Vertical grime drips & soft blurred weathered patches (never hard circles!)
+        for (let s = 0; s < 26; s++) {
+          const sx = (s * 17 + 9) % 250;
+          const len = 34 + (s % 5) * 18;
+          const g = ctx.createLinearGradient(sx, 14, sx, 14 + len);
+          g.addColorStop(0, 'rgba(26,20,14,0.18)');
+          g.addColorStop(1, 'rgba(26,20,14,0)');
+          ctx.fillStyle = g; ctx.fillRect(sx, 14, 5 + (s % 4), len);
+        }
+        for (let i = 0; i < 18; i++) {
+          const px = (i * 41) % 256, py = (i * 59) % 128, rad = 14 + (i % 14);
+          const rg = ctx.createRadialGradient(px, py, 1, px, py, rad);
+          rg.addColorStop(0, i % 2 === 0 ? 'rgba(32,22,14,0.14)' : 'rgba(20,22,20,0.12)');
+          rg.addColorStop(1, 'rgba(20,22,20,0)');
+          ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(px, py, rad, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      const tex = new T.CanvasTexture(c);
+      tex.encoding = T.sRGBEncoding;
+      return tex;
+    })();
+    const carouselFenceMat = new T.MeshStandardMaterial({ map: carouselPanelTex, roughness: 0.92, metalness: 0.12, envMapIntensity: 0.01 });
+    const horsePaleMat = new T.MeshStandardMaterial({
+      map: colIntMat.map || null, color: 0x625c4f, roughness: 0.90, envMapIntensity: 0.01
+    });
+    const horseSaddleMat = new T.MeshStandardMaterial({
+      map: colIntMat.map || null, color: 0x451f1f, roughness: 0.92, envMapIntensity: 0.01
+    });
     for (let hi = 0; hi < 6; hi++) {
       const a = (hi / 6) * Math.PI * 2;
       const hx = Math.cos(a) * 3.1, hz = Math.sin(a) * 3.1;
@@ -413,12 +491,12 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
       const deadCarBulb = new T.Mesh(new T.SphereGeometry(0.08, 6, 6), deadBulbMat);
       deadCarBulb.position.set(Math.cos(a) * 4.85, 3.62, Math.sin(a) * 4.85); carG.add(deadCarBulb);
     }
-    // Low perimeter lattice fence matching reference photo!
+    // Weathered painted perimeter enclosure panels (never shiny bare metal)
     for (let fi = 0; fi < 12; fi++) {
       const a = (fi / 12) * Math.PI * 2;
       if (Math.sin(a) > 0.85) continue; // front entry opening
       const fx = Math.cos(a) * 4.55, fz = Math.sin(a) * 4.55;
-      const rail = new T.Mesh(new T.BoxGeometry(2.1, 0.72, 0.08), darkMetalMat);
+      const rail = new T.Mesh(new T.BoxGeometry(2.1, 0.72, 0.08), carouselFenceMat);
       rail.position.set(fx, 0.88, fz);
       rail.rotation.y = -a + Math.PI * 0.5;
       carG.add(rail);
@@ -426,16 +504,39 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     addWorldWallCollider(pg, cx, cz, pPlazaRot, 4.4, 4.4, 'pasar-carousel', -999, 999, true);
   }
 
-  const buildPlazaShop = (lx: number, lz: number, yaw: number, w: number, d: number, signTxt: string, darkLevel = 0.90) => {
+  const buildPlazaShop = (lx: number, lz: number, yaw: number, w: number, d: number, signTxt: string, darkLevel = 0.90, floorMat?: THREE.Material) => {
     const localRot = pPlazaRot + yaw;
     const wx = ap.x + lx * cosPlz + lz * sinPlz;
     const wz = ap.z - lx * sinPlz + lz * cosPlz;
-    const pav = buildColonialPasarPavilion(wx, wz, localRot, w, d, signTxt, 'pasar-shop', true, darkLevel);
+    const pav = buildColonialPasarPavilion(wx, wz, localRot, w, d, signTxt, 'pasar-shop', true, darkLevel, floorMat || colTileFloor);
     return { sg: pav.sg, localRot: pav.localRot, ph: pav.ph, wx: pav.wx, wz: pav.wz, wy: pav.wy };
   };
 
-  // Shop 1: Kantor & Warung Kopi Kang Asep / Mang Asep (menyala hangat redup)
-  const shopAsep = buildPlazaShop(-15.5, -4.5, Math.PI / 2, 9.6, 7.6, 'POS PASAR KOLONIAL • KANG ASEP', 0.36);
+  // Shared helper: every Pasar Malam panel house door starts closed & locked until Kang Asep hands over the key!
+  const registerPanelHouseDoor = (door: { wx: number; wz: number; isOpen: boolean; targetAngle: number; openAngle: number }, id: string, title: string) => {
+    activeSectorInteractables.push({
+      id,
+      label: () => getStory().stage1HasPanelKeys
+        ? (door.isOpen ? `🚪 Tutup ${title}` : `🚪 Buka ${title}`)
+        : `🔒 ${title} Terkunci (Minta Kunci ke Kang Asep)`,
+      x: door.wx, z: door.wz, radius: 2.6,
+      canInteract: () => true,
+      onInteract: () => {
+        if (!getStory().stage1HasPanelKeys) {
+          sound.playNoiseTrap(false);
+          showSubtitle('Pintu Digembok Rapat', `"${title} masih terkunci dari luar! Temui Kang Asep di Pos Pasar yang lampunya menyala redup untuk meminta kuncinya terlebih dahulu."`, null, 5.2);
+          return;
+        }
+        door.isOpen = !door.isOpen;
+        door.targetAngle = door.isOpen ? door.openAngle : 0;
+        sound.playUnlock();
+        showToast(door.isOpen ? `🔓 ${title} dibuka` : `🚪 ${title} ditutup`);
+      }
+    });
+  };
+
+  // Shop 1: Kantor & Warung Kopi Kang Asep / Mang Asep (tegel oker karpet kolonial)
+  const shopAsep = buildPlazaShop(22.5, 21.5, -Math.PI * 0.52, 9.6, 7.6, 'POS PASAR KOLONIAL • KANG ASEP', 0.36, mats.ochreCarpetTileMat || colTileFloor);
   const asepBulbMat = new T.MeshStandardMaterial({ color: 0xfde68a, emissive: 0xf59e0b, emissiveIntensity: 0.72, roughness: 0.4 });
   const asepBulb = new T.Mesh(new T.SphereGeometry(0.11, 8, 8), asepBulbMat);
   asepBulb.position.set(0, shopAsep.ph + 3.05, -0.4);
@@ -453,24 +554,316 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     id: 'kangAsep', name: 'Kang Asep', role: 'Pedagang Pasar Malam',
     shirtHex: 0x0f766e, scarfHex: 0xfef08a, hatStyle: 'peci', hasLantern: false,
     parentGroup: shopAsep.sg, lx: -0.6, lz: -2.6, rotY: 0,
-    greeting: '"Syukurlah ada orang! Listrik bianglala dan pasar malam padam semua sejak portal Perkebunan Teh Atas (Stage 2) digembok Mandor. Raka sempat berjalan ke Kampung Pemetik Teh di ujung jalan pasar sebelum portal ditutup!"',
+    greeting: '"Syukurlah ada yang datang! Malam ini listrik pasar dipadamkan paksa setelah mobil Raka diseret Mandor ke arah Kebun Teh Atas. Semua pintu rumah panel—Rumah Indische, Kios Pak Wira, dan Ruang Genset—masih kugembok rapat. Mintalah kuncinya padaku dulu sebelum menyusuri pasar!"',
     loreLines: [
-      '"Kunci Portal Kebun Teh ada di Brankas Rumah Mandor di Kampung Pemetik Teh depan. Nota di Los Gudang Pasar seberang mencantumkan 2 angka akhir kode brankas!"',
-      '"Jangan lupa ambil Linggis Besi di gudang kampung untuk membuka jalur Gudang Teh di Stage 2!"'
+      '"Setelah menerima kunci dariku, cek catatan teknisi di Pos Retribusi depan, lalu masuk ke 3 ruangan untuk menyalakan sakelar berurutan: Dapur Rumah Indische → Dalam Kios Pak Wira → Ruang Genset Bianglala."',
+      '"Hati-hati setelah listrik hidup—suara genset dan bianglala bisa memancing sosok pengintai. Matikan senter (L) atau bersembunyilah di dalam pos ini jika terdengar langkah!"'
     ],
-    tipText: '"Baca Nota Teh di Los Gudang seberang, lalu lanjut ke Kampung Pemetik Teh mencari Linggis & Rumah Mandor!"'
+    tipText: '"Minta kunci rumah panel dariku, nyalakan 3 panel listrik berurutan, buka Los Gudang & baca Nota Seri Teh, lalu cari Linggis & Rumah Mandor!"'
   });
 
-  // Shop 2: Kios Klontong Pak Wira (1 Bandage)
-  const shopWira = buildPlazaShop(2.0, -14.5, 0, 9.2, 7.2, 'KIOS KOLONIAL PAK WIRA');
+  // L-SHAPED INDISCHE GABLE HOUSE (Ruang Tamu, Kamar Tidur, Dapur + Panel Listrik 1 di Dapur)
+  const indRot = pPlazaRot + Math.PI * 0.44;
+  const indWx = ap.x + (-24.5) * cosPlz + (22.5) * sinPlz;
+  const indWz = ap.z - (-24.5) * sinPlz + (22.5) * cosPlz;
+  const indWy = h.sampleFootprintMaxY(indWx, indWz, indRot, 6.8, 6.5);
+  const indGrp = new T.Group();
+  indGrp.position.set(indWx, indWy, indWz); indGrp.rotation.y = indRot;
+  sectorGrp.add(indGrp);
+  {
+    const ph = 0.45, wh = 3.35, cosI = Math.cos(indRot), sinI = Math.sin(indRot);
+    // Stone plinth & per-room framed heritage floors (ochre carpet rug framed cleanly inside each room!)
+    const indOchreMat = mats.ochreCarpetTileMat || colTileFloor;
+    h.addBox(indGrp, 0, -0.2, indRot, 12.8, 11.4, ph + 1.5, ph - (ph + 1.5), colStoneBase, false);
+    const mainFl = new T.Mesh(new T.PlaneGeometry(12.2, 8.3), mats.plainCementTileMat || colTileFloor);
+    mainFl.rotation.x = -Math.PI / 2; mainFl.position.set(0, ph + 0.018, -1.4); indGrp.add(mainFl);
+    for (const [rx, rz, rw, rd] of [[-2.9, 1.25, 6.0, 2.65], [3.35, 2.6, 5.3, 5.5], [0.0, -2.95, 12.0, 5.0]]) {
+      const rmFl = new T.Mesh(new T.PlaneGeometry(rw, rd), indOchreMat);
+      rmFl.rotation.x = -Math.PI / 2; rmFl.position.set(rx, ph + 0.025, rz); indGrp.add(rmFl);
+    }
+    const verFl = new T.Mesh(new T.PlaneGeometry(6.4, 2.85), colTileFloor);
+    verFl.rotation.x = -Math.PI / 2; verFl.position.set(-2.9, ph + 0.015, 4.15); indGrp.add(verFl);
+    // Veranda front steps & ramp
+    for (let st = 0; st < 3; st++) {
+      const step = new T.Mesh(new T.BoxGeometry(2.2, 0.15, 0.42), colStoneBase);
+      step.position.set(-2.3, (st + 0.5) * 0.15, 5.75 + (2 - st) * 0.36); indGrp.add(step);
+    }
+    const indRampWx = indWx + (-2.3) * cosI + (6.2) * sinI, indRampWz = indWz - (-2.3) * sinI + (6.2) * cosI;
+    h.floorZones.push({
+      wx: indRampWx, wz: indRampWz, cosR: cosI, sinR: sinI, hx: 1.25, hz: 0.72,
+      floorY: indWy + ph * 0.5, darkIndoor: false,
+      rampY: (_lx, lz) => indWy + ph * Math.max(0, Math.min(1, (0.68 - lz) / 1.32))
+    });
+    const mWx = indWx + (-1.4) * sinI, mWz = indWz + (-1.4) * cosI;
+    h.floorZones.push({ wx: mWx, wz: mWz, cosR: cosI, sinR: sinI, hx: 6.25, hz: 4.35, floorY: indWy + ph, darkIndoor: true, darkLevel: 0.84 });
+    const kWx = indWx + 3.3 * cosI + 4.1 * sinI, kWz = indWz - 3.3 * sinI + 4.1 * cosI;
+    h.floorZones.push({ wx: kWx, wz: kWz, cosR: cosI, sinR: sinI, hx: 2.9, hz: 1.6, floorY: indWy + ph, darkIndoor: true, darkLevel: 0.84 });
+    const vWx = indWx + (-2.9) * cosI + 4.15 * sinI, vWz = indWz - (-2.9) * sinI + 4.15 * cosI;
+    h.floorZones.push({ wx: vWx, wz: vWz, cosR: cosI, sinR: sinI, hx: 3.2, hz: 1.45, floorY: indWy + ph, darkIndoor: false });
+
+    const addIndWall = (lx: number, lz: number, bw: number, bd: number, bh: number, yB: number, tag: string, solid = true) => {
+      const sk = Math.min(0.55, bh * 0.25);
+      if (yB <= ph + 0.05) {
+        h.addBox(indGrp, lx, lz, indRot, bw, bd, sk, yB, colStoneBase, false, tag);
+        h.addBox(indGrp, lx, lz, indRot, bw, bd, bh - sk, yB + sk, colExtMat, false, tag);
+      } else {
+        h.addBox(indGrp, lx, lz, indRot, bw, bd, bh, yB, colExtMat, false, tag);
+      }
+      if (solid) addWorldWallCollider(indGrp, lx, lz, indRot, bw * 0.5, bd * 0.5, tag, -999, 999, true);
+    };
+
+    // Exterior Perimeter: Left wing veranda wall (z=2.7), Projecting right bedroom gable wall (z=5.55), Sides, & Back
+    addIndWall(-6.2, -1.4, 0.34, 8.4, wh, ph, 'ind-wl');
+    addIndWall(6.2, 0.0, 0.34, 11.2, wh, ph, 'ind-wr');
+    addIndWall(-4.7, -5.6, 3.3, 0.34, wh, ph, 'ind-bl');
+    addIndWall(2.1, -5.6, 8.5, 0.34, wh, ph, 'ind-br');
+    addIndWall(-2.55, -5.6, 1.45, 0.34, 0.9, ph + 2.45, 'ind-bhdr', false);
+    addIndWall(-4.7, 2.7, 3.2, 0.34, wh, ph, 'ind-fl');
+    addIndWall(-0.55, 2.7, 2.0, 0.34, wh, ph, 'ind-fr');
+    addIndWall(-2.3, 2.7, 1.55, 0.34, 0.9, ph + 2.45, 'ind-fhdr', false);
+    addIndWall(3.3, 5.55, 6.1, 0.34, wh, ph, 'ind-gfront');
+    // Low veranda balustrade wall (tembok pendek depan) + paired arched columns + corrugated iron luifel!
+    addIndWall(-4.75, 5.55, 2.6, 0.24, 0.88, ph, 'ind-bal-l');
+    addIndWall(-0.4, 5.55, 1.55, 0.24, 0.88, ph, 'ind-bal-r');
+    for (const cx of [-6.0, -3.45, -1.15, 0.25]) {
+      const col = new T.Mesh(new T.BoxGeometry(0.30, wh - 0.55, 0.30), colExtMat);
+      col.position.set(cx, ph + (wh - 0.55) * 0.5, 5.55); indGrp.add(col);
+    }
+    for (const [ax, sp] of [[-4.72, 2.4], [-2.3, 2.2], [-0.45, 1.35]]) {
+      const archHdr = new T.Mesh(new T.BoxGeometry(sp, 0.55, 0.24), colExtMat);
+      archHdr.position.set(ax, ph + wh - 0.42, 5.55); indGrp.add(archHdr);
+    }
+    const luifel = new T.Mesh(new T.BoxGeometry(6.8, 0.12, 3.35), mats.tinRustMat);
+    luifel.position.set(-2.9, ph + wh - 0.12, 4.35); luifel.rotation.x = 0.20; indGrp.add(luifel);
+
+    // Tall louvered shuttered windows + Steep Right Triangular Gable (Image 2 style!)
+    const addIndWin = (lx: number, lz: number, ry = 0, wW = 1.32, wH = 1.85) => {
+      const wg = new T.Group(); wg.position.set(lx, ph + 1.80, lz); wg.rotation.y = ry;
+      wg.add(new T.Mesh(new T.BoxGeometry(wW, wH, 0.40), colShutterMat));
+      wg.add(new T.Mesh(new T.BoxGeometry(wW - 0.18, wH - 0.18, 0.42), colGlassMat));
+      wg.add(new T.Mesh(new T.BoxGeometry(0.06, wH - 0.18, 0.44), colShutterMat));
+      indGrp.add(wg);
+    };
+    addIndWin(3.3, 5.55, 0, 1.48, 1.98);
+    addIndWin(-4.7, 2.7, 0, 1.28, 1.65);
+    addIndWin(6.2, 2.4, Math.PI / 2, 1.32, 1.75);
+    addIndWin(-6.2, -2.2, Math.PI / 2, 1.22, 1.55);
+
+    const gPeak = 2.85;
+    const gShape = new T.Shape();
+    gShape.moveTo(-3.1, 0); gShape.lineTo(3.1, 0); gShape.lineTo(0, gPeak); gShape.closePath();
+    const gGeo = new T.ExtrudeGeometry(gShape, { depth: 11.4, bevelEnabled: false });
+    const gableWall = new T.Mesh(gGeo, colExtMat);
+    gableWall.position.set(3.25, ph + wh, -5.75); indGrp.add(gableWall);
+    const vent = new T.Mesh(new T.BoxGeometry(0.75, 0.72, 0.16), colShutterMat);
+    vent.position.set(3.25, ph + wh + 1.05, 5.66); indGrp.add(vent);
+    for (const side of [-1, 1]) {
+      const ang = Math.atan2(gPeak, 3.3);
+      const len = Math.hypot(3.3, gPeak) + 0.45;
+      const rSl = new T.Mesh(new T.BoxGeometry(len, 0.16, 12.0), colRoofMat);
+      rSl.position.set(3.25 + side * 1.65, ph + wh + gPeak * 0.5, -0.05);
+      rSl.rotation.z = -side * ang; indGrp.add(rSl);
+    }
+    const leftHipRoof = new T.Mesh(new T.ConeGeometry(5.6, 2.25, 4), colRoofMat);
+    leftHipRoof.position.set(-2.9, ph + wh + 1.05, -1.4); leftHipRoof.rotation.y = Math.PI / 4; indGrp.add(leftHipRoof);
+
+    // Interior Partitions creating 3 distinct rooms: Ruang Tamu, Kamar Tidur, Dapur!
+    h.addBox(indGrp, 0.45, 0.15, indRot, 0.28, 0.80, wh, ph, colIntMat, true, 'ind-part-bed1', -999, 999, true);
+    h.addBox(indGrp, 0.45, 3.70, indRot, 0.28, 3.60, wh, ph, colIntMat, true, 'ind-part-bed2', -999, 999, true);
+    h.addBox(indGrp, -4.85, -0.25, indRot, 2.6, 0.28, wh, ph, colIntMat, true, 'ind-part-kit1', -999, 999, true);
+    h.addBox(indGrp, 2.10, -0.25, indRot, 8.2, 0.28, wh, ph, colIntMat, true, 'ind-part-kit2', -999, 999, true);
+
+    // Hinged Front & Back Doors [E] — locked initially until Kang Asep hands over keys!
+    const indFrontDoor = h.addSwingDoor(indGrp, -2.3, 2.7, indRot, ph, wh, 1.50, 2.40, 'Pintu Depan Rumah Indische', 1.55, true);
+    const indKitchenDoor = h.addSwingDoor(indGrp, -2.55, -5.6, indRot, ph, wh, 1.40, 2.40, 'Pintu Dapur Rumah Indische', 1.55, true);
+    registerPanelHouseDoor(indFrontDoor, 'stage1-ind-front-door', 'Pintu Depan Rumah Indische');
+    registerPanelHouseDoor(indKitchenDoor, 'stage1-ind-kitchen-door', 'Pintu Dapur Rumah Indische');
+
+    // Room 1 (Ruang Tamu): table, chairs, tin cans, crates
+    h.addBox(indGrp, -4.2, 1.25, indRot, 1.65, 0.95, 0.78, ph, mats.expPlankMat, true, 'ind-tamu-tbl', -999, 999, true);
+    h.spawnTinCanCluster(indGrp, -4.0, 1.25, ph + 0.79, 3);
+    h.spawnDynamicProp(indGrp, -4.2, 2.05, ph, 'chair', 3.1);
+    h.spawnDynamicProp(indGrp, -1.2, 1.9, ph, 'crate', 0.3);
+
+    // Room 2 (Kamar Tidur): bed frame + mattress, wardrobe, bedside table
+    h.addBox(indGrp, 4.3, 2.2, indRot, 1.55, 2.15, 0.56, ph, mats.expWallDarkPlankMat, true, 'ind-bed', -999, 999, true);
+    const mattress = new T.Mesh(new T.BoxGeometry(1.42, 0.16, 1.95), h.plasterDarkMat);
+    mattress.position.set(4.3, ph + 0.62, 2.2); indGrp.add(mattress);
+    h.addBox(indGrp, 5.4, 0.55, indRot, 0.95, 1.35, 2.05, ph, mats.expWoodMat, true, 'ind-wardrobe', -999, 999, true);
+    h.addBox(indGrp, 4.8, 3.85, indRot, 0.75, 0.75, 0.72, ph, mats.expPlankMat, true, 'ind-bedside', -999, 999, true);
+    h.spawnDynamicProp(indGrp, 2.1, 3.8, ph, 'chair', 0.5);
+
+    // Room 3 (Dapur): stone stove, kitchen prep table, rusted barrel/crate, tin cans
+    h.addBox(indGrp, 4.3, -4.6, indRot, 2.2, 1.15, 0.92, ph, colStoneBase, true, 'ind-stove', -999, 999, true);
+    h.addBox(indGrp, 0.9, -4.5, indRot, 2.4, 0.95, 0.85, ph, mats.expPlankMat, true, 'ind-kit-tbl', -999, 999, true);
+    h.spawnTinCanCluster(indGrp, 0.7, -4.4, ph + 0.86, 4);
+    h.spawnDynamicProp(indGrp, -0.9, -2.5, ph, 'barrel', 0);
+    h.spawnDynamicProp(indGrp, 4.6, -2.1, ph, 'crate', 0.4);
+    h.addCobwebCornerCluster(indGrp, -5.9, 5.9, -5.3, 2.5, ph + wh - 0.06, 0.95);
+    h.addCobwebCornerCluster(indGrp, 0.6, 5.9, 0.0, 5.2, ph + wh - 0.06, 0.95);
+  }
+
+  // Meja Sesajen Keramat & Ancak Tanah Pasar Malam (Inspeksi [E] Monolog + Tabrak Berserakan Smooth!)
+  let sesajenKicked = false;
+  let sesajenKickTimer = 0;
+  let sesajenTrayWx = ap.x;
+  let sesajenTrayWz = ap.z;
+  let sesajenTrayGrp: THREE.Group | null = null;
+  let sesajenSmoke: THREE.Mesh[] = [];
+  const sesajenScatterParts: {
+    mesh: THREE.Object3D;
+    vx: number;
+    vy: number;
+    vz: number;
+    vrX: number;
+    vrY: number;
+    vrZ: number;
+    baseY: number;
+    flatOnly?: boolean;
+  }[] = [];
+  {
+    const ox = -5.4, oz = 14.2;
+    const sesajenGrp = new T.Group();
+    sesajenGrp.position.set(ox, 0, oz);
+    // Bamboo/wood 4-leg altar stand (solid collider added below!)
+    const tblTop = new T.Mesh(new T.BoxGeometry(1.18, 0.07, 0.84), mats.expPlankMat);
+    tblTop.position.y = 0.62; sesajenGrp.add(tblTop);
+    for (const lx of [-0.50, 0.50]) for (const lz of [-0.34, 0.34]) {
+      const leg = new T.Mesh(new T.CylinderGeometry(0.036, 0.032, 0.62, 6), h.timberDarkMat);
+      leg.position.set(lx, 0.31, lz); sesajenGrp.add(leg);
+    }
+    const bambooMat = new T.MeshStandardMaterial({ color: 0x5c472c, roughness: 0.94 });
+    const leafBaseMat = new T.MeshStandardMaterial({ color: 0x24421d, roughness: 0.85 });
+    const petalRedMat = new T.MeshStandardMaterial({ color: 0x881337, roughness: 0.8 });
+    const petalWhiteMat = new T.MeshStandardMaterial({ color: 0x8e8d86, roughness: 0.92, envMapIntensity: 0 });
+    const petalYellowMat = new T.MeshStandardMaterial({ color: 0xa16207, roughness: 0.82 });
+    const clayPotMat = new T.MeshStandardMaterial({ color: 0x3b2820, roughness: 0.92 });
+
+    // Ground Ancak offering basket sitting right on path edge so player can accidentally kick it smoothly!
+    sesajenTrayGrp = new T.Group();
+    sesajenTrayGrp.position.set(1.05, 0.03, 0.55);
+    const addScatterPart = (mesh: THREE.Object3D, baseY: number, flatOnly = false) => {
+      sesajenTrayGrp!.add(mesh);
+      sesajenScatterParts.push({ mesh, vx: 0, vy: 0, vz: 0, vrX: 0, vrY: 0, vrZ: 0, baseY, flatOnly });
+    };
+    const ancakRim = new T.Mesh(new T.BoxGeometry(0.68, 0.06, 0.68), bambooMat);
+    addScatterPart(ancakRim, 0.0, true);
+    const bananaLeaf = new T.Mesh(new T.CylinderGeometry(0.28, 0.27, 0.02, 10), leafBaseMat);
+    bananaLeaf.position.y = 0.04; addScatterPart(bananaLeaf, 0.04, true);
+    // Small tumpeng + 3-color Kembang Tujuh Rupa (mawar, melati, kenanga)
+    const tumpeng = new T.Mesh(new T.ConeGeometry(0.11, 0.19, 10), petalYellowMat);
+    tumpeng.position.set(-0.08, 0.14, -0.05); addScatterPart(tumpeng, 0.09);
+    for (let p = 0; p < 9; p++) {
+      const a = (p / 9) * Math.PI * 2;
+      const pMat = p % 3 === 0 ? petalRedMat : (p % 3 === 1 ? petalWhiteMat : petalYellowMat);
+      const flower = new T.Mesh(new T.DodecahedronGeometry(0.038, 0), pMat);
+      flower.position.set(Math.cos(a) * 0.16, 0.075, Math.sin(a) * 0.16);
+      addScatterPart(flower, 0.03);
+    }
+    // Clay incense burner (anglo) + glowing ember + 3 incense sticks + thin smoke wisps
+    const anglo = new T.Mesh(new T.CylinderGeometry(0.09, 0.07, 0.11, 10), clayPotMat);
+    anglo.position.set(0.14, 0.10, 0.10); addScatterPart(anglo, 0.05);
+    const emberPt = new T.Mesh(new T.SphereGeometry(0.032, 6, 6), new T.MeshBasicMaterial({ color: 0xf97316 }));
+    emberPt.position.set(0.14, 0.16, 0.10); addScatterPart(emberPt, 0.02);
+    for (const dx of [-0.02, 0, 0.02]) {
+      const hio = new T.Mesh(new T.CylinderGeometry(0.005, 0.005, 0.22, 4), petalRedMat);
+      hio.position.set(0.14 + dx, 0.24, 0.10); hio.rotation.z = dx * 2.5;
+      addScatterPart(hio, 0.01);
+      const smk = new T.Mesh(new T.PlaneGeometry(0.14, 0.35), new T.MeshBasicMaterial({
+        color: 0xcbd5e1, transparent: true, opacity: 0.18, depthWrite: false, side: T.DoubleSide
+      }));
+      smk.position.set(0.14 + dx, 0.44, 0.10);
+      sesajenSmoke.push(smk);
+      sesajenTrayGrp.add(smk);
+    }
+    sesajenGrp.add(sesajenTrayGrp);
+
+    // Table items: earthen coffee cup, folded banana-leaf packet, brass candle dish
+    const coffeeCup = new T.Mesh(new T.CylinderGeometry(0.06, 0.05, 0.09, 10), clayPotMat);
+    coffeeCup.position.set(-0.24, 0.70, 0.12); sesajenGrp.add(coffeeCup);
+    const coffeeLiq = new T.Mesh(new T.CircleGeometry(0.052, 10), new T.MeshBasicMaterial({ color: 0x0c0907 }));
+    coffeeLiq.rotation.x = -Math.PI / 2; coffeeLiq.position.set(-0.24, 0.746, 0.12); sesajenGrp.add(coffeeLiq);
+    const leafWrap = new T.Mesh(new T.CylinderGeometry(0.16, 0.18, 0.03, 8), leafBaseMat);
+    leafWrap.position.set(0.18, 0.67, -0.08); sesajenGrp.add(leafWrap);
+    for (let p = 0; p < 6; p++) {
+      const a = (p / 6) * Math.PI * 2;
+      const fl = new T.Mesh(new T.DodecahedronGeometry(0.036, 0), p % 2 === 0 ? petalRedMat : petalWhiteMat);
+      fl.position.set(0.18 + Math.cos(a) * 0.09, 0.70, -0.08 + Math.sin(a) * 0.09); sesajenGrp.add(fl);
+    }
+
+    pg.add(sesajenGrp);
+    pg.updateMatrixWorld(true);
+    addWorldWallCollider(sesajenGrp, 0, 0, pPlazaRot, 0.66, 0.50, 'sesajen-table', -999, 999, true);
+    const sWp = new T.Vector3(ox, 0.7, oz).applyMatrix4(pg.matrixWorld);
+    const tWp = new T.Vector3(ox + 1.05, 0.1, oz + 0.55).applyMatrix4(pg.matrixWorld);
+    sesajenTrayWx = tWp.x;
+    sesajenTrayWz = tWp.z;
+    registerWarmLight(tWp.x, tWp.y + 0.25, tWp.z, 0xf97316, 0.36, 4.5);
+
+    let sesajenInspected = false;
+    activeSectorInteractables.push({
+      id: 'stage1-inspect-sesajen',
+      label: '🕯️ Periksa Sesajen Pasar',
+      x: sWp.x, z: sWp.z, radius: 2.6,
+      canInteract: () => !sesajenInspected && !sesajenKicked,
+      onInteract: () => {
+        sesajenInspected = true;
+        sound.playCheckpointChime();
+        showSubtitle('Pengemudi', '"Ada sesajen kembang tujuh rupa dan dupa masih menyala di sini... Siapa yang baru saja menaruhnya di tengah pasar gelap begini?"', null, 5.2);
+      }
+    });
+  }
+
+  // Shop 2: Kios Klontong Pak Wira (tegel teraso bintang merah-hitam & lis Yunani)
+  const shopWira = buildPlazaShop(-24.0, -15.5, Math.PI * 0.5, 9.2, 7.2, 'KIOS KOLONIAL PAK WIRA', 0.90, mats.starTileMat || colTileFloor);
+  const wiraDoor = h.addSwingDoor(shopWira.sg, 0, 3.6, shopWira.localRot, shopWira.ph, 3.45, 1.65, 2.45, 'Pintu Kios Pak Wira', 1.55, true);
+  registerPanelHouseDoor(wiraDoor, 'stage1-wira-door', 'Pintu Kios Pak Wira');
   h.addBox(shopWira.sg, -3.4, -1.5, shopWira.localRot, 0.85, 3.6, 2.0, shopWira.ph, mats.expWoodMat, true, 'wira-shelf-l');
   h.addBox(shopWira.sg, 2.8, -1.8, shopWira.localRot, 2.4, 0.85, 0.92, shopWira.ph, mats.expPlankMat, true, 'wira-desk');
+  h.spawnTinCanCluster(shopWira.sg, 1.9, -1.8, shopWira.ph + 0.92, 3);
   h.spawnDynamicProp(shopWira.sg, -1.2, 0.6, shopWira.ph, 'crate', 0.2);
   h.spawnDynamicProp(shopWira.sg, 1.0, 1.2, shopWira.ph, 'barrel', 0);
-  const bandageMesh = new T.Mesh(new T.BoxGeometry(0.46, 0.24, 0.34), new T.MeshStandardMaterial({ color: 0xd6d3d1, roughness: 0.7 }));
-  bandageMesh.position.set(2.8, shopWira.ph + 1.06, -1.8);
-  const bCross = new T.Mesh(new T.BoxGeometry(0.22, 0.04, 0.08), h.ironBarMat);
-  bCross.position.y = 0.13; bandageMesh.add(bCross);
+
+  // Detailed Vintage Kotak Obat P3K (weathered cream enamel tin + rust chips + cross emblem + clasps + carry handle + gauze/bottle)
+  const p3kTex = (() => {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 192;
+    const ctx = c.getContext('2d');
+    if (ctx) {
+      ctx.fillStyle = '#787d75'; ctx.fillRect(0, 0, 256, 192);
+      ctx.strokeStyle = '#3b3731'; ctx.lineWidth = 8; ctx.strokeRect(4, 4, 248, 184);
+      // Muted Red Cross Emblem
+      ctx.fillStyle = '#6f1d1d';
+      ctx.fillRect(114, 44, 28, 84);
+      ctx.fillRect(86, 72, 84, 28);
+      ctx.fillStyle = '#1f2937'; ctx.font = 'bold 20px monospace'; ctx.textAlign = 'center';
+      ctx.fillText('KOTAK P3K • PMR', 128, 158);
+      for (let r = 0; r < 14; r++) {
+        const g = ctx.createRadialGradient((r * 43) % 256, (r * 61) % 192, 1, (r * 43) % 256, (r * 61) % 192, 18);
+        g.addColorStop(0, 'rgba(66,34,18,0.34)'); g.addColorStop(1, 'rgba(66,34,18,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc((r * 43) % 256, (r * 61) % 192, 18, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; return t;
+  })();
+  const p3kTinMat = new T.MeshStandardMaterial({ map: p3kTex, roughness: 0.88, metalness: 0.16, envMapIntensity: 0.01 });
+  const bandageMesh = new T.Group();
+  bandageMesh.position.set(2.8, shopWira.ph + 0.92, -1.8);
+  const p3kBody = new T.Mesh(new T.BoxGeometry(0.46, 0.20, 0.32), p3kTinMat);
+  p3kBody.position.y = 0.10; bandageMesh.add(p3kBody);
+  const p3kLid = new T.Mesh(new T.BoxGeometry(0.48, 0.04, 0.34), p3kTinMat);
+  p3kLid.position.y = 0.215; bandageMesh.add(p3kLid);
+  // Chrome latch clasps + carry handle + side gauze roll & amber antiseptic bottle
+  for (const cx of [-0.14, 0.14]) {
+    const clasp = new T.Mesh(new T.BoxGeometry(0.045, 0.07, 0.03), h.steelMat);
+    clasp.position.set(cx, 0.17, 0.168); bandageMesh.add(clasp);
+  }
+  const handle = new T.Mesh(new T.TorusGeometry(0.075, 0.012, 6, 14, Math.PI), h.steelMat);
+  handle.position.set(0, 0.15, 0.17); handle.rotation.x = Math.PI * 0.5; bandageMesh.add(handle);
+  const gauzeRoll = new T.Mesh(new T.CylinderGeometry(0.042, 0.042, 0.11, 10), h.paperNoteMat);
+  gauzeRoll.rotation.z = Math.PI / 2; gauzeRoll.position.set(0.32, 0.042, 0.05); bandageMesh.add(gauzeRoll);
+  const bottle = new T.Mesh(new T.CylinderGeometry(0.032, 0.035, 0.13, 10), new T.MeshStandardMaterial({ color: 0x5c2d12, roughness: 0.28 }));
+  bottle.position.set(0.32, 0.065, -0.07); bandageMesh.add(bottle);
+
   shopWira.sg.add(bandageMesh);
   shopWira.sg.updateMatrixWorld(true);
   const bwWp = new T.Vector3(2.8, shopWira.ph, -1.8).applyMatrix4(shopWira.sg.matrixWorld);
@@ -486,14 +879,232 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
       const st = getStory();
       st.bandages = (st.bandages || 0) + 1;
       sound.playUnlock();
-      showToast('🩹 Mendapat 1 Perban P3K! (Tekan Q saat jalan untuk pulih +35 HP)');
+      showToast('🩹 Mendapat 1 Perban P3K! (Tekan [I] Tas saat perlu pulih +35 HP)');
       updateStoryUI();
     }
   });
 
-  // Shop 3: Los Karcis & Gudang Pasar (Receipt with LAST 2 DIGITS)
-  const shopLos = buildPlazaShop(16.0, -3.5, -Math.PI / 2, 9.6, 7.6, 'LOS KARCIS & GUDANG (1928)');
+  // Shop 3: Los Karcis & Gudang Pasar (LOCKED behind 3-Switch Power Puzzle!)
+  const shopLos = buildPlazaShop(24.5, -6.5, -Math.PI / 2, 9.6, 7.6, 'LOS KARCIS & GUDANG (1928)', 0.90, mats.starTileMat || colTileFloor);
+  const losDoor = h.addSwingDoor(shopLos.sg, 0, 3.8, shopLos.localRot, shopLos.ph, 3.45, 1.65, 2.45, 'Pintu Los Karcis & Gudang', 1.55, true);
+  h.spawnDynamicProp(pg, 11.5, -2.5, 0, 'barrel', 0);
+  h.spawnDynamicProp(pg, 16.0, -9.2, 0, 'crate', 0.3);
+  let losZombieSpawned = false;
+  if (getStory().stage1MarketPowerOn && getStory().stage1ReceiptRead) {
+    losDoor.isOpen = true; losDoor.angle = 1.55; losDoor.targetAngle = 1.55;
+    losDoor.pivot.rotation.y = 1.55;
+  }
+  activeSectorInteractables.push({
+    id: 'stage1-los-door',
+    label: () => getStory().stage1MarketPowerOn ? (losDoor.isOpen ? '🚪 Tutup Pintu Los Gudang' : '🔓 Buka Pintu Los Karcis & Gudang') : '🔒 Pintu Los Terkunci Listrik (Nyalakan 3 Panel Pasar)',
+    x: losDoor.wx, z: losDoor.wz, radius: 2.6,
+    canInteract: () => true,
+    onInteract: () => {
+      if (!getStory().stage1MarketPowerOn) {
+        sound.playNoiseTrap(false);
+        showSubtitle('Kait Listrik Mati', '"Pintu kait magnet ini terkunci! Masuk ke 3 ruangan untuk menyalakan panel listrik: 1. Dapur Rumah Indische → 2. Dalam Kios Pak Wira → 3. Ruang Genset Bianglala."', null, 5.5);
+        return;
+      }
+      losDoor.isOpen = !losDoor.isOpen;
+      losDoor.targetAngle = losDoor.isOpen ? losDoor.openAngle : 0;
+      sound.playUnlock();
+      if (losDoor.isOpen && !losZombieSpawned && getStory().mode === 'horror') {
+        losZombieSpawned = true;
+        const zWx = ap.x + 9.2 * cosPlz + (-5.8) * sinPlz;
+        const zWz = ap.z - 9.2 * sinPlz + (-5.8) * cosPlz;
+        const zYaw = Math.atan2(losDoor.wx - zWx, losDoor.wz - zWz);
+        api.spawnChainedZombie?.(zWx, zWz, zYaw);
+        showToast('🧟 Sosok Zombie Berantai menghadang di depan Los Karcis!');
+        showSubtitle('Sosok Zombie Berantai!', '"GRAAAHH...!! Sosok tak berlengan penuh darah & rantai mengejar terseok-seok! Angkat tong/benda sekitar [E] lalu lempar [Klik Kiri], atau lawan dengan Linggis!"', null, 6.2);
+      }
+    }
+  });
+
+  // Ruang Genset Bianglala (enclosed dark shed with plain cement tile floor housing Panel 3!)
+  const gensetHut = buildPlazaShop(9.5, -31.0, -0.35, 6.2, 5.4, 'RUANG GENSET BIANGLALA', 0.90, mats.plainCementTileMat || colTileFloor);
+  const gensetDoor = h.addSwingDoor(gensetHut.sg, 0, 2.7, gensetHut.localRot, gensetHut.ph, 3.45, 1.55, 2.40, 'Pintu Ruang Genset Bianglala', 1.55, true);
+  registerPanelHouseDoor(gensetDoor, 'stage1-genset-door', 'Pintu Ruang Genset Bianglala');
+  // Detailed weathered diesel generator assembly (textured casing, cooling louvers, skid frame, exhaust muffler & cable)
+  {
+    const gTex = (() => {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 192;
+      const ctx = c.getContext('2d');
+      if (ctx) {
+        ctx.fillStyle = '#262d29'; ctx.fillRect(0, 0, 256, 192);
+        ctx.strokeStyle = '#141816'; ctx.lineWidth = 6; ctx.strokeRect(4, 4, 248, 184);
+        ctx.fillStyle = '#1c221f'; ctx.fillRect(16, 20, 128, 146);
+        for (let v = 0; v < 9; v++) {
+          ctx.fillStyle = '#0f1311'; ctx.fillRect(26, 30 + v * 14, 108, 6);
+        }
+        // Gauge cluster & nameplate on right half
+        ctx.fillStyle = '#181c1e'; ctx.fillRect(156, 22, 84, 72);
+        ctx.fillStyle = '#9ca3af'; ctx.beginPath(); ctx.arc(180, 50, 14, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(216, 50, 14, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#111827'; ctx.fillRect(178, 40, 3, 12); ctx.fillRect(214, 42, 3, 10);
+        ctx.fillStyle = '#92400e'; ctx.fillRect(164, 110, 68, 20);
+        ctx.fillStyle = '#e5e7eb'; ctx.font = 'bold 10px monospace'; ctx.textAlign = 'center'; ctx.fillText('DIESEL 15KVA', 198, 124);
+        for (let r = 0; r < 12; r++) {
+          const rx = (r * 29) % 256, ry = 148 + (r % 4) * 11;
+          const rg = ctx.createRadialGradient(rx, ry, 1, rx, ry, 18);
+          rg.addColorStop(0, 'rgba(66,30,12,0.36)'); rg.addColorStop(1, 'rgba(66,30,12,0)');
+          ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(rx, ry, 18, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; return t;
+    })();
+    const gBodyMat = new T.MeshStandardMaterial({ map: gTex, roughness: 0.88, metalness: 0.18, envMapIntensity: 0.01 });
+    const gSteelMat = new T.MeshStandardMaterial({ color: 0x22262a, roughness: 0.90, metalness: 0.18, envMapIntensity: 0 });
+    const genG = new T.Group();
+    genG.position.set(-1.25, gensetHut.ph, -0.65);
+    const skid = new T.Mesh(new T.BoxGeometry(1.72, 0.14, 1.16), darkMetalMat);
+    skid.position.y = 0.07; genG.add(skid);
+    const hull = new T.Mesh(new T.BoxGeometry(1.52, 0.88, 0.96), gBodyMat);
+    hull.position.y = 0.58; genG.add(hull);
+    const topTank = new T.Mesh(new T.CylinderGeometry(0.22, 0.22, 1.12, 10), gSteelMat);
+    topTank.rotation.z = Math.PI / 2; topTank.position.set(-0.14, 1.16, -0.22); genG.add(topTank);
+    const muffler = new T.Mesh(new T.CylinderGeometry(0.13, 0.13, 0.52, 10), mats.tinRustMat);
+    muffler.position.set(-0.42, 1.38, 0.18); genG.add(muffler);
+    const tailPipe = new T.Mesh(new T.CylinderGeometry(0.055, 0.06, 1.75, 8), darkMetalMat);
+    tailPipe.position.set(-0.42, 2.25, 0.18); genG.add(tailPipe);
+    // Dark steel radiator fan grille + spoke blades (muted iron, no chalky glare)
+    const grilleRim = new T.Mesh(new T.CylinderGeometry(0.32, 0.32, 0.08, 12), gSteelMat);
+    grilleRim.rotation.z = Math.PI / 2; grilleRim.position.set(0.78, 0.58, 0); genG.add(grilleRim);
+    for (let sp = 0; sp < 4; sp++) {
+      const bar = new T.Mesh(new T.BoxGeometry(0.04, 0.54, 0.04), h.steelMat);
+      bar.position.set(0.81, 0.58, 0); bar.rotation.x = (sp / 4) * Math.PI; genG.add(bar);
+    }
+    const cable = new T.Mesh(new T.CylinderGeometry(0.035, 0.035, 2.55, 6), darkWireMat);
+    cable.rotation.z = Math.PI / 2; cable.rotation.y = 0.58; cable.position.set(1.38, 0.04, -0.78); genG.add(cable);
+    gensetHut.sg.add(genG);
+    addWorldWallCollider(gensetHut.sg, -1.25, -0.65, gensetHut.localRot, 0.86, 0.62, 'genset-engine', -999, 999, true);
+  }
+  h.spawnDynamicProp(gensetHut.sg, 1.75, 0.85, gensetHut.ph, 'barrel', 0);
+  h.addCobwebCornerCluster(gensetHut.sg, -2.9, 2.9, -2.5, 2.5, gensetHut.ph + 3.1, 0.90);
+
+  // 3 Detailed Industrial Electrical Breaker Boxes mounted INSIDE 3 separate dark buildings!
+  const makeBreakerPanelTex = (num: number, title: string) => {
+    const c = document.createElement('canvas'); c.width = 192; c.height = 320;
+    const ctx = c.getContext('2d');
+    if (ctx) {
+      ctx.fillStyle = '#333b42'; ctx.fillRect(0, 0, 192, 320);
+      ctx.strokeStyle = '#1e2429'; ctx.lineWidth = 10; ctx.strokeRect(5, 5, 182, 310);
+      // Recessed door seam + top louvers
+      ctx.strokeStyle = '#1b2025'; ctx.lineWidth = 3; ctx.strokeRect(18, 20, 156, 280);
+      for (let v = 0; v < 5; v++) {
+        ctx.fillStyle = '#161a1d'; ctx.fillRect(34, 34 + v * 11, 124, 5);
+      }
+      // Yellow-black high-voltage hazard warning plate
+      ctx.fillStyle = '#b45309';
+      ctx.beginPath(); ctx.moveTo(96, 108); ctx.lineTo(132, 166); ctx.lineTo(60, 166); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#111827'; ctx.lineWidth = 3; ctx.stroke();
+      ctx.fillStyle = '#111827'; ctx.font = 'bold 28px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('⚡', 96, 156);
+      // Stencil panel plate
+      ctx.fillStyle = '#1e2429'; ctx.fillRect(28, 182, 136, 52);
+      ctx.fillStyle = '#cbd5e1'; ctx.font = 'bold 16px monospace'; ctx.fillText(`PANEL #0${num} • 220V`, 96, 205);
+      ctx.fillStyle = '#94a3b8'; ctx.font = '12px monospace'; ctx.fillText(title, 96, 224);
+      // Soft rust smudges along bottom seam
+      for (let r = 0; r < 10; r++) {
+        const rg = ctx.createRadialGradient((r * 23) % 192, 278 + (r % 3) * 14, 1, (r * 23) % 192, 278 + (r % 3) * 14, 18);
+        rg.addColorStop(0, 'rgba(72,34,14,0.34)'); rg.addColorStop(1, 'rgba(72,34,14,0)');
+        ctx.fillStyle = rg; ctx.beginPath(); ctx.arc((r * 23) % 192, 278 + (r % 3) * 14, 18, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; return t;
+  };
+
+  const switchSpecs = [
+    {
+      bit: 1, order: 1, mountGroup: indGrp, mountRot: indRot,
+      lx: -4.3, ly: 0.45, lz: -5.20, ry: 0,
+      tag: 'DAPUR INDISCHE', label: '⚡ Sakelar 1: Panel Dapur Rumah Indische'
+    },
+    {
+      bit: 2, order: 2, mountGroup: shopWira.sg, mountRot: shopWira.localRot,
+      lx: -0.9, ly: shopWira.ph, lz: -3.20, ry: 0,
+      tag: 'KIOS PAK WIRA', label: '⚡ Sakelar 2: Panel Dalam Kios Pak Wira'
+    },
+    {
+      bit: 4, order: 3, mountGroup: gensetHut.sg, mountRot: gensetHut.localRot,
+      lx: 1.35, ly: gensetHut.ph, lz: -2.30, ry: 0,
+      tag: 'RUANG GENSET', label: '⚡ Sakelar 3: Tuas Genset Bianglala'
+    }
+  ];
+  const switchLeds: THREE.MeshBasicMaterial[] = [];
+  const switchLevers: THREE.Mesh[] = [];
+  switchSpecs.forEach((sw, idx) => {
+    const swG = new T.Group();
+    swG.position.set(sw.lx, sw.ly, sw.lz);
+    swG.rotation.y = sw.ry;
+    const panelFaceMat = new T.MeshStandardMaterial({ map: makeBreakerPanelTex(sw.order, sw.tag), roughness: 0.72, metalness: 0.35 });
+    // Wall-mounted steel conduit pipe down to floor
+    const conduit = new T.Mesh(new T.CylinderGeometry(0.032, 0.032, 0.76, 8), darkMetalMat);
+    conduit.position.set(-0.14, 0.38, -0.02); swG.add(conduit);
+
+    const cabinet = new T.Mesh(new T.BoxGeometry(0.60, 1.05, 0.30), darkMetalMat);
+    cabinet.position.y = 1.18; swG.add(cabinet);
+    const doorFront = new T.Mesh(new T.PlaneGeometry(0.56, 1.00), panelFaceMat);
+    doorFront.position.set(0, 1.18, 0.155); swG.add(doorFront);
+    const topHood = new T.Mesh(new T.BoxGeometry(0.64, 0.06, 0.36), darkMetalMat);
+    topHood.position.set(0, 1.72, 0.02); swG.add(topHood);
+
+    // Recessed pilot bezel + glass LED + hinged side throw-lever
+    const ledBezel = new T.Mesh(new T.CylinderGeometry(0.055, 0.06, 0.04, 12), h.steelMat);
+    ledBezel.rotation.x = Math.PI / 2; ledBezel.position.set(0.16, 1.54, 0.158); swG.add(ledBezel);
+    const ledMat = new T.MeshBasicMaterial({ color: getStory().stage1MarketPowerOn ? 0x22c55e : 0xef4444 });
+    switchLeds.push(ledMat);
+    const led = new T.Mesh(new T.SphereGeometry(0.038, 10, 10), ledMat);
+    led.position.set(0.16, 1.54, 0.175); swG.add(led);
+
+    const lever = new T.Mesh(new T.BoxGeometry(0.06, 0.32, 0.06), h.ironBarMat);
+    lever.position.set(0.32, 1.24, 0.08);
+    lever.rotation.x = getStory().stage1MarketPowerOn ? -0.6 : 0.55;
+    switchLevers.push(lever);
+    swG.add(lever);
+    const grip = new T.Mesh(new T.CylinderGeometry(0.026, 0.026, 0.11, 8), darkMetalMat);
+    grip.rotation.z = Math.PI / 2; grip.position.set(0.05, 0.14, 0); lever.add(grip);
+
+    sw.mountGroup.add(swG);
+    addWorldWallCollider(sw.mountGroup, sw.lx, sw.lz, sw.mountRot + sw.ry, 0.34, 0.22, `pasar-panel-${sw.order}`, -999, 999, true);
+    sw.mountGroup.updateMatrixWorld(true);
+    const swWp = new T.Vector3(sw.lx, sw.ly + 0.9, sw.lz).applyMatrix4(sw.mountGroup.matrixWorld);
+    activeSectorInteractables.push({
+      id: `stage1-power-sw-${sw.order}`,
+      label: sw.label,
+      x: swWp.x, z: swWp.z, radius: 2.8,
+      canInteract: () => !getStory().stage1MarketPowerOn && ((getStory().stage1PowerMask || 0) & sw.bit) === 0,
+      onInteract: () => {
+        const st = getStory();
+        const needPrevMask = sw.order === 1 ? 0 : (sw.order === 2 ? 1 : 3);
+        if ((st.stage1PowerMask || 0) !== needPrevMask) {
+          st.stage1PowerMask = 0;
+          switchLeds.forEach((m) => m.color.setHex(0xef4444));
+          switchLevers.forEach((lv) => { lv.rotation.x = 0.55; });
+          sound.playNoiseTrap(false);
+          showToast('⚡ Korsleting! Urutan sakelar keliru—reset dari Panel 1 (Dapur Rumah Indische)!');
+          showSubtitle('Panel Korsleting', '"Bukan urutan ini! Catatan teknisi di Pos Retribusi menyebut urutan: 1. Dapur Rumah Indische → 2. Dalam Kios Pak Wira → 3. Ruang Genset Bianglala."', null, 5.4);
+          return;
+        }
+        st.stage1PowerMask = (st.stage1PowerMask || 0) | sw.bit;
+        switchLeds[idx].color.setHex(0x22c55e);
+        switchLevers[idx].rotation.x = -0.6;
+        sound.playUnlock();
+        if (st.stage1PowerMask === 7) {
+          st.stage1MarketPowerOn = true;
+          ferrisSpinTimer = 7.5;
+          ferrisBulbMats.forEach((bm) => { bm.emissive.setHex(0xd97706); bm.emissiveIntensity = 0.65; });
+          sound.playCheckpointChime();
+          showToast('⚡ Listrik Pasar Pulih! Kait Pintu Los Gudang terbuka — datangi & buka Pintunya [E]!');
+          showSubtitle('Suara Genset Bergema!', '"KRIEEEK—! Bianglala tua mulai bergerak dan kunci listrik Pintu Los Karcis & Gudang terbuka! Cepat buka Pintunya untuk mengambil Nota!"', null, 5.8);
+          updateStoryUI();
+        } else {
+          showToast(`⚡ Sakelar ${sw.order}/3 aktif! Lanjut ke Panel ${sw.order + 1}.`);
+        }
+      }
+    });
+  });
+
   h.addBox(shopLos.sg, 0.2, -1.9, shopLos.localRot, 3.2, 0.9, 0.90, shopLos.ph, mats.expPlankMat, true, 'los-desk');
+  h.spawnTinCanCluster(shopLos.sg, -0.9, -1.9, shopLos.ph + 0.91, 3);
   const receiptNote = new T.Mesh(new T.BoxGeometry(0.45, 0.03, 0.34), h.paperNoteMat);
   receiptNote.position.set(0.2, shopLos.ph + 0.93, -1.85); shopLos.sg.add(receiptNote);
   h.spawnDynamicProp(shopLos.sg, -2.5, 0.8, shopLos.ph, 'crate', 0.4);
@@ -505,17 +1116,35 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     id: 'stage1-read-receipt',
     label: '🧾 Baca Nota Pengiriman Teh Pasar',
     x: rcWp.x, z: rcWp.z, radius: 2.6,
-    canInteract: () => true,
+    canInteract: () => getStory().stage1MarketPowerOn,
     onInteract: () => {
       const st = getStory();
-      const tail2 = (st.stage1MandorCode || '4827').slice(2, 4);
+      const tail2 = (st.stage1MandorCode || '1827').slice(2, 4);
       if (!st.stage1ReceiptRead) {
         st.stage1ReceiptRead = true;
         sound.playCheckpointChime();
         updateStoryUI();
       }
-      showToast(`🧾 Nota Pasar mencatat 2 angka akhir: _ _ ${tail2}`);
-      showSubtitle('Nota Pengiriman Teh', `"Tercatat di sobekan nota: 'Brankas Mandor akhir angka ${tail2}. Dua angka awalnya catat di Kalender Kamar Rumah Mandor.'"`, null, 5.4);
+      if (openDocumentModal) {
+        openDocumentModal({
+          id: 'doc-nota-teh',
+          title: 'Nota Pengiriman Teh Pasar',
+          source: 'Los Karcis & Gudang Pasar',
+          style: 'printed',
+          header: 'FAKTUR EKSPEDISI TEH & GUDANG',
+          subHeader: `No. Faktur Seri: PT-[[${tail2}]] • Koperasi Pasar`,
+          lines: [
+            'BARANG : 18 PETI DAUN TEH KERING GRADE-A',
+            `KODE SERI FAKTUR : PT-[[${tail2}]]`,
+            'CATATAN AKUNTAN :',
+            '"Gembok brankas kerja memakai [Tanggal Lingkaran Kalender] disambung [2 Digit Nomor Seri Faktur]."'
+          ],
+          stamp: 'LUNAS',
+          footerNote: 'Struk cetakan mesin kasir gudang pasar.',
+          targetX: rcWp.x, targetY: shopLos.wy + shopLos.ph + 0.94, targetZ: rcWp.z,
+          onAfterClose: () => showToast(`🧾 Seri Faktur tercatat: PT-${tail2}`)
+        });
+      }
     }
   });
 
@@ -525,17 +1154,17 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
   h.spawnDynamicProp(pg, 4.5, 3.2, 0, 'chair', 1.2);
   h.spawnDynamicProp(pg, 7.5, 5.0, 0, 'barrel', 0);
   h.spawnDynamicProp(pg, -7.2, 4.2, 0, 'barrel', 0);
-  // Wild overgrown weeds around outer walls of colonial shops, tents & Dead Ferris Wheel
+  // Wild overgrown weeds around outer walls of expanded Pasar Malam
   const pasarWeeds: Array<[number, number, number]> = [];
-  for (let i = 0; i < 42; i++) {
+  for (let i = 0; i < 48; i++) {
     const side = i % 3;
     const u = ((i * 0.37) % 1) - 0.5;
-    const wx = side === 0 ? -21.8 - (i % 3) * 0.9 : (side === 1 ? 22.0 + (i % 3) * 0.9 : u * 34.0);
-    const wz = side === 2 ? -27.5 - (i % 3) * 0.9 : -3.0 + u * 22.0;
+    const wx = side === 0 ? -29.0 - (i % 3) * 0.9 : (side === 1 ? 29.5 + (i % 3) * 0.9 : u * 44.0);
+    const wz = side === 2 ? -35.5 - (i % 3) * 0.9 : -3.0 + u * 34.0;
     pasarWeeds.push([wx, wz, 0.85 + (i % 4) * 0.18]);
   }
   h.scatterPerimeterWeeds(pg, ap.x, ap.z, ap.y, pPlazaRot, pasarWeeds);
-  exploreZones.push({ id: ap.id, name: ap.name, peaceful: true, group: pg, x: ap.x, y: ap.y, z: ap.z, radius: 34, patPts: [], sectorTag: 'pasar' });
+  exploreZones.push({ id: ap.id, name: ap.name, peaceful: true, group: pg, x: ap.x, y: ap.y, z: ap.z, radius: 48, patPts: [], sectorTag: 'pasar' });
 
   // 3. KAMPUNG PEMETIK TEH, GUDANG PERKAKAS (LINGGIS) & RUMAH MANDOR (u = 0.70, side = +1)
   const fKamp = frames[Math.floor(0.70 * (frames.length - 1))];
@@ -577,24 +1206,39 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     h.addBox(tGrp, 0, -2.8, gRot, 6.2, 0.34, wh, ph, mats.expWallDarkPlankMat, true, 'tool-shed-b');
     h.addBox(tGrp, -2.95, 0, gRot, 0.34, 5.8, wh, ph, mats.expWallDarkPlankMat, true, 'tool-shed-l');
     h.addBox(tGrp, 2.95, 0, gRot, 0.34, 5.8, wh, ph, mats.expWallDarkPlankMat, true, 'tool-shed-r');
-    h.addBox(tGrp, -1.9, 2.8, gRot, 2.2, 0.34, wh, ph, mats.expWallDarkPlankMat, true, 'tool-shed-fl');
-    h.addBox(tGrp, 1.9, 2.8, gRot, 2.2, 0.34, wh, ph, mats.expWallDarkPlankMat, true, 'tool-shed-fr');
+    h.addBox(tGrp, -2.05, 2.8, gRot, 2.0, 0.34, wh, ph, mats.expWallDarkPlankMat, true, 'tool-shed-fl');
+    h.addBox(tGrp, 2.05, 2.8, gRot, 2.0, 0.34, wh, ph, mats.expWallDarkPlankMat, true, 'tool-shed-fr');
+    const stepPlank = new T.Mesh(new T.BoxGeometry(2.1, 0.14, 0.55), mats.expPlankMat);
+    stepPlank.position.set(0, ph * 0.5, 3.05); tGrp.add(stepPlank);
     const rf = new T.Mesh(new T.BoxGeometry(6.8, 0.16, 6.5), mats.tinRustMat);
     rf.position.set(0, ph + wh + 0.22, 0); rf.rotation.x = 0.14; tGrp.add(rf);
     h.addBox(tGrp, 0, -1.8, gRot, 2.8, 0.9, 0.85, ph, mats.expPlankMat, true, 'tool-bench');
     h.spawnDynamicProp(tGrp, -1.6, 0.5, ph, 'crate', 0.2);
     h.spawnDynamicProp(tGrp, 1.7, 0.4, ph, 'barrel', 0);
 
+    h.spawnTinCanCluster(tGrp, -0.8, -1.8, ph + 0.86, 3);
+    // Detailed forged gooseneck crowbar (hex steel + red-oxide shaft + curved claw + bevel chisel tip)
     const crowG = new T.Group();
-    crowG.position.set(0.2, ph + 0.92, -1.8);
-    const bar = new T.Mesh(new T.CylinderGeometry(0.032, 0.032, 1.05, 8), h.steelMat);
+    crowG.position.set(0.2, ph + 0.90, -1.8);
+    const bar = new T.Mesh(new T.CylinderGeometry(0.024, 0.024, 0.88, 6), h.ironBarMat);
     bar.rotation.z = Math.PI / 2; crowG.add(bar);
-    const hook = new T.Mesh(new T.BoxGeometry(0.18, 0.06, 0.06), h.ironBarMat);
-    hook.position.set(0.54, 0.04, 0); hook.rotation.z = 0.55; crowG.add(hook);
+    const neck = new T.Mesh(new T.TorusGeometry(0.095, 0.022, 6, 12, Math.PI * 0.85), h.steelMat);
+    neck.position.set(0.44, 0.09, 0); neck.rotation.z = -0.35; crowG.add(neck);
+    const clawL = new T.Mesh(new T.BoxGeometry(0.09, 0.02, 0.022), h.steelMat);
+    clawL.position.set(0.37, 0.17, 0.018); clawL.rotation.z = 0.28; crowG.add(clawL);
+    const clawR = clawL.clone(); clawR.position.z = -0.018; crowG.add(clawR);
+    const chisel = new T.Mesh(new T.BoxGeometry(0.14, 0.016, 0.045), h.steelMat);
+    chisel.position.set(-0.48, -0.01, 0); chisel.rotation.z = -0.18; crowG.add(chisel);
     tGrp.add(crowG);
     tGrp.updateMatrixWorld(true);
     const cWp = new T.Vector3(0.2, ph, -1.8).applyMatrix4(tGrp.matrixWorld);
-    h.floorZones.push({ wx: gx, wz: gz, cosR: Math.cos(gRot), sinR: Math.sin(gRot), hx: 3.1, hz: 2.9, floorY: gy + ph, darkIndoor: false });
+    const cosG = Math.cos(gRot), sinG = Math.sin(gRot);
+    h.floorZones.push({
+      wx: gx + 3.05 * sinG, wz: gz + 3.05 * cosG, cosR: cosG, sinR: sinG, hx: 1.15, hz: 0.45,
+      floorY: gy + ph * 0.5, darkIndoor: false,
+      rampY: (_lx, lz) => gy + ph * Math.max(0, Math.min(1, (0.40 - lz) / 0.78))
+    });
+    h.floorZones.push({ wx: gx, wz: gz, cosR: cosG, sinR: sinG, hx: 3.1, hz: 2.9, floorY: gy + ph, darkIndoor: true, darkLevel: 0.25 });
     activeSectorInteractables.push({
       id: 'stage1-take-crowbar',
       label: '🧰 Ambil Linggis Besi Perkebunan',
@@ -696,17 +1340,9 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     darkFloorMat.roughness = 0.94;
     darkFloorMat.envMapIntensity = 0.01;
 
-    // Antique dark tiled floor (ubin kolonial) for ALL Rumah Mandor floors!
-    const tileStepMat = (mats.colonialTileMat || stoneBaseMat).clone();
-    tileStepMat.color.setHex(0x8a8579);
-    tileStepMat.roughness = 0.91;
-    tileStepMat.envMapIntensity = 0.008;
-    const mandorTileMat = tileStepMat.clone();
-    if (mandorTileMat.map) {
-      mandorTileMat.map = mandorTileMat.map.clone();
-      mandorTileMat.map.repeat.set(7, 6);
-      mandorTileMat.map.needsUpdate = true;
-    }
+    // Dark Javanese slate tiles with cream floral border frame (Gambar 1 motif) for Rumah Mandor!
+    const tileStepMat = (mats.mandorSlateTileMat || mats.colonialTileMat || stoneBaseMat);
+    const mandorTileMat = (mats.mandorBorderTileMat || tileStepMat);
 
     const roofClayMat = (mats.colonialRoofMat || mats.expRoofMat).clone();
     roofClayMat.color.setHex(0x6b5d52);
@@ -716,7 +1352,7 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     const shutterMat = mats.colonialShutterMat || h.timberDarkMat;
     const doorWoodMat = mats.colonialDoorMat || mats.expWallDarkPlankMat;
 
-    const ph = 0.72, wh = 3.55, roofH2 = 4.65;
+    const ph = 0.72, wh = 3.55, wh2 = 3.25, roofH2 = 5.45;
     const groundFloorY = my + ph;
     const gMaxY = groundFloorY + 3.1;
     const f2FloorY = groundFloorY + wh;
@@ -788,10 +1424,20 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
 
     const porchFl = new T.Mesh(new T.PlaneGeometry(10.4, 2.2), tileStepMat);
     porchFl.rotation.x = -Math.PI / 2; porchFl.position.set(2.4, ph + 0.02, 7.1); mGrp.add(porchFl);
-    const fl1 = new T.Mesh(new T.PlaneGeometry(15.2, 12.0), mandorTileMat);
-    fl1.rotation.x = -Math.PI / 2; fl1.position.set(0, ph + 0.02, 0.2); mGrp.add(fl1);
-    const flKitchen = new T.Mesh(new T.PlaneGeometry(6.8, 5.8), tileStepMat);
-    flKitchen.rotation.x = -Math.PI / 2; flKitchen.position.set(4.0, ph + 0.02, -8.6); mGrp.add(flKitchen);
+    const fl1Base = new T.Mesh(new T.PlaneGeometry(15.2, 12.0), tileStepMat);
+    fl1Base.rotation.x = -Math.PI / 2; fl1Base.position.set(0, ph + 0.016, 0.2); mGrp.add(fl1Base);
+    // Per-room framed Javanese slate & cream floral border floors (never cuts across partitions!)
+    for (const [rx, rz, rw, rd] of [
+      [0.0, 0.2, 5.28, 11.44],
+      [-5.2, 2.6, 4.48, 6.08],
+      [-5.2, -3.2, 4.48, 4.88],
+      [5.2, -1.7, 4.48, 7.88],
+      [5.2, 4.2, 4.48, 3.28],
+      [4.0, -8.6, 6.46, 5.26]
+    ]) {
+      const rFl = new T.Mesh(new T.PlaneGeometry(rw, rd), mandorTileMat);
+      rFl.rotation.x = -Math.PI / 2; rFl.position.set(rx, ph + 0.026, rz); mGrp.add(rFl);
+    }
     // Porch Pillars
     for (const px of [-2.4, 0.85, 4.05, 7.3]) {
       h.addBox(mGrp, px, 7.9, mRot, 0.26, 0.26, wh - 0.1, ph, extPlasterMat, true, 'mandor-porch-post', -999, gMaxY);
@@ -800,15 +1446,33 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     // Ground Floor Exterior Walls (dull cracked colonial plaster + dark stone base)
     addPlantationWall(-3.4, 6.0, 8.8, 0.36, wh, ph, 'mandor-f1');
     addPlantationWall(5.1, 6.0, 5.4, 0.36, wh, ph, 'mandor-f2');
-    h.addSwingDoor(mGrp, 1.70, 6.0, mRot, ph, wh, 1.42, 2.48, 'Pintu Utama Rumah Mandor', 1.55, false, 0, -999, gMaxY);
+    const frontMandorDoor = h.addSwingDoor(mGrp, 1.70, 6.0, mRot, ph, wh, 1.42, 2.48, 'Pintu Utama Rumah Mandor', 1.55, true, 0, -999, gMaxY);
+    activeSectorInteractables.push({
+      id: 'stage1-mandor-front-door',
+      label: () => (getStory().stage1FrontDoorLocked && !getStory().stage1SafeUnlocked)
+        ? '🔒 Pintu Utama Terkunci! (Cari jalan keluar Balkon / Dapur!)'
+        : (frontMandorDoor.isOpen ? '🚪 Tutup Pintu Utama Rumah Mandor' : '🚪 Buka Pintu Utama Rumah Mandor'),
+      x: frontMandorDoor.wx, z: frontMandorDoor.wz, radius: 2.6,
+      canInteract: () => true,
+      onInteract: () => {
+        if (getStory().stage1FrontDoorLocked && !getStory().stage1SafeUnlocked) {
+          sound.playNoiseTrap(false);
+          showSubtitle('Pintu Terbanting Kunci!', '"Pintu utama terkunci rapat dari luar! Cari jalan keluar lewat Pintu Balkon Loteng (Lantai 2) atau Pintu Belakang Dapur!"', null, 5.0);
+          return;
+        }
+        frontMandorDoor.isOpen = !frontMandorDoor.isOpen;
+        frontMandorDoor.targetAngle = frontMandorDoor.isOpen ? frontMandorDoor.openAngle : 0;
+        sound.playUnlock();
+      }
+    });
     addWindowCluster(-5.5, 6.0, 3);
-    addWindowCluster(-2.1, 6.0, 2);
+    addWindowCluster(-0.9, 6.0, 2);
     addWindowCluster(4.9, 6.0, 3);
 
     addPlantationWall(-7.6, 0.2, 0.36, 12.0, wh, ph, 'mandor-l');
     addPlantationWall(7.6, 0.2, 0.36, 12.0, wh, ph, 'mandor-r');
-    addWindowCluster(-7.6, 2.4, 3, Math.PI / 2);
-    addWindowCluster(7.6, 2.4, 3, Math.PI / 2);
+    addWindowCluster(-7.6, 4.2, 2, Math.PI / 2);
+    addWindowCluster(7.6, 4.2, 2, Math.PI / 2);
     addWindowCluster(7.6, -2.5, 2, Math.PI / 2);
 
     addPlantationWall(-2.2, -5.8, 11.0, 0.36, wh, ph, 'mandor-b1');
@@ -832,17 +1496,151 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     h.addSwingDoor(mGrp, 2.8, 0.05, mRot, ph, wh, 1.52, 2.40, 'Pintu Ruang Kerja Mandor', 1.55, false, Math.PI / 2, -999, gMaxY);
     h.addBox(mGrp, 5.2, 2.4, mRot, 4.8, 0.32, wh, ph, intPlasterMat, true, 'mandor-int-rf', -999, gMaxY);
 
-    // Interior Furniture & Interactive Clues (dark weathered timber & moldy mattress)
-    h.addBox(mGrp, -0.6, 2.8, mRot, 1.7, 0.9, 0.56, ph, h.timberDarkMat, true, 'mandor-tamu-table', -999, gMaxY);
-    h.addBox(mGrp, 0.6, -4.6, mRot, 1.8, 0.85, 0.82, ph, h.timberDarkMat, true, 'mandor-sofa', -999, gMaxY);
-    h.addBox(mGrp, -6.2, 4.2, mRot, 1.65, 2.25, 0.64, ph, intPlasterMat, true, 'mandor-bed', -999, gMaxY);
-    h.addBox(mGrp, -4.2, 0.15, mRot, 1.45, 0.72, 2.1, ph, doorWoodMat, true, 'mandor-wardrobe', -999, gMaxY);
+    // Interior Furniture & Interactive Clues (weathered aged colonial timber, stained cushions, cabinets, desk, stove)
+    const furnBrassMat = new T.MeshStandardMaterial({ color: 0xb68a36, roughness: 0.36, metalness: 0.85, envMapIntensity: 0.04 });
+    const furnFabricMat = mats.wornFabricMat || new T.MeshStandardMaterial({ color: 0x3a3229, roughness: 0.94, envMapIntensity: 0.03 });
+    const furnBedSheetMat = mats.wornMattressMat || new T.MeshStandardMaterial({ color: 0x8d8472, roughness: 0.95, envMapIntensity: 0.03 });
+
+    // Living room center table with 4 legs
+    {
+      const tg = new T.Group(); tg.position.set(-0.6, ph, 2.8);
+      const tTop = new T.Mesh(new T.BoxGeometry(1.70, 0.07, 0.90), h.timberDarkMat); tTop.position.y = 0.52; tg.add(tTop);
+      const tApron = new T.Mesh(new T.BoxGeometry(1.52, 0.09, 0.72), darkFloorMat); tApron.position.y = 0.44; tg.add(tApron);
+      for (const lx of [-0.72, 0.72]) for (const lz of [-0.32, 0.32]) {
+        const leg = new T.Mesh(new T.BoxGeometry(0.08, 0.50, 0.08), h.timberDarkMat); leg.position.set(lx, 0.25, lz); tg.add(leg);
+      }
+      mGrp.add(tg);
+      addWorldWallCollider(mGrp, -0.6, 2.8, mRot, 0.85, 0.45, 'mandor-tamu-table', -999, gMaxY, true);
+    }
+    // Living room sofa with armrests & backrest cushion
+    {
+      const sg = new T.Group(); sg.position.set(0.6, ph, -4.6);
+      const sBase = new T.Mesh(new T.BoxGeometry(1.80, 0.28, 0.84), h.timberDarkMat); sBase.position.y = 0.18; sg.add(sBase);
+      const sSeat = new T.Mesh(new T.BoxGeometry(1.56, 0.16, 0.72), furnFabricMat); sSeat.position.set(0, 0.38, 0.04); sg.add(sSeat);
+      const sBack = new T.Mesh(new T.BoxGeometry(1.76, 0.52, 0.18), furnFabricMat); sBack.position.set(0, 0.62, -0.32); sg.add(sBack);
+      for (const ax of [-0.82, 0.82]) {
+        const arm = new T.Mesh(new T.BoxGeometry(0.18, 0.38, 0.82), h.timberDarkMat); arm.position.set(ax, 0.46, 0); sg.add(arm);
+      }
+      mGrp.add(sg);
+      addWorldWallCollider(mGrp, 0.6, -4.6, mRot, 0.90, 0.42, 'mandor-sofa', -999, gMaxY, true);
+    }
+    // Bedroom bed with headboard, footboard, mattress & pillow
+    {
+      const bg = new T.Group(); bg.position.set(-6.2, ph, 4.2);
+      const bFr = new T.Mesh(new T.BoxGeometry(1.65, 0.24, 2.25), h.timberDarkMat); bFr.position.y = 0.20; bg.add(bFr);
+      const bMt = new T.Mesh(new T.BoxGeometry(1.52, 0.22, 2.10), furnBedSheetMat); bMt.position.y = 0.42; bg.add(bMt);
+      const bHb = new T.Mesh(new T.BoxGeometry(1.66, 0.98, 0.11), doorWoodMat); bHb.position.set(0, 0.52, 1.08); bg.add(bHb);
+      const bFb = new T.Mesh(new T.BoxGeometry(1.66, 0.54, 0.09), doorWoodMat); bFb.position.set(0, 0.30, -1.08); bg.add(bFb);
+      const bPil = new T.Mesh(new T.BoxGeometry(0.95, 0.13, 0.40), intPlasterMat); bPil.position.set(0, 0.58, 0.72); bg.add(bPil);
+      mGrp.add(bg);
+      addWorldWallCollider(mGrp, -6.2, 4.2, mRot, 0.82, 1.12, 'mandor-bed', -999, gMaxY, true);
+    }
+    // Antique 2-door teak wardrobe ("lemari") with cornice, recessed door panels, brass knobs & drawer
+    {
+      const wg = new T.Group(); wg.position.set(-4.2, ph, 0.15);
+      for (const fx of [-0.62, 0.62]) for (const fz of [-0.28, 0.28]) {
+        const leg = new T.Mesh(new T.BoxGeometry(0.09, 0.14, 0.09), h.timberDarkMat); leg.position.set(fx, 0.07, fz); wg.add(leg);
+      }
+      const wBody = new T.Mesh(new T.BoxGeometry(1.45, 1.88, 0.70), doorWoodMat); wBody.position.y = 1.06; wg.add(wBody);
+      const wCrown = new T.Mesh(new T.BoxGeometry(1.55, 0.10, 0.78), h.timberDarkMat); wCrown.position.y = 2.04; wg.add(wCrown);
+      for (const dx of [-0.34, 0.34]) {
+        const dPan = new T.Mesh(new T.BoxGeometry(0.58, 1.24, 0.04), h.timberDarkMat); dPan.position.set(dx, 1.26, 0.36); wg.add(dPan);
+        const knob = new T.Mesh(new T.SphereGeometry(0.032, 8, 8), furnBrassMat); knob.position.set(dx + (dx < 0 ? 0.20 : -0.20), 1.22, 0.40); wg.add(knob);
+      }
+      const wDrw = new T.Mesh(new T.BoxGeometry(1.26, 0.30, 0.04), h.timberDarkMat); wDrw.position.set(0, 0.42, 0.36); wg.add(wDrw);
+      for (const kx of [-0.28, 0.28]) {
+        const pull = new T.Mesh(new T.BoxGeometry(0.09, 0.03, 0.03), furnBrassMat); pull.position.set(kx, 0.42, 0.39); wg.add(pull);
+      }
+      mGrp.add(wg);
+      addWorldWallCollider(mGrp, -4.2, 0.15, mRot, 0.72, 0.36, 'mandor-wardrobe', -999, gMaxY, true);
+    }
     const calBoard = new T.Mesh(new T.BoxGeometry(0.95, 1.15, 0.08), h.makeSignMat('KALENDER MERAH', '#c8c0b0', '#991b1b', '#7f1d1d', 34));
     calBoard.position.set(-7.36, ph + 1.85, 2.2); calBoard.rotation.y = Math.PI / 2; mGrp.add(calBoard);
 
-    h.addBox(mGrp, 6.2, -2.0, mRot, 1.85, 0.95, 0.82, ph, h.timberDarkMat, true, 'mandor-desk', -999, gMaxY);
-    const safeBox = new T.Mesh(new T.BoxGeometry(0.96, 1.12, 0.86), h.steelMat);
-    safeBox.position.set(6.5, ph + 0.56, -4.7); mGrp.add(safeBox);
+    // Study desk with legs & drawer pedestal
+    {
+      const dg = new T.Group(); dg.position.set(6.2, ph, -2.0);
+      const dTop = new T.Mesh(new T.BoxGeometry(0.95, 0.07, 1.85), h.timberDarkMat); dTop.position.y = 0.78; dg.add(dTop);
+      const dPed = new T.Mesh(new T.BoxGeometry(0.84, 0.72, 0.56), doorWoodMat); dPed.position.set(0, 0.36, -0.58); dg.add(dPed);
+      for (const lz of [-0.74, -0.42]) {
+        const pull = new T.Mesh(new T.BoxGeometry(0.03, 0.03, 0.12), furnBrassMat); pull.position.set(-0.44, 0.54, lz); dg.add(pull);
+      }
+      for (const lx of [-0.36, 0.36]) {
+        const leg = new T.Mesh(new T.BoxGeometry(0.08, 0.74, 0.08), h.timberDarkMat); leg.position.set(lx, 0.37, 0.80); dg.add(leg);
+      }
+      mGrp.add(dg);
+      addWorldWallCollider(mGrp, 6.2, -2.0, mRot, 0.48, 0.92, 'mandor-desk', -999, gMaxY, true);
+    }
+    // Detailed Antique Steel Bank Vault Safe ("Brankas Kombinasi")
+    const safeGroup = new T.Group();
+    safeGroup.position.set(6.5, ph, -4.7);
+    safeGroup.rotation.y = -1.25;
+    const safeBodyMat = new T.MeshStandardMaterial({ color: 0x1e252c, roughness: 0.48, metalness: 0.78 });
+    const safeTrimMat = new T.MeshStandardMaterial({ color: 0x11161b, roughness: 0.38, metalness: 0.85 });
+    const safeBrassMat = new T.MeshStandardMaterial({ color: 0xc2933a, roughness: 0.32, metalness: 0.88 });
+    const safeChromeMat = new T.MeshStandardMaterial({ color: 0xb6c0c9, roughness: 0.24, metalness: 0.92 });
+    for (const fx of [-0.38, 0.38]) for (const fz of [-0.32, 0.32]) {
+      const foot = new T.Mesh(new T.CylinderGeometry(0.065, 0.08, 0.09, 10), safeTrimMat);
+      foot.position.set(fx, 0.045, fz); safeGroup.add(foot);
+    }
+    const sCabinet = new T.Mesh(new T.BoxGeometry(0.96, 1.10, 0.82), safeBodyMat);
+    sCabinet.position.y = 0.64; sCabinet.castShadow = true; safeGroup.add(sCabinet);
+    const sTopCrown = new T.Mesh(new T.BoxGeometry(1.02, 0.07, 0.88), safeTrimMat);
+    sTopCrown.position.y = 1.21; safeGroup.add(sTopCrown);
+    const sBotSkirt = new T.Mesh(new T.BoxGeometry(1.00, 0.06, 0.86), safeTrimMat);
+    sBotSkirt.position.y = 0.11; safeGroup.add(sBotSkirt);
+    // Recessed thick heavy door on +Z face + perimeter bevel frame + dual side barrel hinges
+    const sDoorFrame = new T.Mesh(new T.BoxGeometry(0.84, 0.96, 0.05), safeTrimMat);
+    sDoorFrame.position.set(0, 0.64, 0.415); safeGroup.add(sDoorFrame);
+    const sDoorLeaf = new T.Mesh(new T.BoxGeometry(0.74, 0.86, 0.06), safeBodyMat);
+    sDoorLeaf.position.set(0, 0.64, 0.44); safeGroup.add(sDoorLeaf);
+    for (const hy of [0.36, 0.92]) {
+      const hinge = new T.Mesh(new T.CylinderGeometry(0.042, 0.042, 0.16, 10), safeBrassMat);
+      hinge.position.set(-0.40, hy, 0.445); safeGroup.add(hinge);
+    }
+    // Engraved brass nameplate ("BRANDKAST 1924")
+    const sPlaque = new T.Mesh(new T.BoxGeometry(0.36, 0.085, 0.02), h.makeSignMat('BRANDKAST', '#1f1810', '#b45309', '#fde68a', 26));
+    sPlaque.position.set(0, 1.00, 0.475); safeGroup.add(sPlaque);
+    // Combination dial (0-90 numbered canvas dial + chrome ring + red marker)
+    const dialCan = document.createElement('canvas'); dialCan.width = 128; dialCan.height = 128;
+    const dCtx = dialCan.getContext('2d');
+    if (dCtx) {
+      dCtx.fillStyle = '#0f172a'; dCtx.beginPath(); dCtx.arc(64, 64, 60, 0, Math.PI * 2); dCtx.fill();
+      dCtx.strokeStyle = '#cbd5e1'; dCtx.lineWidth = 4; dCtx.stroke();
+      for (let t = 0; t < 24; t++) {
+        const a = (t / 24) * Math.PI * 2;
+        dCtx.strokeStyle = t % 6 === 0 ? '#f8fafc' : '#94a3b8'; dCtx.lineWidth = t % 6 === 0 ? 3 : 1.5;
+        dCtx.beginPath(); dCtx.moveTo(64 + Math.cos(a) * 42, 64 + Math.sin(a) * 42);
+        dCtx.lineTo(64 + Math.cos(a) * 54, 64 + Math.sin(a) * 54); dCtx.stroke();
+      }
+      dCtx.fillStyle = '#ef4444'; dCtx.fillRect(62, 6, 4, 14);
+    }
+    const dialTex = new T.CanvasTexture(dialCan); dialTex.encoding = T.sRGBEncoding;
+    const sDialRim = new T.Mesh(new T.CylinderGeometry(0.095, 0.105, 0.04, 16), safeChromeMat);
+    sDialRim.rotation.x = Math.PI / 2; sDialRim.position.set(-0.12, 0.78, 0.48); safeGroup.add(sDialRim);
+    const sDialFace = new T.Mesh(new T.CircleGeometry(0.085, 18), new T.MeshBasicMaterial({ map: dialTex }));
+    sDialFace.position.set(-0.12, 0.78, 0.502); safeGroup.add(sDialFace);
+    const sDialKnob = new T.Mesh(new T.CylinderGeometry(0.036, 0.042, 0.045, 12), safeChromeMat);
+    sDialKnob.rotation.x = Math.PI / 2; sDialKnob.position.set(-0.12, 0.78, 0.515); safeGroup.add(sDialKnob);
+    // 3-spoke heavy brass vault wheel + keyhole plate + locking bar bolts
+    const wheelG = new T.Group();
+    wheelG.position.set(0.14, 0.62, 0.515);
+    const wRing = new T.Mesh(new T.TorusGeometry(0.115, 0.018, 8, 18), safeBrassMat);
+    wheelG.add(wRing);
+    const wHub = new T.Mesh(new T.CylinderGeometry(0.035, 0.035, 0.045, 10), safeBrassMat);
+    wHub.rotation.x = Math.PI / 2; wheelG.add(wHub);
+    for (let sp = 0; sp < 3; sp++) {
+      const spk = new T.Mesh(new T.CylinderGeometry(0.012, 0.012, 0.22, 6), safeBrassMat);
+      spk.rotation.z = (sp / 3) * Math.PI; wheelG.add(spk);
+    }
+    safeGroup.add(wheelG);
+    const sKeyPlate = new T.Mesh(new T.BoxGeometry(0.06, 0.11, 0.025), safeBrassMat);
+    sKeyPlate.position.set(-0.12, 0.54, 0.478); safeGroup.add(sKeyPlate);
+    for (const bx of [-0.34, 0.34]) for (const by of [0.38, 0.64, 0.90]) {
+      const rivet = new T.Mesh(new T.SphereGeometry(0.018, 6, 6), safeChromeMat);
+      rivet.position.set(bx, by, 0.47); safeGroup.add(rivet);
+    }
+    mGrp.add(safeGroup);
     addWorldWallCollider(mGrp, 6.5, -4.7, mRot, 0.55, 0.50, 'mandor-safe-col', -999, gMaxY, true);
     h.addBox(mGrp, 1.6, -9.8, mRot, 1.5, 2.4, 0.88, ph, stoneBaseMat, true, 'mandor-stove', -999, gMaxY);
     h.addBox(mGrp, 6.2, -9.2, mRot, 1.4, 1.9, 0.78, ph, darkFloorMat, true, 'mandor-kitchen-tbl', -999, gMaxY);
@@ -852,27 +1650,91 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     h.spawnDynamicProp(mGrp, 5.2, -1.2, ph, 'chair', 2.4);
     h.spawnDynamicProp(mGrp, 2.2, -8.2, ph, 'crate', 0.3);
     h.spawnDynamicProp(mGrp, 5.2, -7.8, ph, 'barrel', 0);
+    h.addCobwebCornerCluster(mGrp, -7.2, 7.2, -10.2, 5.0, ph + wh - 0.08, 1.0);
+    h.addCobwebCornerCluster(mGrp, -7.2, 7.2, -10.2, 5.0, ph + wh * 2 - 0.08, 1.05);
 
-    // Interior Timber Staircase ascending to 2nd Floor Attic
+    // Interior Timber Staircase ascending to 2nd Floor Attic (textured wood treads, risers, stringers & solid under-stair spandrel)
     const stairSteps = 12;
     for (let s = 0; s < stairSteps; s++) {
       const frac = (s + 0.5) / stairSteps;
-      const stMesh = new T.Mesh(new T.BoxGeometry(2.15, 0.24, 0.38), h.timberDarkMat);
-      stMesh.position.set(-6.1, ph + frac * wh - 0.12, -5.0 + frac * 4.0);
-      mGrp.add(stMesh);
+      const stepTop = ph + ((s + 1) / stairSteps) * wh;
+      const tread = new T.Mesh(new T.BoxGeometry(2.16, 0.08, 0.38), darkFloorMat);
+      tread.position.set(-6.1, stepTop - 0.04, -5.0 + frac * 4.0);
+      mGrp.add(tread);
+      const riser = new T.Mesh(new T.BoxGeometry(2.10, wh / stairSteps + 0.04, 0.07), h.timberDarkMat);
+      riser.position.set(-6.1, stepTop - (wh / stairSteps) * 0.5, -5.0 + (s / stairSteps) * 4.0 + 0.03);
+      mGrp.add(riser);
     }
-    h.addBox(mGrp, -4.95, -3.4, mRot, 0.22, 3.8, wh + 0.95, ph, intPlasterMat, true, 'mandor-stair-rail', -999, 999);
+    const inStrLen = Math.hypot(4.0, wh);
+    const inStrAng = Math.atan2(wh, 4.0);
+    for (const sx of [-7.14, -5.06]) {
+      const str = new T.Mesh(new T.BoxGeometry(0.12, 0.24, inStrLen), h.timberDarkMat);
+      str.position.set(sx, ph + wh * 0.5 - 0.14, -3.0);
+      str.rotation.x = -inStrAng;
+      mGrp.add(str);
+      const rail = new T.Mesh(new T.BoxGeometry(0.08, 0.08, inStrLen), h.timberDarkMat);
+      rail.position.set(sx, ph + wh * 0.5 + 0.86, -3.0);
+      rail.rotation.x = -inStrAng;
+      mGrp.add(rail);
+    }
+    // Weathered wooden bookshelf/console tucked cleanly beneath the high end of the stairs (no plaster box clipping!)
+    {
+      const bsG = new T.Group();
+      bsG.position.set(-6.1, ph, -1.55);
+      const bsW = 1.68, bsH = 1.56, bsD = 0.56;
+      for (const lx of [-bsW * 0.44, bsW * 0.44]) for (const lz of [-bsD * 0.40, bsD * 0.40]) {
+        const leg = new T.Mesh(new T.BoxGeometry(0.08, 0.14, 0.08), h.timberDarkMat);
+        leg.position.set(lx, 0.07, lz); bsG.add(leg);
+      }
+      const backP = new T.Mesh(new T.BoxGeometry(bsW - 0.06, bsH - 0.14, 0.04), h.timberDarkMat);
+      backP.position.set(0, 0.14 + (bsH - 0.14) * 0.5, -bsD * 0.5 + 0.02); bsG.add(backP);
+      for (const sx of [-bsW * 0.5 + 0.04, bsW * 0.5 - 0.04]) {
+        const sideP = new T.Mesh(new T.BoxGeometry(0.06, bsH - 0.14, bsD), darkFloorMat);
+        sideP.position.set(sx, 0.14 + (bsH - 0.14) * 0.5, 0); bsG.add(sideP);
+      }
+      for (const sy of [0.16, 0.62, 1.08, bsH]) {
+        const shelf = new T.Mesh(new T.BoxGeometry(bsW + 0.04, 0.05, bsD + 0.04), darkFloorMat);
+        shelf.position.set(0, sy, 0); bsG.add(shelf);
+      }
+      // Dusty worn books & old ledgers on shelves
+      const bookCols = [0x3d241c, 0x26322b, 0x453b2c, 0x3b1f22, 0x2c2b33];
+      for (let row = 0; row < 2; row++) {
+        const baseSy = row === 0 ? 0.645 : 1.105;
+        for (let bi = 0; bi < 7; bi++) {
+          const bkH = 0.24 + ((bi * 17 + row * 7) % 9) * 0.014;
+          const bkM = new T.Mesh(
+            new T.BoxGeometry(0.055, bkH, 0.22),
+            new T.MeshStandardMaterial({ color: bookCols[(bi + row * 2) % bookCols.length], roughness: 0.96, envMapIntensity: 0.01 })
+          );
+          bkM.position.set(-0.56 + bi * 0.15 + (row * 0.06), baseSy + bkH * 0.5, 0.04);
+          if (bi === 5) bkM.rotation.z = -0.18;
+          bsG.add(bkM);
+        }
+      }
+      mGrp.add(bsG);
+    }
+    // Floor-1-only bookshelf collider tucked under the high end of the stairs (never blocks climbing!)
+    addWorldWallCollider(mGrp, -6.1, -1.55, mRot, 0.88, 0.34, 'mandor-stair-under', -999, groundFloorY + 1.55, true);
+    h.addBox(mGrp, -4.95, -3.35, mRot, 0.22, 4.45, 1.05, ph + wh, h.timberDarkMat, true, 'mandor-stair-rail', f2MinY, 999);
+    h.addBox(mGrp, -6.1, -5.55, mRot, 2.35, 0.22, 1.05, ph + wh, h.timberDarkMat, true, 'mandor-stair-rail-back', f2MinY, 999);
 
-    // 2nd Floor Deck + Protruding Wooden Front Balcony (all tiled ubin!)
+    // Full-Width 2nd Floor Deck (top = Javanese tiles, bottom = weathered timber plank ceiling!) + Front Balcony
     const deckY = ph + wh;
+    const slabMats = [h.timberDarkMat, h.timberDarkMat, mandorTileMat, darkFloorMat, h.timberDarkMat, h.timberDarkMat];
     const makeFloorSlab = (lx: number, lz: number, w: number, d: number, yPos = deckY) => {
-      const slab = new T.Mesh(new T.BoxGeometry(w, 0.18, d), mandorTileMat);
+      const slab = new T.Mesh(new T.BoxGeometry(w, 0.18, d), slabMats);
       slab.position.set(lx, yPos - 0.08, lz);
       mGrp.add(slab);
     };
-    makeFloorSlab(1.2, 0.2, 12.2, 11.4);
-    makeFloorSlab(-6.15, 2.55, 2.5, 6.7);
+    makeFloorSlab(1.25, 0.1, 12.5, 11.6);
+    makeFloorSlab(-6.2, 2.45, 2.6, 6.9);
     makeFloorSlab(-3.0, 6.85, 5.8, 1.85, deckY);
+    // Exposed weathered timber ceiling joists across 1st floor ceiling
+    for (const bz of [-3.6, -1.2, 1.2, 3.6]) {
+      const beam = new T.Mesh(new T.BoxGeometry(12.2, 0.14, 0.18), h.timberDarkMat);
+      beam.position.set(1.2, deckY - 0.22, bz);
+      mGrp.add(beam);
+    }
     for (const bx of [-5.5, -3.0, -0.5]) {
       const strut = new T.Mesh(new T.BoxGeometry(0.16, 1.75, 0.16), h.timberDarkMat);
       strut.position.set(bx, deckY - 0.72, 6.6);
@@ -880,41 +1742,221 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
       mGrp.add(strut);
     }
     h.addBox(mGrp, -3.0, 7.68, mRot, 5.8, 0.22, 1.15, deckY, extPlasterMat, true, 'mandor-balc-f', f2MinY, 999);
-    h.addBox(mGrp, -5.8, 6.85, mRot, 0.22, 1.85, 1.15, deckY, extPlasterMat, true, 'mandor-balc-l', f2MinY, 999);
+    // Leave left balcony edge (-5.8, z=6.85) open to connect Exterior Wooden Emergency Staircase down to front lawn!
     h.addBox(mGrp, -0.2, 6.85, mRot, 0.22, 1.85, 1.15, deckY, extPlasterMat, true, 'mandor-balc-r', f2MinY, 999);
+    for (let es = 0; es < 10; es++) {
+      const f = (es + 0.5) / 10;
+      const step = new T.Mesh(new T.BoxGeometry(0.42, 0.14, 1.45), h.timberDarkMat);
+      step.position.set(-5.95 - f * 3.4, deckY * (1 - f), 6.85);
+      mGrp.add(step);
+    }
+    // Structural diagonal stringer beams, grounded stone landing plinth, support posts & handrail (no floating steps!)
+    const strLen = Math.hypot(3.6, deckY);
+    const strAng = Math.atan2(deckY, 3.6);
+    for (const sz of [6.18, 7.52]) {
+      const stringer = new T.Mesh(new T.BoxGeometry(strLen, 0.24, 0.14), h.timberDarkMat);
+      stringer.position.set(-7.65, deckY * 0.5 - 0.12, sz);
+      stringer.rotation.z = strAng;
+      mGrp.add(stringer);
+      const rail = new T.Mesh(new T.BoxGeometry(strLen, 0.08, 0.08), h.timberDarkMat);
+      rail.position.set(-7.65, deckY * 0.5 + 0.88, sz);
+      rail.rotation.z = strAng;
+      mGrp.add(rail);
+    }
+    const landingPad = new T.Mesh(new T.BoxGeometry(1.25, 1.35, 1.75), stoneBaseMat);
+    landingPad.position.set(-9.65, -0.58, 6.85);
+    mGrp.add(landingPad);
+    for (const [px, pyTop] of [[-5.95, deckY], [-7.65, deckY * 0.52], [-9.25, 0.25]]) {
+      for (const pz of [6.18, 7.52]) {
+        const postH = pyTop + 1.2;
+        const post = new T.Mesh(new T.BoxGeometry(0.16, postH, 0.16), h.timberDarkMat);
+        post.position.set(px, pyTop - postH * 0.5, pz);
+        mGrp.add(post);
+        const railPost = new T.Mesh(new T.BoxGeometry(0.08, 0.98, 0.08), h.timberDarkMat);
+        railPost.position.set(px, pyTop + 0.44, pz);
+        mGrp.add(railPost);
+      }
+    }
+    const escWx = mx + (-7.65) * cosM + 6.85 * sinM, escWz = mz - (-7.65) * sinM + 6.85 * cosM;
+    h.floorZones.push({
+      wx: escWx, wz: escWz, cosR: cosM, sinR: sinM, hx: 1.85, hz: 0.90,
+      floorY: f2FloorY * 0.5, darkIndoor: false,
+      rampY: (lx) => {
+        const frac = Math.max(0, Math.min(1, (-lx + 1.8) / 3.6));
+        return groundFloorY + (1 - frac) * wh;
+      }
+    });
 
-    // 2nd Floor Front Attic Wall + Multi-Pane Attic Windows + Balcony Door [E]
-    addPlantationWall(-6.5, 6.0, 1.9, 0.30, 2.45, deckY, 'mandor-f2-l', f2MinY, 999);
-    addPlantationWall(3.6, 6.0, 7.6, 0.30, 2.45, deckY, 'mandor-f2-r', f2MinY, 999);
-    addWindowCluster(-3.8, 6.0, 4, 0, deckY + 0.35, 1.55);
-    h.addBox(mGrp, -3.8, 6.0, mRot, 3.3, 0.28, 0.9, deckY, extPlasterMat, true, 'mandor-f2-winwall', f2MinY, 999);
-    h.addSwingDoor(mGrp, -1.25, 6.0, mRot, deckY, 2.45, 1.38, 2.15, 'Pintu Balkon Loteng', 1.55, false, 0, f2MinY, 999);
-    h.addBox(mGrp, -7.2, 0.2, mRot, 0.30, 11.4, 2.3, deckY, intPlasterMat, true, 'mandor-f2-wl', f2MinY, 999);
-    h.addBox(mGrp, 5.2, 0.2, mRot, 0.30, 11.4, 2.3, deckY, intPlasterMat, true, 'mandor-f2-wr', f2MinY, 999);
-    h.addBox(mGrp, -1.0, -5.5, mRot, 12.6, 0.30, 2.5, deckY, intPlasterMat, true, 'mandor-f2-wb', f2MinY, 999);
+    // Cracked Cursed Mirror inside Bedroom & Polaroid Photo Climax on 2nd Floor Attic Trunk
+    const mirrorFrm = new T.Mesh(new T.BoxGeometry(0.08, 1.35, 0.86), doorWoodMat);
+    mirrorFrm.position.set(-7.38, ph + 1.65, -0.1); mGrp.add(mirrorFrm);
+    const mirrorGlass = new T.Mesh(new T.PlaneGeometry(0.72, 1.18), new T.MeshStandardMaterial({ color: 0x334155, metalness: 0.85, roughness: 0.22 }));
+    mirrorGlass.position.set(-7.33, ph + 1.65, -0.1); mirrorGlass.rotation.y = Math.PI / 2; mGrp.add(mirrorGlass);
+    mGrp.updateMatrixWorld(true);
+    const mirWp = new T.Vector3(-6.4, ph, -0.1).applyMatrix4(mGrp.matrixWorld);
+    let mirrorChecked = false;
+    activeSectorInteractables.push({
+      id: 'stage1-mandor-mirror',
+      label: '🪞 Periksa Cermin Retak (Matikan Senter [L] dulu!)',
+      x: mirWp.x, z: mirWp.z, radius: 2.4,
+      canInteract: () => !mirrorChecked,
+      onInteract: () => {
+        mirrorChecked = true;
+        const flOn = playerPos ? !!playerPos().flashlightOn : false;
+        if (flOn) {
+          if (triggerSompralViolation) triggerSompralViolation('Menyorot cermin kamar tua dengan senter menyala!', 1);
+          return;
+        }
+        const st = getStory();
+        st.sanity = Math.min(100, (st.sanity ?? 100) + 12);
+        sound.playCheckpointChime();
+        showToast('🪞 Kamu mematikan senter tepat waktu (+12% Fokus)');
+        showSubtitle('Goresan Cermin Tua', '"Tertulis tipis di bingkai cermin: \'Jika pintu depan terkunci saat naik loteng, turunlah lewat Pintu Balkon sebelah tangga darurat.\'"', null, 5.4);
+        updateStoryUI();
+      }
+    });
+
+    // Detailed Vintage Box/Rangefinder Camera + Sepia Polaroid Photo Print on Floor 2 Trunk
+    const polaroidMesh = new T.Group();
+    polaroidMesh.position.set(1.5, deckY + 0.72, -2.2);
+    const camLeatherMat = new T.MeshStandardMaterial({ color: 0x16181c, roughness: 0.85 });
+    const camGlassMat = new T.MeshStandardMaterial({ color: 0x0ea5e9, metalness: 0.88, roughness: 0.12 });
+    const camBody = new T.Mesh(new T.BoxGeometry(0.24, 0.15, 0.12), camLeatherMat);
+    camBody.position.set(-0.18, 0.075, -0.04); camBody.rotation.y = 0.35; polaroidMesh.add(camBody);
+    const camTop = new T.Mesh(new T.BoxGeometry(0.245, 0.045, 0.125), h.steelMat);
+    camTop.position.set(-0.18, 0.16, -0.04); camTop.rotation.y = 0.35; polaroidMesh.add(camTop);
+    const camLens = new T.Mesh(new T.CylinderGeometry(0.052, 0.056, 0.08, 14), h.steelMat);
+    camLens.rotation.x = Math.PI / 2; camLens.position.set(-0.15, 0.075, 0.04); polaroidMesh.add(camLens);
+    const camOptic = new T.Mesh(new T.CylinderGeometry(0.038, 0.038, 0.015, 14), camGlassMat);
+    camOptic.rotation.x = Math.PI / 2; camOptic.position.set(-0.15, 0.075, 0.08); polaroidMesh.add(camOptic);
+    const flashBar = new T.Mesh(new T.BoxGeometry(0.07, 0.04, 0.05), h.steelMat);
+    flashBar.position.set(-0.22, 0.195, -0.04); flashBar.rotation.y = 0.35; polaroidMesh.add(flashBar);
+    // Sepia Polaroid Photo Print beside the camera
+    const polCard = new T.Mesh(new T.BoxGeometry(0.28, 0.012, 0.32), h.paperNoteMat);
+    polCard.position.set(0.14, 0.008, 0.06); polCard.rotation.y = -0.22; polaroidMesh.add(polCard);
+    const polImg = new T.Mesh(new T.PlaneGeometry(0.23, 0.22), new T.MeshStandardMaterial({ color: 0x2f2920, roughness: 0.9 }));
+    polImg.rotation.x = -Math.PI / 2; polImg.position.set(0.14, 0.016, 0.04); polImg.rotation.z = -0.22; polaroidMesh.add(polImg);
+    mGrp.add(polaroidMesh);
+    const polWp = new T.Vector3(1.5, deckY, -2.2).applyMatrix4(mGrp.matrixWorld);
+    activeSectorInteractables.push({
+      id: 'stage1-mandor-polaroid',
+      label: '📸 Periksa Foto Polaroid di Peti Loteng',
+      x: polWp.x, z: polWp.z, radius: 2.6,
+      canInteract: () => !getStory().stage1MandorPhotoFound,
+      onInteract: () => {
+        const st = getStory();
+        st.stage1MandorPhotoFound = true;
+        st.stage1FrontDoorLocked = true;
+        frontMandorDoor.isOpen = false;
+        frontMandorDoor.targetAngle = 0;
+        sound.playNoiseTrap(false);
+        updateStoryUI();
+        const lockTrap = () => {
+          showToast('🚪 BRAK—! Pintu utama di lantai 1 terbanting terkunci! Kabur lewat Balkon / Dapur!');
+          showSubtitle('Jebakan Rumah Mandor', '"Pintu utama di lantai bawah terkunci dari luar dan terdengar langkah berat! Ambil Kunci Brankas jika belum, lalu kabur lewat Pintu Balkon Loteng atau Pintu Belakang Dapur!"', null, 6.4);
+          if (triggerAmbushAt) triggerAmbushAt(mx + 1.4, mz + 2.8, true);
+        };
+        if (openDocumentModal) {
+          openDocumentModal({
+            id: 'doc-polaroid-mandor',
+            title: 'Foto Polaroid Rahasia Mandor',
+            source: 'Loteng Lantai 2 Rumah Mandor',
+            style: 'handwritten',
+            header: 'BALIK FOTO POLAROID 02:10 WIB',
+            subHeader: 'Ditemukan di Peti Loteng Lantai 2',
+            lines: [
+              'Foto menampilkan mobil Raka sedang ditarik truk derek melewati Portal Kebun Teh.',
+              'Tulisan tergesa-gesa di balik kertas foto:',
+              '"[[MANDOR SENDIRI YANG MEMBAWA RAKA]] ke Gudang Pengeringan Atas—bukan kecelakaan!"'
+            ],
+            stamp: 'RAHASIA',
+            footerNote: 'Foto Polaroid lama bertuliskan tinta pena biru.',
+            targetX: polWp.x, targetY: my + deckY + 0.74, targetZ: polWp.z,
+            onAfterClose: lockTrap
+          });
+        } else {
+          lockTrap();
+        }
+      }
+    });
+
+    // 2nd Floor Front Attic Wall (full 15.2m width, tall 3.25m walls) + Balcony Door [E] + Spacious Partitioned Rooms
+    addPlantationWall(-6.55, 6.0, 2.2, 0.32, wh2, deckY, 'mandor-f2-l', f2MinY, 999);
+    addPlantationWall(3.65, 6.0, 8.2, 0.32, wh2, deckY, 'mandor-f2-r', f2MinY, 999);
+    addWindowCluster(-3.8, 6.0, 4, 0, deckY + 0.95, 1.55);
+    h.addBox(mGrp, -3.8, 6.0, mRot, 3.4, 0.30, 0.95, deckY, extPlasterMat, true, 'mandor-f2-winwall', f2MinY, 999);
+    h.addBox(mGrp, -3.8, 6.0, mRot, 3.4, 0.30, 0.75, deckY + 2.50, extPlasterMat, false, 'mandor-f2-winhdr');
+    h.addSwingDoor(mGrp, -1.25, 6.0, mRot, deckY, wh2, 1.38, 2.32, 'Pintu Balkon Loteng', 1.55, false, 0, f2MinY, 999);
+
+    // Full-perimeter 2nd floor solid exterior walls aligned cleanly to 1st floor (-7.6..+7.6, z = -5.8..+6.0)
+    addPlantationWall(-7.6, 0.1, 0.34, 12.0, wh2, deckY, 'mandor-f2-wl', f2MinY, 999);
+    addPlantationWall(7.6, 0.1, 0.34, 12.0, wh2, deckY, 'mandor-f2-wr', f2MinY, 999);
+    addPlantationWall(0.0, -5.8, 15.5, 0.34, wh2, deckY, 'mandor-f2-wb', f2MinY, 999);
+    addWindowCluster(-7.6, 2.6, 2, Math.PI / 2, deckY + 0.95, 1.45);
+    addWindowCluster(7.6, 2.6, 2, Math.PI / 2, deckY + 0.95, 1.45);
+    addWindowCluster(7.6, -2.6, 2, Math.PI / 2, deckY + 0.95, 1.45);
+
+    // 2nd Floor Interior Room Partition (Kamar Tidur Loteng on east side x = +1.8..+7.4) with interactive swing door
+    h.addBox(mGrp, 1.8, -2.65, mRot, 0.30, 6.1, wh2, deckY, intPlasterMat, true, 'mandor-f2-part1', f2MinY, 999);
+    h.addBox(mGrp, 1.8, 4.05, mRot, 0.30, 3.6, wh2, deckY, intPlasterMat, true, 'mandor-f2-part2', f2MinY, 999);
+    h.addSwingDoor(mGrp, 1.8, 1.35, mRot, deckY, wh2, 1.48, 2.32, 'Pintu Kamar Loteng', 1.55, false, Math.PI / 2, f2MinY, 999);
+
+    // Floor 2 Furniture (worn bed, wardrobe, grungy sofa, table, trunk) — all with solid f2MinY..999 colliders!
     h.addBox(mGrp, 1.5, -2.2, mRot, 1.2, 0.9, 0.72, deckY, darkFloorMat, true, 'mandor-attic-trunk', f2MinY, 999);
+    {
+      const s2g = new T.Group(); s2g.position.set(-2.6, deckY, -4.6);
+      const sBase = new T.Mesh(new T.BoxGeometry(1.80, 0.28, 0.84), h.timberDarkMat); sBase.position.y = 0.18; s2g.add(sBase);
+      const sSeat = new T.Mesh(new T.BoxGeometry(1.56, 0.16, 0.72), furnFabricMat); sSeat.position.set(0, 0.38, 0.04); s2g.add(sSeat);
+      const sBack = new T.Mesh(new T.BoxGeometry(1.76, 0.52, 0.18), furnFabricMat); sBack.position.set(0, 0.62, -0.32); s2g.add(sBack);
+      for (const ax of [-0.82, 0.82]) {
+        const arm = new T.Mesh(new T.BoxGeometry(0.18, 0.38, 0.82), h.timberDarkMat); arm.position.set(ax, 0.46, 0); s2g.add(arm);
+      }
+      mGrp.add(s2g);
+      addWorldWallCollider(mGrp, -2.6, -4.6, mRot, 0.92, 0.44, 'mandor-f2-sofa', f2MinY, 999, true);
+    }
+    {
+      const b2g = new T.Group(); b2g.position.set(5.9, deckY, -3.5);
+      const bFr = new T.Mesh(new T.BoxGeometry(1.65, 0.24, 2.25), h.timberDarkMat); bFr.position.y = 0.20; b2g.add(bFr);
+      const bMt = new T.Mesh(new T.BoxGeometry(1.52, 0.22, 2.10), furnBedSheetMat); bMt.position.y = 0.42; b2g.add(bMt);
+      const bHb = new T.Mesh(new T.BoxGeometry(1.66, 0.98, 0.11), doorWoodMat); bHb.position.set(0, 0.52, -1.08); b2g.add(bHb);
+      const bPil = new T.Mesh(new T.BoxGeometry(0.95, 0.13, 0.40), furnBedSheetMat); bPil.position.set(0, 0.58, -0.72); b2g.add(bPil);
+      mGrp.add(b2g);
+      addWorldWallCollider(mGrp, 5.9, -3.5, mRot, 0.84, 1.14, 'mandor-f2-bed', f2MinY, 999, true);
+    }
+    {
+      const t2g = new T.Group(); t2g.position.set(4.8, deckY, 3.4);
+      const tTop = new T.Mesh(new T.BoxGeometry(1.60, 0.08, 0.90), h.timberDarkMat); tTop.position.y = 0.68; t2g.add(tTop);
+      for (const lx of [-0.68, 0.68]) for (const lz of [-0.34, 0.34]) {
+        const leg = new T.Mesh(new T.BoxGeometry(0.09, 0.66, 0.09), h.timberDarkMat); leg.position.set(lx, 0.33, lz); t2g.add(leg);
+      }
+      mGrp.add(t2g);
+      addWorldWallCollider(mGrp, 4.8, 3.4, mRot, 0.82, 0.48, 'mandor-f2-table', f2MinY, 999, true);
+    }
     h.spawnDynamicProp(mGrp, -2.8, 3.4, deckY, 'chair', 0.2);
-    h.spawnDynamicProp(mGrp, 2.4, 2.1, deckY, 'crate', 0.5);
+    h.spawnDynamicProp(mGrp, 0.2, 2.4, deckY, 'crate', 0.5);
+    h.spawnDynamicProp(mGrp, 4.2, -1.2, deckY, 'chair', 1.1);
+    h.spawnDynamicProp(mGrp, 6.2, 4.2, deckY, 'barrel', 0.0);
 
-    // Steep Dark Mossy Clay-Tile A-Frame Gable Roof + Gable Triangular Infills + Rear Kitchen Gable
+    // Tall Steep Dark Mossy Clay-Tile A-Frame Gable Roof (eaves raised cleanly to deckY + wh2 so 2nd floor never clips!)
     const ridgeY = deckY + roofH2;
-    const slopeAng = Math.atan2(ridgeY - (ph + 2.10), 10.2);
-    const slopeLen = Math.hypot(10.2, ridgeY - (ph + 2.10)) + 0.55;
+    const eaveY = deckY + wh2 - 0.15;
+    const slopeAng = Math.atan2(ridgeY - eaveY, 9.2);
+    const slopeLen = Math.hypot(9.2, ridgeY - eaveY) + 0.55;
     for (const side of [-1, 1]) {
       const rPanel = new T.Mesh(new T.BoxGeometry(slopeLen, 0.22, 13.8), roofClayMat);
-      rPanel.position.set(side * 5.05, (ridgeY + ph + 2.10) * 0.5, 0.2);
+      rPanel.position.set(side * 4.55, (ridgeY + eaveY) * 0.5, 0.2);
       rPanel.rotation.z = -side * slopeAng;
       mGrp.add(rPanel);
     }
     const gableShape = new T.Shape();
-    gableShape.moveTo(-7.6, 0);
-    gableShape.lineTo(7.6, 0);
-    gableShape.lineTo(0, ridgeY - (deckY + 2.42));
+    gableShape.moveTo(-7.75, 0);
+    gableShape.lineTo(7.75, 0);
+    gableShape.lineTo(0, ridgeY - (deckY + wh2 - 0.05));
     gableShape.closePath();
-    const gableGeo = new T.ExtrudeGeometry(gableShape, { depth: 0.26, bevelEnabled: false });
+    const gableGeo = new T.ExtrudeGeometry(gableShape, { depth: 0.28, bevelEnabled: false });
     for (const gz of [5.87, -5.93]) {
       const gb = new T.Mesh(gableGeo, extPlasterMat);
-      gb.position.set(0, deckY + 2.42, gz);
+      gb.position.set(0, deckY + wh2 - 0.05, gz);
       mGrp.add(gb);
     }
     for (const side of [-1, 1]) {
@@ -996,7 +2038,7 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
       floorY: groundFloorY + wh * 0.5, darkIndoor: true,
       rampY: (_lx, lz) => groundFloorY + Math.max(0, Math.min(1, (lz + 2.0) / 4.0)) * wh
     });
-    h.floorZones.push({ wx: mx, wz: mz, cosR: cosM, sinR: sinM, hx: 6.4, hz: 5.7, floorY: f2FloorY, darkIndoor: true });
+    h.floorZones.push({ wx: mx, wz: mz, cosR: cosM, sinR: sinM, hx: 7.55, hz: 5.85, floorY: f2FloorY, darkIndoor: true });
     const blWx = mx + (-3.0) * cosM + 6.85 * sinM, blWz = mz - (-3.0) * sinM + 6.85 * cosM;
     h.floorZones.push({ wx: blWx, wz: blWz, cosR: cosM, sinR: sinM, hx: 2.9, hz: 0.95, floorY: f2FloorY, darkIndoor: false });
 
@@ -1012,14 +2054,32 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
       canInteract: () => true,
       onInteract: () => {
         const st = getStory();
-        const head2 = (st.stage1MandorCode || '4827').slice(0, 2);
+        const head2 = (st.stage1MandorCode || '1827').slice(0, 2);
         if (!st.stage1CalendarRead) {
           st.stage1CalendarRead = true;
           sound.playCheckpointChime();
           updateStoryUI();
         }
-        showToast(`📅 Kalender dilingkari tinta merah: ${head2} _ _`);
-        showSubtitle('Kalender Mandor', `"Tanggal merah dilingkari tebal dengan tulisan tangan: '${head2}..' — dua angka pertama kode brankas kerja Mandor."`, null, 5.0);
+        if (openDocumentModal) {
+          openDocumentModal({
+            id: 'doc-kalender-mandor',
+            title: 'Kalender Merah Rumah Mandor',
+            source: 'Kamar Kiri Rumah Mandor',
+            style: 'handwritten',
+            header: 'Sobekan Kalender Dinding Mandor',
+            subHeader: 'Catatan Tinta Merah — Kamar Pribadi',
+            lines: [
+              'Jangan sampai lupa tanggal penting bulan ini...',
+              `Tanggal yang dilingkari tebal tinta merah: Tanggal [[${head2}]]`,
+              'Catatan kecil di pinggir kertas:',
+              '"Gabungkan tanggal merah ini dengan 2 digit seri Faktur Teh di Los Gudang Pasar."'
+            ],
+            stamp: 'LINGKARAN MERAH',
+            footerNote: 'Tulisan tangan miring dengan tinta pena di atas kertas kalender.',
+            targetX: calWp.x, targetY: my + ph + 1.85, targetZ: calWp.z,
+            onAfterClose: () => showToast(`📅 Kalender melingkari Tanggal ${head2}`)
+          });
+        }
       }
     });
     activeSectorInteractables.push({
@@ -1029,26 +2089,46 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
       canInteract: () => !getStory().stage1SafeUnlocked,
       onInteract: () => {
         const st = getStory();
-        const c = st.stage1MandorCode || '4827';
-        const h1 = st.stage1CalendarRead ? c.slice(0, 2) : '??';
-        const h2 = st.stage1ReceiptRead ? c.slice(2, 4) : '??';
+        const c = st.stage1MandorCode || '1827';
         if (openPadlockModal) {
           openPadlockModal({
             title: 'Brankas Rantai Mandor',
             subtitle: 'Masukkan 4 digit kode kombinasi untuk mengambil Kunci Portal Kebun Teh (Stage 2).',
             code: c,
-            hintText: `Petunjuk ditemukan → Kalender Mandor: [${h1}]  •  Nota Pasar Kang Asep: [${h2}]`,
             onSuccess: () => {
               st.stage1SafeUnlocked = true;
+              st.stage1FrontDoorLocked = false;
               st.stage1HasPortalKey = true;
               st.unlockedStage = Math.max(st.unlockedStage || 1, 2);
               st.currentStage = 2;
               st.bandages = (st.bandages || 0) + 1;
               sound.playCheckpointChime();
-              showToast('🏁 Stage 1 Tuntas! Dapat Kunci Portal Kebun Teh & Stage 2 Terbuka!');
-              showSubtitle('Brankas Mandor Terbuka', '"Dapat Kunci Portal Perkebunan & 1 Perban! Ada catatan Raka: \'Mereka bawa barangku ke Gudang Teh Atas!\'... Awas, suara langkah di luar! Matikan senter (L) & jongkok (C) atau lari ke mobil menuju Stage 2!"', null, 6.2);
+              showToast('🏁 Stage 1 Tuntas! Dapat Kunci Portal Kebun Teh & Surat Perintah Mandor!');
               updateStoryUI();
-              if (triggerAmbushAt) triggerAmbushAt(kAnchor.x, kAnchor.z, true);
+              const runSafeOutro = () => {
+                showSubtitle('Brankas Mandor Terbuka', '"Dapat Kunci Portal Kebun Teh! Surat ini membuktikan Raka masih hidup saat diseret ke Gudang Pengeringan Atas... Suara langkah mendekat—lari ke mobil menuju Stage 2!"', null, 6.4);
+                if (triggerAmbushAt) triggerAmbushAt(kAnchor.x, kAnchor.z, true);
+              };
+              if (openDocumentModal) {
+                openDocumentModal({
+                  id: 'doc-surat-mandor',
+                  title: 'Surat Perintah Rahasia Mandor',
+                  source: 'Dalam Brankas Mandor',
+                  style: 'printed',
+                  header: 'SURAT PERINTAH INTERN MANDOR',
+                  subHeader: 'Onderneming Pangalengan • Rahasia Stage 1',
+                  lines: [
+                    'PERIHAL : PENAHANAN KENDARAAN TAMU (RAKA)',
+                    'STATUS : [[MASIH HIDUP]] saat tiba di Pos Perkebunan.',
+                    'INSTRUKSI : Kunci seluruh gerbang & simpan barang bukti di Gudang Pengeringan Atas (Stage 2).'
+                  ],
+                  stamp: 'SANGAT RAHASIA',
+                  footerNote: 'Tanda tangan basah Mandor Perkebunan Teh.',
+                  onAfterClose: runSafeOutro
+                });
+              } else {
+                runSafeOutro();
+              }
             }
           });
         }
@@ -1057,5 +2137,68 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
   }
   exploreZones.push({ id: kAnchor.id, name: kAnchor.name, peaceful: false, group: kGrp, x: kAnchor.x, y: kAnchor.y, z: kAnchor.z, radius: 28, patPts: [], sectorTag: 'pasar' });
 
-  h.wireHooks();
+  h.wireHooks((dt) => {
+    if (!sesajenKicked && sesajenTrayGrp && playerPos && dt > 0) {
+      const pp = playerPos();
+      if (pp.onFoot && Math.hypot(pp.x - sesajenTrayWx, pp.z - sesajenTrayWz) < 0.92) {
+        sesajenKicked = true;
+        sesajenKickTimer = 0.90;
+        const dxW = sesajenTrayWx - pp.x;
+        const dzW = sesajenTrayWz - pp.z;
+        const pushX = dxW * cosPlz - dzW * sinPlz;
+        const pushZ = dxW * sinPlz + dzW * cosPlz;
+        const dLen = Math.hypot(pushX, pushZ) || 1;
+        const nx = pushX / dLen;
+        const nz = pushZ / dLen;
+        sesajenScatterParts.forEach((pt, idx) => {
+          const spread = ((idx % 5) - 2) * 0.42;
+          const speed = pt.flatOnly ? 1.55 : (2.1 + (idx % 4) * 0.58);
+          pt.vx = nx * speed - nz * spread;
+          pt.vz = nz * speed + nx * spread;
+          pt.vy = pt.flatOnly ? 0.55 : (1.75 + (idx % 3) * 0.55);
+          pt.vrY = ((idx % 2 === 0 ? 1 : -1) * (2.6 + idx * 0.3));
+          pt.vrX = pt.flatOnly ? 0 : (1.8 + (idx % 3));
+          pt.vrZ = pt.flatOnly ? 0 : (-1.6 - (idx % 2));
+        });
+        sesajenSmoke.forEach((sm) => { sm.visible = false; });
+        sound.playNoiseTrap(false);
+        showSubtitle('Pengemudi', '"Ah! Aku tidak sengaja menendang sesajen ini! Siapa yang taruh di jalan pasar?!"', null, 5.2);
+        if (triggerSompralViolation) triggerSompralViolation('Tidak sengaja menendang sesajen kembang & dupa di alun-alun Pasar Malam!', 1);
+      }
+    }
+    if (sesajenKickTimer > 0 && dt > 0) {
+      sesajenKickTimer = Math.max(0, sesajenKickTimer - dt);
+      sesajenScatterParts.forEach((pt) => {
+        pt.mesh.position.x += pt.vx * dt;
+        pt.mesh.position.z += pt.vz * dt;
+        pt.vy -= 12.5 * dt;
+        pt.mesh.position.y += pt.vy * dt;
+        if (pt.mesh.position.y <= pt.baseY) {
+          pt.mesh.position.y = pt.baseY;
+          if (pt.vy < -0.6) pt.vy = -pt.vy * 0.28;
+          else pt.vy = 0;
+          pt.vx *= Math.max(0, 1 - 6.8 * dt);
+          pt.vz *= Math.max(0, 1 - 6.8 * dt);
+        } else {
+          pt.mesh.rotation.x += pt.vrX * dt;
+          pt.mesh.rotation.z += pt.vrZ * dt;
+        }
+        pt.mesh.rotation.y += pt.vrY * dt;
+        if (sesajenKickTimer <= 0.05) {
+          if (pt.flatOnly) {
+            pt.mesh.rotation.x = 0;
+            pt.mesh.rotation.z = 0;
+          }
+          pt.mesh.position.y = Math.max(pt.baseY, pt.mesh.position.y);
+        }
+      });
+    }
+    if (ferrisSpinTimer > 0 && ferrisWheelPivot && dt > 0) {
+      ferrisSpinTimer = Math.max(0, ferrisSpinTimer - dt);
+      ferrisWheelPivot.rotation.z += dt * 0.24;
+      if (ferrisSpinTimer <= 0) {
+        ferrisBulbMats.forEach((bm) => { bm.emissiveIntensity = 0.08; });
+      }
+    }
+  });
 }

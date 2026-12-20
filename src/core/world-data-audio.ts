@@ -202,8 +202,9 @@ export const BRANCH_SPECS = [
     isOuterHighway: true,
     points: [
       mainPtAtT(0.148),
-      branchPoint(480, 565),
-      branchPoint(695, 625),
+      new THREE.Vector3(345, 3.6, 560),
+      branchPoint(525, 625, 3.2),
+      branchPoint(705, 625, 2.8),
       branchPoint(765, 455),
       mainPtAtT(0.196)
     ],
@@ -265,8 +266,8 @@ export const BRANCH_SPECS = [
     isOuterHighway: true,
     points: [
       mainPtAtT(0.648),
-      branchPoint(-760, -445),
-      branchPoint(-1080, -210),
+      branchPoint(-680, -545, 5.4),
+      branchPoint(-1060, -240),
       branchPoint(-1135, 130),
       branchPoint(-885, 375),
       mainPtAtT(0.905)
@@ -489,7 +490,7 @@ export const EXPLORE_ANCHORS = {
   villageSouth: makeBranchAnchor('villageSouth', 0, 0.24, 1, 36.0, 32.0, 'Dusun Lembah Selatan'),
   villageMid: makeBranchAnchor('villageMid', 1, 0.65, -1, 36.0, 34.0, 'Kampung Tengah Kabut'),
   villageNorth: makeBranchAnchor('villageNorth', 2, 0.45, 1, 36.0, 32.0, 'Dusun Simpang Utara'),
-  pasarMalam: makeBranchAnchor('pasarMalam', 3, 0.42, 1, 24.0, 38.0, 'Pasar Malam Desa Berkabut'),
+  pasarMalam: makeBranchAnchor('pasarMalam', 3, 0.42, 1, 34.0, 50.0, 'Pasar Malam Desa Berkabut'),
   teaEstate: makeBranchAnchor('teaEstate', 9, 0.58, 1, 22.0, 26.0, 'Gudang Pengeringan Kebun Teh'),
   garduTimur: makeBranchAnchor('garduTimur', 4, 0.72, 1, 14.0, 16.0, 'Gardu Listrik & Bukit Timur'),
   kiosBensinEceran: makeBranchAnchor('kiosBensinEceran', 5, 0.425, 1, 10.5, 13.0, 'Kios Bensin Eceran Pak Mamat'),
@@ -716,7 +717,7 @@ export class SoundEngine {
       const rainSrc = this.ctx.createBufferSource();
       rainSrc.buffer = buf; rainSrc.loop = true;
       const rainFilter = this.ctx.createBiquadFilter();
-      rainFilter.type = 'bandpass'; rainFilter.frequency.value = 1350; rainFilter.Q.value = 0.45;
+      rainFilter.type = 'lowpass'; rainFilter.frequency.value = 540; rainFilter.Q.value = 0.35;
       this.rainGain = this.ctx.createGain(); this.rainGain.gain.value = 0;
       rainSrc.connect(rainFilter); rainFilter.connect(this.rainGain); this.rainGain.connect(this.masterGain);
       rainSrc.start();
@@ -737,10 +738,67 @@ export class SoundEngine {
       this.staticGain = this.ctx.createGain(); this.staticGain.gain.value = 0;
       staticSrc.connect(staticFilter); staticFilter.connect(this.staticGain); this.staticGain.connect(this.masterGain);
       staticSrc.start();
+
+      // Real MP3 ghost & weather audio channels
+      this.whisperGain = this.ctx.createGain();
+      this.whisperGain.gain.value = 0;
+      this.whisperGain.connect(this.masterGain);
+      this.lightRainGain = this.ctx.createGain();
+      this.lightRainGain.gain.value = 0;
+      this.lightRainGain.connect(this.masterGain);
+      this.thunderRainGain = this.ctx.createGain();
+      this.thunderRainGain.gain.value = 0;
+      this.thunderRainGain.connect(this.masterGain);
+      this.cricketGain = this.ctx.createGain();
+      this.cricketGain.gain.value = 0;
+      this.cricketGain.connect(this.masterGain);
+      this._whisperTarget = 0;
+      this._loadSfxBuffers();
       this.started = true;
     } catch (_) {
       this.started = false;
     }
+  }
+  _loadSfxBuffers() {
+    if (!this.ctx || typeof fetch !== 'function') return;
+    const ctx = this.ctx;
+    const loadLoop = (url, gainNode, onLoaded) => {
+      fetch(url)
+        .then((r) => (r.ok ? r.arrayBuffer() : null))
+        .then((ab) => (ab ? ctx.decodeAudioData(ab) : null))
+        .then((buf) => {
+          if (!buf) return;
+          const src = ctx.createBufferSource();
+          src.buffer = buf;
+          src.loop = true;
+          src.connect(gainNode);
+          src.start();
+          onLoaded(buf, src);
+        })
+        .catch(() => {});
+    };
+    loadLoop('./assets/sfx/whisper-ghost.mp3', this.whisperGain, (buf, src) => {
+      this.whisperBuffer = buf; this.whisperSrc = src;
+      if (this._whisperTarget > 0 && this.enabled) {
+        this.whisperGain.gain.setTargetAtTime(this._whisperTarget, ctx.currentTime, 0.14);
+      }
+    });
+    loadLoop('./assets/sfx/light-rain.mp3', this.lightRainGain, (buf, src) => {
+      this.lightRainBuffer = buf; this.lightRainSrc = src;
+    });
+    loadLoop('./assets/sfx/thunder-rain.mp3', this.thunderRainGain, (buf, src) => {
+      this.thunderRainBuffer = buf; this.thunderRainSrc = src;
+    });
+    loadLoop('./assets/sfx/cricket-night.mp3', this.cricketGain, (buf, src) => {
+      this.cricketBuffer = buf; this.cricketSrc = src;
+    });
+    fetch('./assets/sfx/ghost-scream.mp3')
+      .then((r) => (r.ok ? r.arrayBuffer() : null))
+      .then((ab) => (ab ? ctx.decodeAudioData(ab) : null))
+      .then((buf) => {
+        if (buf) this.screamBuffer = buf;
+      })
+      .catch(() => {});
   }
   setEnabled(flag) {
     this.enabled = flag;
@@ -929,7 +987,28 @@ export class SoundEngine {
     } catch (_) {}
   }
   playCaughtScare() {
-    if (!this.started || !this.ctx || !this.enabled) return;
+    if (!this.enabled) return;
+    if (this.started && this.ctx && this.screamBuffer) {
+      try {
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.screamBuffer;
+        const g = this.ctx.createGain();
+        g.gain.value = 1.85;
+        src.connect(g);
+        g.connect(this.masterGain);
+        src.start(this.ctx.currentTime);
+        return;
+      } catch (_) {}
+    }
+    if (typeof Audio === 'function') {
+      try {
+        const a = new Audio('./assets/sfx/ghost-scream.mp3');
+        a.volume = 0.72;
+        a.play().catch(() => {});
+        return;
+      } catch (_) {}
+    }
+    if (!this.started || !this.ctx) return;
     try {
       const now = this.ctx.currentTime;
       [92, 98, 311, 466].forEach((f, i) => {
@@ -942,16 +1021,104 @@ export class SoundEngine {
       });
     } catch (_) {}
   }
+  setGhostWhisper(proximity = 0) {
+    const val = this.enabled && proximity > 0.02 ? Math.max(0, Math.min(1.5, proximity * 1.5)) : 0;
+    this._whisperTarget = val;
+    if (!this.started || !this.ctx || !this.whisperGain) return;
+    this.whisperGain.gain.setTargetAtTime(val, this.ctx.currentTime, val > 0 ? 0.42 : 0.25);
+  }
+  playGhostMoan(proximity = 0.5) {
+    this.setGhostWhisper(proximity);
+  }
   setRadioStatic(intensity = 0) {
     if (!this.started || !this.ctx || !this.staticGain) return;
     const val = this.enabled ? Math.max(0, Math.min(0.14, intensity * 0.14)) : 0;
-    this.staticGain.gain.setTargetAtTime(val, this.ctx.currentTime, 0.08);
+    this.staticGain.gain.setTargetAtTime(val, this.ctx.currentTime, 0.18);
   }
-  update(rpm, speedAbs, throttle, offRoad, slip, onFoot = false, engineOff = false, isRaining = false) {
+  playZombieHit(kind = 'blunt') {
+    if (!this.started || !this.ctx || !this.enabled) return;
+    try {
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      if (kind === 'firearm') {
+        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(220, now); osc.frequency.exponentialRampToValueAtTime(42, now + 0.16);
+        g.gain.setValueAtTime(0.32, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+      } else if (kind === 'sharp') {
+        osc.type = 'triangle'; osc.frequency.setValueAtTime(640, now); osc.frequency.exponentialRampToValueAtTime(140, now + 0.12);
+        g.gain.setValueAtTime(0.24, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+      } else if (kind === 'thrown') {
+        osc.type = 'triangle'; osc.frequency.setValueAtTime(125, now); osc.frequency.exponentialRampToValueAtTime(48, now + 0.22);
+        g.gain.setValueAtTime(0.28, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+      } else {
+        // Heavy crowbar iron + flesh thud
+        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(165, now); osc.frequency.exponentialRampToValueAtTime(52, now + 0.20);
+        g.gain.setValueAtTime(0.30, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        const ping = this.ctx.createOscillator(), pg = this.ctx.createGain();
+        ping.type = 'square'; ping.frequency.setValueAtTime(420, now); ping.frequency.exponentialRampToValueAtTime(210, now + 0.14);
+        pg.gain.setValueAtTime(0.09, now); pg.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        ping.connect(pg); pg.connect(this.masterGain); ping.start(now); ping.stop(now + 0.16);
+      }
+      osc.connect(g); g.connect(this.masterGain); osc.start(now); osc.stop(now + 0.25);
+    } catch (_) {}
+  }
+  playZombieCarBang() {
+    if (!this.started || !this.ctx || !this.enabled) return;
+    try {
+      const now = this.ctx.currentTime;
+      const thump = this.ctx.createOscillator(), tg = this.ctx.createGain();
+      thump.type = 'triangle'; thump.frequency.setValueAtTime(92, now); thump.frequency.exponentialRampToValueAtTime(34, now + 0.28);
+      tg.gain.setValueAtTime(0.46, now); tg.gain.exponentialRampToValueAtTime(0.001, now + 0.30);
+      thump.connect(tg); tg.connect(this.masterGain); thump.start(now); thump.stop(now + 0.31);
+
+      const clank = this.ctx.createOscillator(), cg = this.ctx.createGain();
+      clank.type = 'square'; clank.frequency.setValueAtTime(310, now); clank.frequency.exponentialRampToValueAtTime(145, now + 0.16);
+      cg.gain.setValueAtTime(0.14, now); cg.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+      clank.connect(cg); cg.connect(this.masterGain); clank.start(now); clank.stop(now + 0.19);
+    } catch (_) {}
+  }
+  playZombieGroan(proximity = 0.5) {
+    if (!this.started || !this.ctx || !this.enabled) return;
+    try {
+      const now = this.ctx.currentTime;
+      const vol = Math.max(0.05, Math.min(0.32, proximity * 0.32));
+      const osc = this.ctx.createOscillator(), flt = this.ctx.createBiquadFilter(), g = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(76 + Math.random() * 14, now);
+      osc.frequency.linearRampToValueAtTime(58, now + 0.48);
+      flt.type = 'lowpass'; flt.frequency.value = 340 + proximity * 260;
+      g.gain.setValueAtTime(0.01, now);
+      g.gain.linearRampToValueAtTime(vol, now + 0.08);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+      osc.connect(flt); flt.connect(g); g.connect(this.masterGain); osc.start(now); osc.stop(now + 0.56);
+    } catch (_) {}
+  }
+  update(rpm, speedAbs, throttle, offRoad, slip, onFoot = false, engineOff = false, isRaining = false, heavyRain = false, insideBuilding = false, cricketLevel = 0) {
     if (!this.started || !this.ctx) return;
     const t = this.ctx.currentTime;
+    const useLightMp3 = isRaining && !heavyRain && !!this.lightRainBuffer;
+    const useThunderMp3 = isRaining && heavyRain && !!this.thunderRainBuffer;
+    if (this.lightRainGain) {
+      const targetLight = useLightMp3 ? (insideBuilding ? 0.16 : (onFoot ? 0.42 : 0.26)) : 0;
+      const curL = this.lightRainGain.gain.value;
+      this.lightRainGain.gain.setTargetAtTime(targetLight, t, targetLight > curL ? 1.55 : 0.85);
+    }
+    if (this.thunderRainGain) {
+      const targetThunder = useThunderMp3 ? (insideBuilding ? 0.24 : (onFoot ? 0.62 : 0.36)) : 0;
+      const curT = this.thunderRainGain.gain.value;
+      this.thunderRainGain.gain.setTargetAtTime(targetThunder, t, targetThunder > curT ? 1.55 : 0.85);
+    }
     if (this.rainGain) {
-      this.rainGain.gain.setTargetAtTime(isRaining ? (onFoot ? 0.055 : 0.028) : 0, t, 0.25);
+      const fallbackNeeded = isRaining && !useLightMp3 && !useThunderMp3;
+      const targetFallback = fallbackNeeded ? (onFoot ? 0.016 : 0.008) : 0;
+      this.rainGain.gain.setTargetAtTime(targetFallback, t, fallbackNeeded ? 1.35 : 0.75);
+    }
+    if (this.cricketGain) {
+      const targetCricket = (this.cricketBuffer && onFoot && !insideBuilding && !isRaining && cricketLevel > 0.005)
+        ? Math.max(0, Math.min(0.44, cricketLevel * 0.44))
+        : 0;
+      const curC = this.cricketGain.gain.value;
+      this.cricketGain.gain.setTargetAtTime(targetCricket, t, targetCricket > curC ? 0.90 : 0.14);
     }
     if (onFoot || engineOff) {
       this.engineGain.gain.setTargetAtTime(engineOff ? 0 : 0.015, t, 0.14);
@@ -988,6 +1155,14 @@ try {
 } catch (err) {
   showFatalError('WebGL tidak tersedia di browser HP ini. Coba buka menggunakan Google Chrome atau Safari terbaru.');
   throw err;
+}
+if (canvas && canvas.addEventListener) {
+  canvas.addEventListener('webglcontextlost', (e) => {
+    if (e && e.preventDefault) e.preventDefault();
+  }, false);
+  canvas.addEventListener('webglcontextrestored', () => {
+    RT.needsPausedRender = true;
+  }, false);
 }
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, RT.isMobileDevice ? 1.05 : 1.35));
 renderer.setSize(window.innerWidth, window.innerHeight);

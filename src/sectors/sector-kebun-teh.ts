@@ -9,7 +9,7 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     computeWorldTerrainHeight, addSolidObstacle, registerCarOnlyBox,
     addWorldWallCollider, registerWarmLight, createZoneBase,
     activeSectorInteractables, mats, getStory, sound, showToast,
-    showSubtitle, updateStoryUI, triggerAmbushAt
+    showSubtitle, updateStoryUI, triggerAmbushAt, openDocumentModal
   } = api;
 
   const frames = BRANCH_ROADS[9].frames;
@@ -102,6 +102,7 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     h.addBox(wGrp, 0, -1.5, wRot, 2.8, 0.85, 0.88, ph, mats.expPlankMat, true, 'tea-pos-desk');
     h.spawnDynamicProp(wGrp, -1.6, 0.4, ph, 'chair', 0.5);
     h.spawnDynamicProp(wGrp, 1.8, 0.6, ph, 'crate', 0.3);
+    h.addCobwebCornerCluster(wGrp, -2.9, 2.9, -2.4, 2.4, ph + wh - 0.05, 0.78);
     h.floorZones.push({ wx, wz, cosR: Math.cos(wRot), sinR: Math.sin(wRot), hx: 3.2, hz: 2.7, floorY: wy + ph, darkIndoor: false });
   }
 
@@ -209,9 +210,39 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     }
   }
 
-  h.addBox(whGrp, -8.3, -5.8, tRot, 2.6, 2.8, 2.8, whP, mats.ironRustMat, true, 'tea-boiler');
-  const ember = new T.Mesh(new T.BoxGeometry(0.8, 0.55, 0.15), emberGlowMat);
-  ember.position.set(-8.3, whP + 0.65, -4.35); whGrp.add(ember);
+  // Detailed Tea-Withering Steam Boiler Furnace ("Mesin Pengeringan Teh") + Chimney + Copper Pipes
+  {
+    const boilG = new T.Group();
+    boilG.position.set(-8.3, whP, -5.8);
+    const ironDarkMat = new T.MeshStandardMaterial({ color: 0x1c1f23, roughness: 0.88, metalness: 0.24, envMapIntensity: 0.01 });
+    const copperPipeMat = new T.MeshStandardMaterial({ color: 0x4c3020, roughness: 0.82, metalness: 0.26, envMapIntensity: 0.01 });
+    const brassDialMat = new T.MeshStandardMaterial({ color: 0x695124, roughness: 0.78, metalness: 0.28, envMapIntensity: 0.01 });
+    const brickPlinth = new T.Mesh(new T.BoxGeometry(2.5, 0.85, 2.7), mats.ironRustMat);
+    brickPlinth.position.y = 0.425; boilG.add(brickPlinth);
+    const drum = new T.Mesh(new T.CylinderGeometry(0.92, 0.92, 2.35, 16), ironDarkMat);
+    drum.rotation.x = Math.PI / 2; drum.position.set(0, 1.68, 0); boilG.add(drum);
+    for (const rz of [-0.78, 0, 0.78]) {
+      const band = new T.Mesh(new T.TorusGeometry(0.94, 0.04, 6, 16), copperPipeMat);
+      band.position.set(0, 1.68, rz); boilG.add(band);
+    }
+    const flue = new T.Mesh(new T.CylinderGeometry(0.24, 0.28, 3.1, 10), ironDarkMat);
+    flue.position.set(0, 3.25, -0.55); boilG.add(flue);
+    const dialRim = new T.Mesh(new T.CylinderGeometry(0.16, 0.16, 0.08, 12), brassDialMat);
+    dialRim.rotation.x = Math.PI / 2; dialRim.position.set(0.55, 1.95, 1.22); boilG.add(dialRim);
+    const dialFace = new T.Mesh(new T.CircleGeometry(0.13, 12), new T.MeshStandardMaterial({ color: 0x6f6c64, roughness: 0.88 }));
+    dialFace.position.set(0.55, 1.95, 1.265); boilG.add(dialFace);
+    const wheel = new T.Mesh(new T.TorusGeometry(0.16, 0.025, 6, 12), brassDialMat);
+    wheel.position.set(-0.62, 1.48, 1.24); boilG.add(wheel);
+    const steamPipe = new T.Mesh(new T.CylinderGeometry(0.08, 0.08, 4.4, 8), copperPipeMat);
+    steamPipe.rotation.z = Math.PI / 2; steamPipe.position.set(2.2, 2.35, 0); boilG.add(steamPipe);
+    const ember = new T.Mesh(new T.BoxGeometry(0.75, 0.42, 0.10), new T.MeshStandardMaterial({ color: 0x7c2d12, emissive: 0xea580c, emissiveIntensity: 0.45 }));
+    ember.position.set(0, 0.56, 1.38); boilG.add(ember);
+    whGrp.add(boilG);
+    addWorldWallCollider(whGrp, -8.3, -5.8, tRot, 1.35, 1.45, 'tea-boiler', -999, 999, true);
+    whGrp.updateMatrixWorld(true);
+    const bGlowWp = new T.Vector3(-8.3, whP + 0.9, -4.2).applyMatrix4(whGrp.matrixWorld);
+    registerWarmLight(bGlowWp.x, bGlowWp.y, bGlowWp.z, 0xf97316, 0.48, 7.5);
+  }
 
   h.addBox(whGrp, 3.8, -4.6, tRot, 0.36, 6.4, whH, whP, h.plasterDarkMat, true, 'tea-office-w');
   h.addBox(whGrp, 5.1, -1.5, tRot, 2.8, 0.36, whH, whP, h.plasterDarkMat, true, 'tea-office-f1');
@@ -223,7 +254,7 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
   }
 
   h.addBox(whGrp, 7.2, -6.2, tRot, 2.6, 1.0, 0.85, whP, h.timberDarkMat, true, 'tea-office-desk');
-  const ledgerBook = new T.Mesh(new T.BoxGeometry(0.62, 0.08, 0.44), new T.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.7 }));
+  const ledgerBook = new T.Mesh(new T.BoxGeometry(0.62, 0.08, 0.44), new T.MeshStandardMaterial({ color: 0x4f1c1c, roughness: 0.88 }));
   ledgerBook.position.set(7.2, whP + 0.90, -6.1); whGrp.add(ledgerBook);
   const offPlaque = new T.Mesh(new T.BoxGeometry(2.4, 0.52, 0.08), h.makeSignMat('KANTOR KEPALA GUDANG', '#181410', '#d97706', '#fef3c7', 22));
   offPlaque.position.set(7.15, whP + 2.85, -1.28); whGrp.add(offPlaque);
@@ -235,6 +266,7 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
   ] as Array<[number, number, 'chair' | 'crate' | 'barrel', number]>) {
     h.spawnDynamicProp(whGrp, px, pz, whP, k, yaw);
   }
+  h.addCobwebCornerCluster(whGrp, -9.8, 9.8, -7.8, 7.8, whP + 4.4, 1.15);
 
   h.floorZones.push({ wx: at.x, wz: at.z, cosR: cosW, sinR: sinW, hx: 10.1, hz: 8.1, floorY: whY + whP, darkIndoor: true });
   // Overgrown wild grass around empty walls of the dark Tea Drying Warehouse
@@ -292,9 +324,30 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
       ledgerBook.visible = false;
       sound.playCheckpointChime();
       showToast('🏁 Stage 2 Selesai! Jalur Stage 3 (Rawa & Kuburan) Terbuka! (+25% Fokus)');
-      showSubtitle('Surat Jalan Sektor 3', '"Catatan membuktikan mobil Raka ditarik menuju Rawa & Kuburan Keramat! Tunggu—ada sesuatu mengejar di lorong rak teh! Lari ke mobil menuju Stage 3!"', null, 6.2);
       updateStoryUI();
-      if (triggerAmbushAt) triggerAmbushAt(at.x, at.z + 10.5, true);
+      if (openDocumentModal) {
+        openDocumentModal({
+          id: 'doc-surat-jalan-teh',
+          title: 'Surat Jalan Ekspedisi Teh',
+          source: 'Kantor Kepala Gudang Teh',
+          style: 'printed',
+          header: 'SURAT JALAN EKSPEDISI PERKEBUNAN',
+          subHeader: 'Onderneming Pangalengan • Sektor Kebun Teh Atas',
+          lines: [
+            'OBJEK EVAKUASI : KENDARAAN TAMU HILANG (RAKA)',
+            'LOKASI PENARIKAN : [[JALUR RAWA & KUBURAN KERAMAT]]',
+            'STATUS JALUR : POHON TUMBANG DI LEMBAH TIMUR',
+            'LAMPIRAN : Kunci Sektor 3 diserahkan ke pembawa surat ini.'
+          ],
+          stamp: 'DISETUJUI',
+          footerNote: 'Dokumen cetak kantor kepala gudang perkebunan teh.',
+          targetX: ledgerWp.x, targetY: whY + whP + 0.96, targetZ: ledgerWp.z,
+          onAfterClose: () => {
+            showSubtitle('Surat Jalan Sektor 3', '"Catatan membuktikan mobil Raka ditarik menuju Rawa & Kuburan Keramat! Tunggu—ada sesuatu mengejar di lorong rak teh! Lari ke mobil menuju Stage 3!"', null, 6.2);
+            if (triggerAmbushAt) triggerAmbushAt(at.x, at.z + 10.5, true);
+          }
+        });
+      }
     }
   });
 

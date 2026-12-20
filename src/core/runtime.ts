@@ -4,7 +4,7 @@ export interface EngineHooks {
   stepPhysics: (dt: number) => void;
   updateStoryUI: () => void;
   applyTimePreset: (idx: number) => void;
-  setRain: (enabled: boolean) => void;
+  setRain: (enabled: boolean, heavy?: boolean) => void;
   applyHeadlights: () => void;
   syncModeModalUI: () => void;
   startOrResumeGame: () => void;
@@ -45,6 +45,9 @@ export interface EngineHooks {
   setStoryMode: (mode: string) => void;
   openPadlockModal: (opts: any) => void;
   closePadlockModal: () => void;
+  openDocumentModal: (opts: any) => void;
+  closeDocumentModal: () => void;
+  triggerSompralViolation: (reason: string, severity?: number) => void;
 }
 
 const noop = (): any => undefined;
@@ -58,6 +61,7 @@ export const RT: {
   qualityMode: string;
   lightsMode: number;
   rainEnabled: boolean;
+  rainHeavy: boolean;
   devManualTimeOverride: boolean;
   devTeleportEnabled: boolean;
   subtitleTimer: number;
@@ -81,6 +85,12 @@ export const RT: {
   sound: any;
   endingCutscene: any;
   gapuraCutscene: any;
+  docInspect: {
+    active: boolean;
+    targetX: number | null;
+    targetY: number | null;
+    targetZ: number | null;
+  };
   hooks: EngineHooks;
   activeSectorInteractables: SectorInteractable[];
   activeOuterSectorKey: SectorKey | null;
@@ -89,6 +99,13 @@ export const RT: {
   activeSectorFloorFn: ((x: number, z: number, curY: number) => number | null) | null;
   activeSectorUpdateFn: ((dt: number) => void) | null;
   activeSectorWalkResolveFn: ((nx: number, nz: number, curY: number, rad: number) => [number, number]) | null;
+  sectorProps: any[];
+  carriedProp: any | null;
+  activeZombieHook?: {
+    spawn: (x: number, z: number, heading?: number, opts?: any) => any;
+    spawnChained: (x: number, z: number, heading?: number, opts?: any) => any;
+    clear: () => void;
+  };
 } = {
   isMobileDevice: false,
   timeIdx: 0,
@@ -98,6 +115,7 @@ export const RT: {
   qualityMode: 'high',
   lightsMode: 0,
   rainEnabled: false,
+  rainHeavy: false,
   devManualTimeOverride: false,
   devTeleportEnabled: false,
   subtitleTimer: 0,
@@ -121,6 +139,7 @@ export const RT: {
   sound: null,
   endingCutscene: null,
   gapuraCutscene: null,
+  docInspect: { active: false, targetX: null, targetY: null, targetZ: null },
   activeSectorInteractables: [],
   activeOuterSectorKey: null,
   indoorDarkness: 0,
@@ -128,6 +147,8 @@ export const RT: {
   activeSectorFloorFn: null,
   activeSectorUpdateFn: null,
   activeSectorWalkResolveFn: null,
+  sectorProps: [],
+  carriedProp: null,
   hooks: {
     stepPhysics: noop,
     updateStoryUI: noop,
@@ -172,6 +193,9 @@ export const RT: {
     resetHorrorCampaign: noop,
     setStoryMode: noop,
     openPadlockModal: noop,
-    closePadlockModal: noop
+    closePadlockModal: noop,
+    openDocumentModal: noop,
+    closeDocumentModal: noop,
+    triggerSompralViolation: noop
   }
 };

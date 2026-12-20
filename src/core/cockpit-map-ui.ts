@@ -4,6 +4,13 @@ import { showFatalError, isMobileDevice, mulberry32, hash2D, smoothNoise2D, fbm2
 import { CIRCUIT_WAYPOINTS, routeCurve, ROUTE_LENGTH_M, ROAD_SAMPLES, roadFrames, LAKE_CENTER_X, LAKE_CENTER_Z, LAKE_WATER_Y, ZONES, CHECKPOINTS, getZoneAtT, smoothstep01, wrapAngle, GRID_MIN, GRID_MAX, GRID_CELL, GRID_DIM, roadGrid, naturalRollingH, HUB_CEN_X, HUB_CEN_Z, HUB_CEN_Y, HUB_NORTH_X, HUB_NORTH_Z, HUB_NORTH_Y, SWAMP_CENTER_X, SWAMP_CENTER_Z, SWAMP_WATER_Y, branchPoint, mainPtAtT, BRANCH_SPECS, BRANCH_ROADS, allBranchFrames, queryNearestRoad, WARUNG_FRAME, WARUNG_POS, isNearWarungArea, makeExploreAnchor, makeBranchAnchor, EXPLORE_ANCHORS, EXPLORE_ANCHOR_LIST, campHendraAnchor, LONE_CAMPS, GAS_STATIONS, MUSHOLA_LIST, distToSegmentXZ, isNearExploreZone, computeWorldTerrainHeight, SoundEngine, canvas, renderer, maxAniso, HD_TEX, HD_LEAF, scene, camera, skyUniforms, skyMat, skyDome, hemiLight, sunLight, dCam, warmLightSources, pooledWarmLights, setActiveSectorBuildTag, registerWarmLight, clearWarmLightsByTag, pmremGenerator, updateEnvironmentMap, TIME_PRESETS } from './world-data-audio';
 import { asphaltTex, roadMat, branchRoadMat, meadowTex, terrainMat, oakBarkTex, oakBarkMat, pineBarkTex, pineBarkMat, birchBarkTex, birchBarkMat, rockTex, rockMat, cliffWallMat, oakLeafTex, oakLeafMat, treeCrownLeafMat, pineLeafTex, pineLeafMat, pineCrownLeafMat, grassTuftTex, grassTuftMat, woodFenceMat, railSteelMat, waterNormal1, worldGroup, bridgeGroup, swampGroup, tunnelGroup, CLIFF_LAT, CLIFF_H, evalCliffSurface, appendGeometry, createForkedTrunkGeo, _shellZ, _shellOut, _shellQuat, addCuppedLeafSpray, buildVolumetricCrownGeo, createBroadleafCrownGeo, createPineCrownGeo, createBirchTrunkGeo, createBirchCrownGeo, createUmbrellaTrunkGeo, createUmbrellaCrownGeo, createShrubGeo, createBoulderGeo, createGrassTuftGeo, forkedTrunkGeo, broadleafCrownGeo, pineTrunkGeo, pineCrownGeo, birchTrunkGeo, birchCrownGeo, umbrellaTrunkGeo, umbrellaCrownGeo, shrubGeo, boulderGeoA, boulderGeoB, grassTuftGeo, fencePostGeo, fenceRailGeo, guardBeamGeo, NUM_SECTORS, NUM_BRANCH_SECTORS, TOTAL_SECTORS, sectors, sectorBuckets, sectorCenters, sectorBounds, updateSectorVisibility, solidObstacles, OBS_CELL, OBS_MIN, OBS_MAX, OBS_DIM, obsGrid, addSolidObstacle, clearSolidObstaclesByTag, resolveCircleObstacles, spawnInstanced, propRand, isInsideLake, isInsideSwamp, isInTunnelClearance, tryAddTree, addMixedTree, addShrub, addGroundedGrass, addRockCluster, isOuterBuiltCorridor, mossyBrickTex, gapuraStoneMat, gapuraTrimMat, gapuraMossMat, gapuraVineMat, gapuraLanternMat, gpPlinthGeo, gpPedestalGeo, gpColGeo, gpCollarGeo, gpCorbelTopGeo, gpTier1Geo, gpTier2Geo, gpFinialGeo, gpBracketGeo, gpKalaGeo, gpLanternHousingGeo, gpLanternCoreGeo, gpMossPadGeo, gpVinePlaneGeo, addGapuraRootTube, timberGapuraMat, dockLanternMat, GAPURA_CONFIGS, createGapuraSignTexture, addGapuraSignPlaque, checkpointArches, createMbahFaceTexture, createLurikClothTexture, mbahChestMesh, mbahHeadGroup, warungGroup, exploreZones, HIDING_SPOTS, NOISE_TRAPS, walkBoxes, colonialHouses, colonialDoors, colonialProps, villageDoorObj, rakaHazardMats, dirtTex, featherAlphaTex, bambooTex, plankTex, roofTileTex, expWoodMat, expRoofMat, expRoofSlateMat, expRoofThatchMat, expDirtMat, expWallMat, expWallLimeMat, expPlankMat, expWallDarkPlankMat, expStoneWellMat, expPuddleMat, registerWalkBox, resolveWalkBoxes, addWorldWallCollider, addDirtTrailToAnchor, buildVillageHouse, addHidingBush, addNoiseTrap, addVillageFenceLine, expPt, randomLootSpots, ZONE_SHORT_NAMES, pondokCandidates, villageKeyCandidates, villageItem1Candidates, villageItem2Candidates, villageLockedSpot, pierCandidates, pierDeckRef, rakaItemSpot, villageCampFires, addCampfireProp, rakaEndNpc, buildCenterSettlement, vSouthGroup, vMidGroup, vNorthGroup, NPCS, npcCampGroups, sharedNpcFaceTex, sharedNpcSkinMat, sharedNpcFaceMat, sharedNpcHairMat, createVillagerNPC, addLoneForestCamp, gasStationGroups, musholaZones, makeCorrugatedTinTex, makeStripedTarpTex, tinRustMat, tinGalvMat, tarpBlueMat, tarpRedMat, graveyardStoneMat, ironRustMat, industrialConcreteMat, teaHedgeMat, townWallCremaMat, townWallTealMat, createZoneBase, buildTownHouse, buildStreetLampRow, loadedSectorScripts, SECTOR_META, activeOuterSectorKey, activeOuterSectorGroup, activeOuterSectorDispose, activeSectorInteractables, disposeGroupHierarchy, unloadActiveOuterSector, sectorApi, loadOuterSector, getSectorKeyForBranch, SECTOR_BORDER_GATES, sampleGroundLocalY, sampleMinGroundLocalY, fallenTreeObj, landslideObj, shovelPickup, chainsawPickup, CLUES, clueRingMat, clueRiskRingMat, clueBeamMat, clueRiskBeamMat, keyRingMat, makeItemLabelTex, createRealisticKeyModel, createRealisticClueModel, villageKeyItem, randomizeHorrorLoot, GHOSTS, shroudTex, pocongBaseMat, pocongRagMatBase, pocongTieMatBase, generatePocongFaceTexture, pocongFaceTexPool, pocongEyeColors, redGlowCanvas, rgCtx, rgGrad, redGlowTex, pocongPts, pocongBodyGeo, pocongTieGeos, pocongRagGeo, pocongFaceGeo, pocongEyeGeo, pocongHaloGeo, pocongMouthGeo, createPocongEntity, setPocongVariant, GHOST_BASE_TS, randomizeRoadGhosts, hunterPocong, trafficCars, createTrafficCar, DUST_COUNT, dustGeo, dustPos, dustSeeds, dustMat, dustPoints, MIST_COUNT, fogMistGeo, fogMistPos, fogMistSeeds, fogMistMat, fogMistPoints, sunRayUniforms, sunRayMat, sunRayGroup, sunShafts, SUN_RAY_COUNT, RAY_SPAN, RAY_HALF, rayPlaneGeo, rayRand, _sunDirNorm, _sunRayQuat } from './world-geometry';
 import { RT } from './runtime';
+import {
+  clearCombatZombies,
+  dropCarriedProp,
+  findNearbyThrowableProp,
+  getPropDisplayName,
+  pickupEnvironmentProp
+} from './combat-zombies';
 
 // Forward hooks to physics-loop module (registered before loop starts)
 const syncModeModalUI = (...a) => RT.hooks.syncModeModalUI(...a);
@@ -343,12 +350,20 @@ export const headLightR = new THREE.SpotLight(0xffe2b5, 0, 72, Math.PI / 4.9, 0.
 headLightR.position.set(0.62, 0.62, -2.05); headLightR.target.position.set(0.35, 0.25, -28);
 chassisTiltGroup.add(headLightR); chassisTiltGroup.add(headLightR.target);
 
-// Cool pale-white DreadOut-style flashlight beam with smooth bias halo & clear midrange reach
-export const flashlightSpot = new THREE.SpotLight(0xe6f0fc, 0, 28, Math.PI / 5.0, 0.86, 1.35);
+// Balanced DreadOut-style flashlight beam: strong clear corridor reach without harsh glare
+export const flashlightSpot = new THREE.SpotLight(0xe0e8f2, 0, 34, Math.PI / 4.4, 0.84, 1.15);
+export const flashlightBounce = new THREE.PointLight(0x7c90a4, 0, 16, 1.20);
 export const flashlightTarget = new THREE.Object3D();
 scene.add(flashlightSpot);
+scene.add(flashlightBounce);
 scene.add(flashlightTarget);
 flashlightSpot.target = flashlightTarget;
+flashlightSpot.shadow.mapSize.set(512, 512);
+flashlightSpot.shadow.camera.near = 0.25;
+flashlightSpot.shadow.camera.far = 34;
+flashlightSpot.shadow.camera.fov = 52;
+flashlightSpot.shadow.bias = -0.0007;
+flashlightSpot.shadow.normalBias = 0.025;
 
 RT.qualityMode = RT.isMobileDevice ? 'low' : 'high';
 export function applyQualityMode(qMode) {
@@ -357,6 +372,7 @@ export function applyQualityMode(qMode) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isLow ? 1.0 : 1.35));
   renderer.shadowMap.enabled = !isLow;
   sunLight.castShadow = !isLow;
+  if (isLow) flashlightSpot.castShadow = false;
   camera.far = isLow ? 420 : 620;
   camera.updateProjectionMatrix();
   RT.lastActiveSector = -1; // Force sector culling radius refresh
@@ -399,14 +415,14 @@ for (let i = 0; i < RAIN_COUNT; i++) {
   const base = i * 6;
   rainPos[base] = rx; rainPos[base + 1] = ry; rainPos[base + 2] = rz;
   rainPos[base + 3] = rx + 0.03; rainPos[base + 4] = ry + len; rainPos[base + 5] = rz - 0.11;
-  rainAlphaAttr[i * 2] = 0.92;
-  rainAlphaAttr[i * 2 + 1] = 0.06;
+  rainAlphaAttr[i * 2] = 1.0;
+  rainAlphaAttr[i * 2 + 1] = 0.18;
 }
 rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
 rainGeo.setAttribute('aFade', new THREE.BufferAttribute(rainAlphaAttr, 1));
 export const rainUniforms = {
-  uColor: { value: new THREE.Color(0x9fb8d0) },
-  uOpacity: { value: 0.28 }
+  uColor: { value: new THREE.Color(0xc6dcf0) },
+  uOpacity: { value: 0.34 }
 };
 export const rainMat = new THREE.ShaderMaterial({
   uniforms: rainUniforms,
@@ -429,8 +445,8 @@ export const rainMat = new THREE.ShaderMaterial({
     varying float vFade;
     varying float vCamDist;
     void main() {
-      float nearFade = smoothstep(2.5, 6.2, vCamDist);
-      float farFade = exp(-max(0.0, vCamDist - 6.0) * 0.055);
+      float nearFade = smoothstep(1.6, 4.2, vCamDist);
+      float farFade = exp(-max(0.0, vCamDist - 7.5) * 0.042);
       float alpha = vFade * nearFade * farFade * uOpacity;
       if (alpha < 0.01) discard;
       gl_FragColor = vec4(uColor, alpha);
@@ -442,6 +458,7 @@ rainLines.frustumCulled = false;
 rainLines.visible = false; scene.add(rainLines);
 
 RT.rainEnabled = false;
+RT.rainHeavy = false;
 export function updateSunRayMood() {
   const p = TIME_PRESETS[RT.timeIdx];
   const baseOp = [0.15, 0.10, 0.17, 0.025, 0.035][RT.timeIdx] ?? 0.04;
@@ -449,16 +466,23 @@ export function updateSunRayMood() {
   sunRayUniforms.uOpacity.value = RT.rainEnabled ? baseOp * 0.25 : baseOp;
 }
 
-export function setRain(enabled) {
-  RT.rainEnabled = enabled; rainLines.visible = enabled;
-  roadMat.roughness = enabled ? 0.14 : 0.54; roadMat.metalness = enabled ? 0.30 : 0.06;
+export function setRain(enabled, heavy = false) {
+  RT.rainEnabled = enabled;
+  RT.rainHeavy = !!(enabled && heavy);
+  rainLines.visible = enabled;
+  roadMat.roughness = enabled ? (RT.rainHeavy ? 0.10 : 0.16) : 0.54;
+  roadMat.metalness = enabled ? (RT.rainHeavy ? 0.34 : 0.26) : 0.06;
   if (typeof branchRoadMat !== 'undefined') { branchRoadMat.roughness = enabled ? 0.18 : 0.58; branchRoadMat.metalness = enabled ? 0.25 : 0.05; }
   terrainMat.roughness = enabled ? 0.72 : 0.94;
   rockMat.roughness = enabled ? 0.60 : 0.94;
   cliffWallMat.roughness = enabled ? 0.64 : 0.95;
   oakBarkMat.roughness = enabled ? 0.76 : 0.93;
   if (typeof expRoofMat !== 'undefined') expRoofMat.roughness = enabled ? 0.62 : 0.93;
-  document.getElementById('btn-rain').classList.toggle('active', enabled);
+  const btnRain = document.getElementById('btn-rain');
+  if (btnRain) {
+    btnRain.classList.toggle('active', enabled);
+    btnRain.innerHTML = (enabled ? (RT.rainHeavy ? 'Hujan Deras' : 'Hujan Ringan') : 'Hujan') + ' <span class="kbd">H</span>';
+  }
   if (!enabled) { wiperPivotL.rotation.z = 0.04; wiperPivotR.rotation.z = 0.04; }
   updateSunRayMood();
   if (typeof RT.needsPausedRender !== 'undefined') RT.needsPausedRender = true;
@@ -1112,7 +1136,8 @@ export function getNextMissionMapTarget() {
   const key = STAGE_KEY_BY_NUM[stageNumNow] || 'pasar';
   if (key === 'pasar') {
     if (!RT.story.visitedWarung) return { x: WARUNG_POS.x, z: WARUNG_POS.z, label: 'Mampir Warung Mbah Sari' };
-    if (!RT.story.stage1KangAsepMet) return { x: EXPLORE_ANCHORS.pasarMalam.x, z: EXPLORE_ANCHORS.pasarMalam.z, label: 'Temui Kang Asep (Pasar Malam)' };
+    if (!RT.story.stage1KangAsepMet || !RT.story.stage1HasPanelKeys) return { x: EXPLORE_ANCHORS.pasarMalam.x, z: EXPLORE_ANCHORS.pasarMalam.z, label: 'Temui Kang Asep & Minta Kunci Panel' };
+    if (!RT.story.stage1MarketPowerOn) return { x: EXPLORE_ANCHORS.pasarMalam.x, z: EXPLORE_ANCHORS.pasarMalam.z - 12, label: 'Nyalakan 3 Tuas Listrik Pasar' };
     if (!RT.story.stage1ReceiptRead) return { x: EXPLORE_ANCHORS.pasarMalam.x + 14, z: EXPLORE_ANCHORS.pasarMalam.z - 4, label: 'Baca Nota Teh (Los Gudang Pasar)' };
     if (!RT.story.hasCrowbar) {
       const bf = BRANCH_ROADS[3]?.frames || [];
@@ -1361,7 +1386,7 @@ RT.story = {
   landslideCleared: false,
   clockMinutes: 20 * 60 + 45,
   weatherMode: 'fog',
-  weatherTimer: 16,
+  weatherTimer: 120,
   lastEnvPhase: -1,
   cluesFound: 0,
   loreIdx: 0,
@@ -1393,16 +1418,217 @@ RT.story = {
   hasCameraRaka: false,
   activeGear: 'flashlight',
   stage1KangAsepMet: false,
-  stage1MandorCode: '4827',
+  stage1HasPanelKeys: false,
+  stage1MandorCode: '1827',
   stage1ReceiptRead: false,
   stage1CalendarRead: false,
   stage1SafeUnlocked: false,
   stage1HasPortalKey: false,
   stage1PortalOpened: false,
-  stage1WarehouseOfficePrized: false
+  stage1WarehouseOfficePrized: false,
+  sompralCount: 0,
+  stage1PowerMask: 0,
+  stage1MarketPowerOn: false,
+  stage1MandorPhotoFound: false,
+  stage1FrontDoorLocked: false,
+  stage1CarTwistShown: false,
+  collectedDocs: []
 };
 
 export const puzzleModal = document.getElementById('puzzle-modal');
+export const docModal = document.getElementById('doc-modal');
+export const inventoryModal = document.getElementById('inventory-modal');
+let _activeDocOnClose = null;
+let _activeInvTab = 'items';
+
+function escapeDocHtml(str) {
+  return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+export function saveDocToInventory(doc) {
+  if (!doc || !doc.id || !RT.story) return;
+  if (!Array.isArray(RT.story.collectedDocs)) RT.story.collectedDocs = [];
+  const entry = {
+    id: doc.id,
+    title: doc.title,
+    source: doc.source || 'Temuan Lapangan',
+    style: doc.style === 'handwritten' ? 'handwritten' : 'printed',
+    header: doc.header || doc.title,
+    subHeader: doc.subHeader || '',
+    lines: Array.isArray(doc.lines) ? doc.lines.slice() : [],
+    stamp: doc.stamp || '',
+    footerNote: doc.footerNote || ''
+  };
+  const idx = RT.story.collectedDocs.findIndex((d) => d.id === entry.id);
+  if (idx >= 0) RT.story.collectedDocs[idx] = entry;
+  else RT.story.collectedDocs.push(entry);
+}
+
+export function closeDocumentModal() {
+  if (docModal) docModal.classList.remove('open');
+  if (RT.docInspect) RT.docInspect.active = false;
+  const cb = _activeDocOnClose;
+  _activeDocOnClose = null;
+  updatePauseState();
+  checkOrientationHint();
+  RT.needsPausedRender = true;
+  if (cb) cb();
+}
+
+export function openDocumentModal(opts) {
+  if (!opts) return;
+  saveDocToInventory(opts);
+  if (!docModal) {
+    if (opts.onAfterClose) opts.onAfterClose();
+    return;
+  }
+  const sheetEl = document.getElementById('doc-sheet');
+  const pillEl = document.getElementById('doc-type-pill');
+  const hdrEl = document.getElementById('doc-header');
+  const subEl = document.getElementById('doc-subheader');
+  const bodyEl = document.getElementById('doc-body');
+  const stampEl = document.getElementById('doc-stamp');
+  const footEl = document.getElementById('doc-footer-note');
+  const isHand = opts.style === 'handwritten';
+  if (sheetEl) sheetEl.className = `doc-sheet ${isHand ? 'handwritten' : 'printed'}`;
+  if (pillEl) pillEl.textContent = isHand ? '✍️ CATATAN TULISAN TANGAN' : '🖨️ DOKUMEN CETAK / PRINT';
+  if (hdrEl) hdrEl.textContent = opts.header || opts.title || 'DOKUMEN';
+  if (subEl) {
+    subEl.textContent = opts.subHeader || '';
+    subEl.style.display = opts.subHeader ? 'block' : 'none';
+  }
+  if (bodyEl) {
+    const html = (opts.lines || []).map((ln) =>
+      escapeDocHtml(ln).replace(/\[\[([^\]]+)\]\]/g, '<span class="doc-hl-digit">$1</span>')
+    ).join('\n');
+    bodyEl.innerHTML = html;
+  }
+  if (stampEl) {
+    stampEl.textContent = opts.stamp || '';
+    stampEl.style.display = opts.stamp ? 'block' : 'none';
+  }
+  if (footEl) {
+    footEl.textContent = opts.footerNote || '';
+    footEl.style.display = opts.footerNote ? 'block' : 'none';
+  }
+  _activeDocOnClose = typeof opts.onAfterClose === 'function' ? opts.onAfterClose : null;
+  if (RT.docInspect) {
+    RT.docInspect.active = true;
+    RT.docInspect.targetX = typeof opts.targetX === 'number' ? opts.targetX : null;
+    RT.docInspect.targetY = typeof opts.targetY === 'number' ? opts.targetY : null;
+    RT.docInspect.targetZ = typeof opts.targetZ === 'number' ? opts.targetZ : null;
+  }
+  if (inventoryModal) inventoryModal.classList.remove('open');
+  docModal.classList.add('open');
+  updatePauseState();
+  checkOrientationHint();
+  RT.needsPausedRender = true;
+  updateStoryUI();
+}
+
+export function renderInventoryContent() {
+  const wrap = document.getElementById('inv-content');
+  const tItems = document.getElementById('inv-tab-items');
+  const tDocs = document.getElementById('inv-tab-docs');
+  if (tItems) tItems.classList.toggle('active', _activeInvTab === 'items');
+  if (tDocs) tDocs.classList.toggle('active', _activeInvTab === 'docs');
+  if (!wrap || !RT.story) return;
+
+  if (_activeInvTab === 'docs') {
+    const docs = Array.isArray(RT.story.collectedDocs) ? RT.story.collectedDocs : [];
+    if (docs.length === 0) {
+      wrap.innerHTML = '<div class="inv-card" style="grid-column:1/-1;text-align:center;"><div class="inv-card-title">Belum ada berkas atau nota</div><div class="inv-card-desc">Baca nota, kalender, surat jalan, atau buku catatan di lokasi misi agar tersimpan di sini.</div></div>';
+      return;
+    }
+    wrap.innerHTML = '';
+    docs.forEach((d) => {
+      const card = document.createElement('div');
+      card.className = 'inv-card';
+      const typeTag = d.style === 'handwritten' ? '✍️ Tulisan Tangan' : '🖨️ Cetakan / Print';
+      card.innerHTML = `<div class="inv-card-title">${escapeDocHtml(d.title)}</div><div class="inv-card-meta">${typeTag} • ${escapeDocHtml(d.source)}</div><div class="inv-card-desc">${escapeDocHtml((d.lines || [])[0] || '').replace(/\[\[|\]\]/g, '')}</div>`;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'inv-card-btn';
+      btn.textContent = '📖 Baca Kertas';
+      btn.addEventListener('click', () => openDocumentModal(d));
+      card.appendChild(btn);
+      wrap.appendChild(card);
+    });
+    return;
+  }
+
+  const items = [];
+  items.push({ title: '🔦 Senter Saku', meta: 'Perlengkapan Utama', desc: 'Sumber cahaya utama saat menyusuri bangunan gelap. Tekan [L] untuk menyalakan/mematikan.' });
+  if (RT.story.bandages > 0) {
+    items.push({
+      title: `🩹 Perban P3K (×${RT.story.bandages})`,
+      meta: 'Medis',
+      desc: 'Memulihkan +35 HP ketahanan fisik saat terluka.',
+      actionLabel: (RT.story.hp ?? 100) < 100 ? '🩹 Pakai (+35 HP)' : null,
+      onAction: () => {
+        if (RT.story.bandages <= 0 || (RT.story.hp ?? 100) >= 100) return;
+        RT.story.bandages -= 1;
+        RT.story.hp = Math.min(100, (RT.story.hp ?? 100) + 35);
+        RT.sound.playUnlock();
+        showToast(`🩹 Perban dipakai! HP pulih menjadi ${Math.round(RT.story.hp)}%`);
+        updateStoryUI();
+        renderInventoryContent();
+      }
+    });
+  }
+  if (RT.story.stage1HasPanelKeys) items.push({ title: '🔑 Kunci Rumah Panel Pasar', meta: 'Kunci • Pasar Malam', desc: 'Membuka pintu gembok Rumah Indische, Kios Pak Wira, dan Ruang Genset Bianglala.' });
+  if (RT.story.hasCrowbar) items.push({ title: '🧰 Linggis Besi', meta: 'Alat • Stage 1–2', desc: 'Untuk mencongkel pintu kayu berpaku rapat di Gudang Kebun Teh.' });
+  if (RT.story.stage1HasPortalKey) items.push({ title: '🔑 Kunci Portal Kebun Teh', meta: RT.story.stage1PortalOpened ? 'Terpakai ✓' : 'Kunci Sektor', desc: 'Membuka gembok rantai portal besi Perkebunan Teh Atas (Stage 2).' });
+  if (RT.story.hasChainsaw) items.push({ title: '🪚 Gergaji Mesin', meta: RT.story.treeCleared ? 'Terpakai ✓' : 'Alat Berat', desc: 'Memotong batang pohon tumbang penghalang jalur utama Lembah Timur.' });
+  if (RT.story.hasShovel) items.push({ title: '⛏️ Sekop & Linggis Tebing', meta: RT.story.landslideCleared ? 'Terpakai ✓' : 'Alat Berat', desc: 'Membersihkan batu longsoran di Jurang Tebing Sempit.' });
+  if (villageKeyItem.collected) items.push({ title: '🗝️ Kunci Rumah Tetua', meta: 'Kunci Kampung', desc: 'Membuka pintu rumah tergembok di Perkampungan Tua.' });
+  if (RT.story.hasFactoryCard) items.push({ title: '🪪 Kartu Akses Mandor', meta: 'Kartu • Pabrik', desc: 'Membuka loker arsip besi di Hanggar Blok D Pabrik Kayu Tua.' });
+  if (RT.story.hasTowerFuse) items.push({ title: '⚡ Sekring Menara Pandang', meta: 'Komponen • Kota Selatan', desc: 'Mengaktifkan lampu suar darurat Menara Pandang.' });
+  if (RT.story.hasSchoolKey) items.push({ title: '🔑 Kunci Tata Usaha 1938', meta: 'Kunci • Sekolah', desc: 'Membuka lemari besi arsip Ruang Tata Usaha SMA Kolonial.' });
+  if (RT.player.carryingEmptyBottle) items.push({ title: '🧴 Botol Bensin Kosong', meta: 'Darurat', desc: 'Bawa ke SPBU atau Warung Mbah Sari untuk diisi bensin.' });
+  if (RT.player.carryingFullBottle) items.push({ title: '⛽ Botol Bensin Penuh', meta: 'Darurat', desc: 'Kembalilah ke mobil lalu tekan [E] untuk mengisi bensin.' });
+  CLUES.forEach((cl) => {
+    if (cl.collected) {
+      items.push({ title: `🔎 ${cl.title}`, meta: 'Barang Bukti Raka', desc: cl.text });
+    }
+  });
+
+  wrap.innerHTML = '';
+  items.forEach((it) => {
+    const card = document.createElement('div');
+    card.className = 'inv-card';
+    card.innerHTML = `<div class="inv-card-title">${escapeDocHtml(it.title)}</div><div class="inv-card-meta">${escapeDocHtml(it.meta)}</div><div class="inv-card-desc">${escapeDocHtml(it.desc)}</div>`;
+    if (it.actionLabel && it.onAction) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'inv-card-btn';
+      btn.textContent = it.actionLabel;
+      btn.addEventListener('click', it.onAction);
+      card.appendChild(btn);
+    }
+    wrap.appendChild(card);
+  });
+}
+
+export function toggleInventoryModal(forceState, tab) {
+  if (!inventoryModal) return;
+  const shouldOpen = typeof forceState === 'boolean' ? forceState : !inventoryModal.classList.contains('open');
+  if (tab === 'items' || tab === 'docs') _activeInvTab = tab;
+  if (shouldOpen) {
+    mapModal.classList.remove('open');
+    modeModal.classList.remove('open');
+    renderInventoryContent();
+  }
+  inventoryModal.classList.toggle('open', shouldOpen);
+  updatePauseState();
+  checkOrientationHint();
+}
+
+document.getElementById('btn-doc-close')?.addEventListener('click', closeDocumentModal);
+document.getElementById('btn-inventory')?.addEventListener('click', () => toggleInventoryModal());
+document.getElementById('btn-inv-close')?.addEventListener('click', () => toggleInventoryModal(false));
+document.getElementById('inv-tab-items')?.addEventListener('click', () => { _activeInvTab = 'items'; renderInventoryContent(); });
+document.getElementById('inv-tab-docs')?.addEventListener('click', () => { _activeInvTab = 'docs'; renderInventoryContent(); });
 let _activePadlockCfg = null;
 let _padlockDigits = [0, 0, 0, 0];
 
@@ -1447,7 +1673,15 @@ export function openPadlockModal(opts) {
   const eEl = document.getElementById('puzzle-error-msg');
   if (tEl) tEl.textContent = opts.title || 'Gembok Kombinasi 4 Digit';
   if (sEl) sEl.textContent = opts.subtitle || 'Putar angka gembok sesuai petunjuk.';
-  if (hEl) hEl.textContent = opts.hintText || 'Cari petunjuk kombinasi angka di sekitar area.';
+  if (hEl) {
+    if (opts.hintText) {
+      hEl.textContent = opts.hintText;
+      hEl.style.display = 'block';
+    } else {
+      hEl.textContent = '';
+      hEl.style.display = 'none';
+    }
+  }
   if (eEl) eEl.textContent = '';
   renderPadlockWheels();
   puzzleModal.classList.add('open');
@@ -1493,44 +1727,46 @@ export function startHorrorPrologue() {
   RT.story.prologuePlayed = true;
   const sc = document.getElementById('story-curtain');
   if (sc) {
-    document.getElementById('curtain-time').textContent = '17:15 WIB • Hutan Alas Kabut, Jalur Selatan';
-    document.getElementById('curtain-quote').textContent = '"Kabut sore mulai turun lebih cepat dari biasanya..."';
+    document.getElementById('curtain-time').textContent = '20:45 WIB • Jalan Pohon Rindang, Jalur Selatan';
+    document.getElementById('curtain-quote').textContent = '"Rekaman radio Raka terputus tepat di dekat gapura Pasar Malam..."';
     sc.classList.add('show');
-    setTimeout(() => sc.classList.remove('show'), 2200);
+    setTimeout(() => sc.classList.remove('show'), 2400);
   }
   RT.sound.playHorrorSting();
+  RT.sound.setRadioStatic(0.45);
+  setTimeout(() => RT.sound.setRadioStatic(0), 2200);
   queueStoryBeats([
     {
-      speaker: 'Narator',
-      text: 'Pukul 17.15 WIB — Menjelang senja di Jalur Selatan, sinyal ponsel putus total dan kabut dingin mulai turun menyelimuti hutan.',
-      duration: 4.8
-    },
-    {
-      speaker: 'Pengemudi',
-      text: '"Pesan suara terakhir Raka terputus di tengah jalan: katanya kabut mendadak gelap dan ada yang mengetuk kaca mobilnya..."',
+      speaker: 'Rekaman Radio (Raka)',
+      text: '"...krrk—jangan lewati gapura kabut... mereka seret mobilku ke arah kebun teh! Jangan bunyikan klakson di depan pasar—krrrk..."',
       duration: 5.4
     },
     {
       speaker: 'Pengemudi',
-      text: '"Sebelum malam benar-benar gelap dan hujan turun, aku harus mampir ke Warung Mbah Sari di depan untuk mencari tahu ke mana Raka pergi."',
-      duration: 5.6
+      text: '"Sial, suaranya putus total! Itu suara Raka beberapa menit lalu sebelum ponselnya mati."',
+      duration: 4.5
+    },
+    {
+      speaker: 'Pengemudi',
+      text: '"Kabut semakin pekat. Aku harus mampir ke Warung Mbah Sari di depan dulu—siapa tahu Mbah melihat ke arah mana mobil Raka dibawa."',
+      duration: 5.4
     }
   ]);
 }
 
 export const WARUNG_LORE = [
-  '"Di Hutan Rindang ada Pondok Pembalak lama, di Lembah ada Perkampungan Tua yang ditinggal warga, lalu Dermaga Danau dan tanjakan Hutan Pinus tempat terakhir mobil Raka."',
-  '"Rumah Tetua di pojok Perkampungan Tua biasanya digembok. Cari kuncinya di sekitar Pos Ronda atau sumur sebelum masuk—tapi hati-hati, penjaganya sensitif terhadap cahaya senter dan langkah lari!"',
-  '"Saat mendengar langkahmu berderik atau detak jantung memburu, matikan senter (L), masuk semak atau dalam rumah kosong lalu jongkok (C) sampai dia menjauh!"'
+  '"Listrik Pasar Malam di simpang depan sengaja diputus Mandor malam ini. Kang Asep masih bertahan di pos jaga yang lampunya menyala redup."',
+  '"Ingat pantangan wilayah ini (*pamali*): jangan menginjak atau mengganggu sesajen dupa di alun-alun pasar, jangan membunyikan klakson di depan kios mati, dan jangan menyorot cermin rumah tua lama-lama."',
+  '"Kalau lampu sentermu mendadak berkedip atau terdengar langkah mendekat, matikan senter (L), masuk pos aman atau rumah kosong, lalu jongkok (C) sampai kabut tenang kembali."'
 ];
 
 export const HORROR_MONOLOGUES = [
-  'Apa itu tadi di pinggir jalan?! Kayak ada bayangan putih terikat di balik pohon...',
-  'Bukan orang... kain kafannya kotor berlumur tanah, dan matanya merah menatap ke sini!',
-  'Radio mobil sampai mendesis sendiri... Pasti ada sosok itu di sekitar sini!',
-  'Muncul lagi di kelokan berkabut?! Tenangkan dirimu, jangan sampai setirnya oleng...',
-  'Jantungku berdebar kencang... Rasanya dia terus mengawasi dari balik gelapnya hutan.',
-  'Sedikit lagi sampai... Jangan menoleh ke spion, fokus ke jalan dan keluar dari hutan ini!'
+  'Angin kabut berbau dupa menyengat... Rasanya ada sepasang mata mengawasi dari balik kegelapan.',
+  'Kenapa senterku berkedip sendiri? Jangan-jangan aku baru saja melanggar pantangan tempat ini...',
+  'Frekuensi radio mobil mendesis pelan, seolah menirukan suara ketukan di kaca pintu belakang!',
+  'Sesuatu berdiri diam di batas jarak lampu jauh?! Tetap tenang, jangan sampai kemudi oleng...',
+  'Jantungku berdegup keras. Setiap bangunan terbengkalai di jalur ini seperti menyembunyikan jejak Raka.',
+  'Portal berikutnya sudah di depan mata—pastikan semua berkas dan kunci sudah tersimpan di tas!'
 ];
 
 RT.player = {
@@ -1555,6 +1791,16 @@ RT.player = {
   carryingEmptyBottle: false,
   carryingFullBottle: false,
   caughtTimer: 0,
+  knockdown: false,
+  knockdownTimer: 0,
+  knockbackVx: 0,
+  knockbackVz: 0,
+  knockRoll: 0,
+  ghostGraceTimer: 0,
+  ghostMoanTimer: 0,
+  outdoorWalkTimer: 0,
+  postRainCricketCooldown: 0,
+  cricketEnv: 0,
   talkingTarget: null
 };
 
@@ -1588,25 +1834,25 @@ heldBottleGroup.add(bottleLiquidMesh);
 heldBottleGroup.visible = false;
 camera.add(heldBottleGroup);
 
-// Cohesive Ergonomic POV Right Hand & Forearm Holding Flashlight (oriented clearly into lower-right view)
+// Cohesive Ergonomic POV Left Hand & Forearm Holding Flashlight (oriented clearly into lower-left view, freeing right hand for weapons/props)
 export const povFlashlightGroup = new THREE.Group();
-povFlashlightGroup.position.set(0.19, -0.20, -0.37);
-povFlashlightGroup.rotation.set(0.04, 0.28, -0.10);
+povFlashlightGroup.position.set(-0.19, -0.20, -0.37);
+povFlashlightGroup.rotation.set(0.04, -0.28, 0.10);
 const skinMat = new THREE.MeshStandardMaterial({ color: 0xbf9376, roughness: 0.76, envMapIntensity: 0.08 });
 const gripMat = new THREE.MeshStandardMaterial({ color: 0x1c2024, roughness: 0.58, metalness: 0.28, envMapIntensity: 0.14 });
 const switchMat = new THREE.MeshStandardMaterial({ color: 0xd93b3b, roughness: 0.45, envMapIntensity: 0.12 });
 const strapMat = new THREE.MeshStandardMaterial({ color: 0x111315, roughness: 0.88 });
 
-// Smooth forearm entering naturally from bottom-right toward wrist
+// Smooth left forearm entering naturally from bottom-left toward wrist
 const armMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.036, 0.28, 8, 12), skinMat);
-armMesh.rotation.set(Math.PI * 0.46, 0.18, -0.32);
-armMesh.position.set(0.075, -0.075, 0.16);
+armMesh.rotation.set(Math.PI * 0.46, -0.18, 0.32);
+armMesh.position.set(-0.075, -0.075, 0.16);
 povFlashlightGroup.add(armMesh);
 
 // Contoured back-of-hand & palm wrapping seamlessly into grip
 const handPalm = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.046, 0.082), skinMat);
-handPalm.position.set(0.024, -0.008, 0.026);
-handPalm.rotation.set(0.08, 0.12, -0.14);
+handPalm.position.set(-0.024, -0.008, 0.026);
+handPalm.rotation.set(0.08, -0.12, 0.14);
 povFlashlightGroup.add(handPalm);
 
 // Ergonomic black flashlight body + flared lens head + red tactile switch + lanyard loop
@@ -1627,28 +1873,90 @@ const btnMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.006, 1
 btnMesh.position.set(0.0, 0.022, -0.040);
 bodyGroup.add(btnMesh);
 const strapLoop = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.0025, 6, 14, Math.PI * 1.3), strapMat);
-strapLoop.rotation.set(0.35, Math.PI * 0.5, 0);
-strapLoop.position.set(0.004, -0.022, 0.072);
+strapLoop.rotation.set(0.35, -Math.PI * 0.5, 0);
+strapLoop.position.set(-0.004, -0.022, 0.072);
 bodyGroup.add(strapLoop);
 povFlashlightGroup.add(bodyGroup);
 
-// Connected Thumb pressing right up behind/onto red button
+// Connected Left Thumb pressing right up behind/onto red button
 const thumbBase = new THREE.Mesh(new THREE.CapsuleGeometry(0.010, 0.034, 6, 10), skinMat);
-thumbBase.rotation.set(1.25, -0.10, 0.35);
-thumbBase.position.set(0.018, 0.018, -0.010);
+thumbBase.rotation.set(1.25, 0.10, -0.35);
+thumbBase.position.set(-0.018, 0.018, -0.010);
 povFlashlightGroup.add(thumbBase);
 
-// 4 Finger Bars tightly hugging the LEFT curved wall & underside of the cylinder grip (no detached beads!)
+// 4 Finger Bars tightly hugging the RIGHT curved wall & underside of the cylinder grip
 for (let fi = 0; fi < 4; fi++) {
   const fz = -0.044 + fi * 0.019;
   const ringWrap = new THREE.Mesh(new THREE.TorusGeometry(0.0235, 0.0085, 7, 12, Math.PI * 0.92), skinMat);
-  ringWrap.position.set(0.002, 0.004, fz);
-  ringWrap.rotation.z = Math.PI * 0.64; // Wraps cleanly across bottom & left side of cylinder barrel!
+  ringWrap.position.set(-0.002, 0.004, fz);
+  ringWrap.rotation.z = -Math.PI * 0.56;
   povFlashlightGroup.add(ringWrap);
 }
 
 povFlashlightGroup.visible = false;
 camera.add(povFlashlightGroup);
+
+// POV Right Hand Holding Forged Crowbar ("Linggis Besi") + POV Held Throw Object Preview
+export const povCrowbarGroup = new THREE.Group();
+povCrowbarGroup.position.set(0.22, -0.22, -0.40);
+povCrowbarGroup.rotation.set(0.18, -0.22, 0.12);
+{
+  const rArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.034, 0.27, 8, 12), skinMat);
+  rArm.rotation.set(Math.PI * 0.45, 0.14, -0.26);
+  rArm.position.set(0.068, -0.095, 0.16);
+  povCrowbarGroup.add(rArm);
+  const rPalm = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.048, 0.074), skinMat);
+  rPalm.position.set(0.012, -0.012, 0.024);
+  povCrowbarGroup.add(rPalm);
+
+  const cbIronMat = new THREE.MeshStandardMaterial({ color: 0x4b1d1c, roughness: 0.72, metalness: 0.35 });
+  const cbSteelMat = new THREE.MeshStandardMaterial({ color: 0x525a64, roughness: 0.58, metalness: 0.52 });
+  const cbShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.56, 6), cbIronMat);
+  cbShaft.rotation.x = -0.32;
+  cbShaft.position.set(0, 0.16, -0.10);
+  povCrowbarGroup.add(cbShaft);
+  const cbHook = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.014, 6, 12, Math.PI * 0.85), cbSteelMat);
+  cbHook.position.set(0, 0.40, -0.22);
+  cbHook.rotation.set(0.25, Math.PI * 0.5, 0.4);
+  povCrowbarGroup.add(cbHook);
+  const cbClaw = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.012, 0.07), cbSteelMat);
+  cbClaw.position.set(0, 0.43, -0.26);
+  cbClaw.rotation.x = 0.55;
+  povCrowbarGroup.add(cbClaw);
+}
+povCrowbarGroup.visible = false;
+camera.add(povCrowbarGroup);
+
+export const povCarriedGroup = new THREE.Group();
+povCarriedGroup.position.set(0.18, -0.24, -0.52);
+const _carryBarrelMesh = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.12, 0.12, 0.28, 12),
+  new THREE.MeshStandardMaterial({ color: 0x4b2f24, roughness: 0.86, metalness: 0.24 })
+);
+const _carryCrateMesh = new THREE.Mesh(
+  new THREE.BoxGeometry(0.24, 0.22, 0.24),
+  new THREE.MeshStandardMaterial({ color: 0x5c4732, roughness: 0.90 })
+);
+const _carryChairMesh = new THREE.Mesh(
+  new THREE.BoxGeometry(0.20, 0.28, 0.20),
+  new THREE.MeshStandardMaterial({ color: 0x4e3926, roughness: 0.90 })
+);
+povCarriedGroup.add(_carryBarrelMesh, _carryCrateMesh, _carryChairMesh);
+povCarriedGroup.visible = false;
+camera.add(povCarriedGroup);
+
+export function syncPovCarriedMesh(prop) {
+  if (!prop) {
+    povCarriedGroup.visible = false;
+    return;
+  }
+  povCarriedGroup.visible = true;
+  const isB = prop.kind === 'barrel' || !!prop.canRoll;
+  const isCh = prop.kind === 'chair';
+  _carryBarrelMesh.visible = isB;
+  _carryChairMesh.visible = isCh;
+  _carryCrateMesh.visible = !isB && !isCh;
+}
 
 // World position of Mbah Sari's head & counter spot for facing & interaction range
 warungGroup.updateMatrixWorld(true);
@@ -1767,21 +2075,21 @@ export function startWarungDialogue() {
   RT.player.talkingTarget = { x: _mbahWorldPos.x, z: _mbahWorldPos.z };
   RT.touchState.left = false; RT.touchState.right = false; RT.touchState.gas = false; RT.touchState.brake = false; RT.touchState.sprint = false;
   updateStoryUI();
-  if (RT.story.cluesFound >= 5 && !RT.story.finished) {
-    showSubtitle('Mbah Sari', `"Kamu sudah membawa ${RT.story.cluesFound} dari 6 bukti Raka... Waktunya keluar menuju fajar! Mau istirahat sebentar atau selesaikan perjalanan sekarang?"`, [
-      { label: '1. 🌅 Selesaikan Misi Sekarang', onSelect: () => { closeWarungDialogue(); triggerEnding(); } },
+  if ((RT.story.unlockedStage || 1) >= 7 && RT.story.schoolArchiveRead && !RT.story.finished) {
+    showSubtitle('Mbah Sari', '"Kamu sudah membawa semua berkas & kebenaran tentang Raka hingga Sekolah 1938... Mau beristirahat sekarang dan akhiri perjalanan?"', [
+      { label: '1. 🌅 Selesaikan Perjalanan Sekarang', onSelect: () => { closeWarungDialogue(); triggerEnding(); } },
       { label: '2. ☕ Minum Kopi & Cek Pilihan Warung', onSelect: () => showWarungMenuLine('"Silakan, ambil napas dulu..."') },
       { label: 'E. 🚶 Pamit ke Mobil', isLeave: true, onSelect: closeWarungDialogue }
     ]);
-  } else if (RT.story.cluesFound > 0) {
-    showWarungMenuLine(`"Kamu sudah ketemu ${RT.story.cluesFound} dari 6 barang Raka! Terus periksa Pondok, Perkampungan Tua, Dermaga, dan Pinus—jangan lupa temui Pak Darma di Kampung Tengah kalau belum."`);
+  } else if (RT.story.visitedWarung && (RT.story.unlockedStage || 1) >= 2) {
+    showWarungMenuLine(`"Stage ${RT.story.unlockedStage} sudah terbuka. Terus ikuti petunjuk misi aktif di HUD & lingkaran merah di peta, serta jaga selalu pantangan malam!"`);
   } else {
-    showSubtitle('Pengemudi', '"Permisi Mbah... Langit sudah mulai gelap. Apa Mbah lihat mobil teman saya Raka lewat sini?"', [
+    showSubtitle('Pengemudi', '"Permisi Mbah... Tadi radio saya sempat menangkap pesan suara Raka terputus. Apa Mbah lihat mobilnya lewat?"', [
       {
         label: 'E / Lanjut percakapan...',
         onSelect: () => showWarungMenuLine((RT.story.unlockedStage || 1) === 1
-          ? '"Mobil Raka tadi sempat berhenti di depan Pasar Malam Desa Berkabut tepat di cabang kanan depan! Masuk lewat Gapura Pasar Malam, temui Kang Asep di alun-alun, lalu cari kunci brankas Mandor di Kampung Pemetik Teh untuk membuka jalur Stage 2."'
-          : '"Tadi sore mobil Raka melaju menuju sektor selanjutnya! Ikuti petunjuk misi aktif di HUD agar bisa membuka setiap gerbang yang terkunci kabut."')
+          ? '"Iya Nak, mobil Raka sempat berhenti di simpang Pasar Malam Desa Berkabut tepat di depan! Listrik pasar padam total. Masuk ke sana, temui Kang Asep di pos yang lampunya masih redup, pulihkan panel listrik pasar, lalu telusuri Rumah Mandor. Ingat pamali: jangan ganggu sesajen atau membunyikan klakson sembarangan!"'
+          : '"Tadi sore mobil Raka melaju melewati gerbang selanjutnya! Ikuti petunjuk misi aktif di HUD dan lingkaran merah berkedip di peta agar semua segel terbuka."')
       }
     ]);
   }
@@ -1860,6 +2168,22 @@ export function showNpcWayfindingMenu(npc) {
 
 export function getNpcDialogChoices(npc) {
   const choices = [];
+  if (npc.id === 'kangAsep' && !RT.story.stage1HasPanelKeys) {
+    choices.push({
+      label: '1. 🔑 Minta Kunci Pintu Rumah Panel Listrik Pasar',
+      onSelect: () => {
+        RT.story.stage1KangAsepMet = true;
+        RT.story.stage1HasPanelKeys = true;
+        updateStoryUI();
+        RT.sound.playUnlock();
+        showToast('🔑 Kunci 3 Rumah Panel Pasar disimpan ke Tas!');
+        showSubtitle('Kang Asep', '"Ini segenggam kunci gembok untuk pintu Rumah Indische, Kios Pak Wira, dan Ruang Genset Bianglala! Semua pintu rumah panel memang kututup rapat biar tidak dimasuki sembarang orang. Baca urutan sakelarnya di Pos Retribusi depan!"', [
+          { label: '↩️ Kembali ke obrolan', onSelect: () => showSubtitle(npc.name, '"Ada lagi yang mau ditanyakan sebelum menyalakan panel?"', getNpcDialogChoices(npc)) },
+          { label: 'E. 🚶 Siap Kang, aku buka rumah panelnya!', isLeave: true, onSelect: closeWarungDialogue }
+        ]);
+      }
+    });
+  }
   if (npc.id === 'mangUjang' && !RT.story.treeCleared && !RT.story.hasChainsaw) {
     choices.push({
       label: '🪚 Pinjam Gergaji Mesin untuk Pohon Tumbang',
@@ -1943,7 +2267,7 @@ export function getNpcDialogChoices(npc) {
       onSelect: () => showNpcWayfindingMenu(npc)
     });
   }
-  const idxOffset = (npc.isGasKeeper ? 1 : 0) + (npc.isFuelVendor ? 1 : 0);
+  const idxOffset = (npc.isGasKeeper ? 1 : 0) + (npc.isFuelVendor ? 1 : 0) + (npc.id === 'kangAsep' && !RT.story.stage1HasPanelKeys ? 1 : 0);
   choices.push(
     {
       label: `${idxOffset + 1}. 🗣️ Tanya cerita tempat & kabut`,
@@ -2016,7 +2340,7 @@ export function startNpcDialogue(npc) {
 }
 
 const DRIVING_HINT_HTML = '<span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span> Mengemudi &nbsp;•&nbsp; <span class="kbd">E</span> Turun / Interaksi &nbsp;•&nbsp; <span class="kbd">Spasi</span> Drift &nbsp;•&nbsp; <span class="kbd">Q</span> Sein &nbsp;•&nbsp; <span class="kbd">F</span> Klakson &nbsp;•&nbsp; <span class="kbd">Tab</span> Peta &nbsp;•&nbsp; Seret Mouse: Tengok';
-const WALKING_HINT_HTML = '<span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span> Jalan &nbsp;•&nbsp; <span class="kbd">Shift</span> Lari &nbsp;•&nbsp; <span class="kbd">C</span> Jongkok &nbsp;•&nbsp; <span class="kbd">L</span> Senter &nbsp;•&nbsp; <span class="kbd">E</span> Interaksi / Masuk Mobil &nbsp;•&nbsp; <span class="kbd">Tab</span> Peta &nbsp;•&nbsp; Mouse: Tengok';
+const WALKING_HINT_HTML = '<span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span> Jalan &nbsp;•&nbsp; <span class="kbd">Shift</span> Lari &nbsp;•&nbsp; <span class="kbd">C</span> Jongkok &nbsp;•&nbsp; <span class="kbd">L</span> Senter &nbsp;•&nbsp; <span class="kbd">E</span> Interaksi / Angkat Benda &nbsp;•&nbsp; <span class="kbd">Klik Kiri</span> Pukul / Lempar &nbsp;•&nbsp; <span class="kbd">Tab</span> Peta';
 
 export function syncTouchLayoutForFoot() {
   const onFoot = !!RT.player.onFoot;
@@ -2189,11 +2513,25 @@ export function enterCarFromFoot() {
   RT.player.carryingEmptyBottle = false;
   RT.player.carryingFullBottle = false;
   RT.player.caughtTimer = 0;
+  RT.player.knockdown = false;
+  RT.player.knockdownTimer = 0;
+  RT.player.knockbackVx = 0;
+  RT.player.knockbackVz = 0;
+  RT.player.knockRoll = 0;
+  RT.player.ghostGraceTimer = 0;
+  RT.player.outdoorWalkTimer = 0;
+  RT.player.cricketEnv = 0;
   heldBottleGroup.visible = false;
-  document.getElementById('jumpscare-flash').classList.remove('active');
+  if (RT.carriedProp) dropCarriedProp();
+  syncPovCarriedMesh(null);
+  document.getElementById('jumpscare-flash')?.classList.remove('active');
+  document.getElementById('knockdown-overlay')?.classList.remove('open');
   flashlightSpot.intensity = 0;
+  flashlightBounce.intensity = 0;
   povFlashlightGroup.visible = false;
+  povCrowbarGroup.visible = false;
   deactivateHunterPocong();
+  RT.sound?.setGhostWhisper?.(0);
   exteriorBodyGroup.visible = false;
   cockpitGroup.visible = RT.camMode === 0;
   RT.mouseState.lookYaw = 0;
@@ -2202,11 +2540,41 @@ export function enterCarFromFoot() {
   if (refilledFromBottle) {
     RT.sound.playCheckpointChime();
     showSubtitle('Pengemudi', '"Bensin dari botol berhasil dituang! Mesinnya menyala lagi—sebaiknya langsung isi penuh saat lewat Pom Bensin atau Warung."', null, 5.0);
+  } else if (RT.story.mode === 'horror' && RT.story.stage1SafeUnlocked && !RT.story.stage1CarTwistShown) {
+    RT.story.stage1CarTwistShown = true;
+    RT.sound.playHorrorSting();
+    RT.sound.setRadioStatic(0.40);
+    setTimeout(() => RT.sound.setRadioStatic(0), 2000);
+    showToast('✋ Bekas telapak tangan berkabut muncul sebentar di kaca depan!');
+    showSubtitle('Pengemudi', '"Hah?! Ada bekas telapak tangan basah di kaca depan... Dan radio berdesis dari arah Gapura Kebun Teh Atas! Aku harus ke Stage 2 sekarang!"', null, 5.8);
   }
 }
 
+export function triggerSompralViolation(reason, severity = 1) {
+  if (!RT.story || RT.story.mode !== 'horror') return;
+  RT.story.sompralCount = (RT.story.sompralCount || 0) + severity;
+  RT.story.sanity = Math.max(8, (RT.story.sanity ?? 100) - 10 * severity);
+  RT.story.flickerTimer = Math.max(RT.story.flickerTimer || 0, 3.6);
+  const ff = document.getElementById('fail-flash');
+  if (ff) {
+    ff.classList.add('active');
+    setTimeout(() => ff.classList.remove('active'), 320);
+  }
+  RT.sound.playHorrorSting();
+  RT.sound.setRadioStatic(0.38);
+  setTimeout(() => RT.sound.setRadioStatic(0), 1600);
+  showToast(`⚠️ Pantangan Dilanggar (Sompral ${RT.story.sompralCount}): ${reason}`);
+  showSubtitle('Pantangan Desa (Pamali)', `"${reason} Udara mendadak dingin—senter berkedip dan sesuatu mulai mencarimu di balik kabut!"`, null, 4.8);
+  if (RT.story.sompralCount >= 2 && !hunterPocong.active) {
+    const px = RT.player.onFoot ? RT.player.x : RT.car.x;
+    const pz = RT.player.onFoot ? RT.player.z : RT.car.z;
+    triggerPocongAmbush(px, pz, null, RT.story.sompralCount >= 3, !RT.player.onFoot);
+  }
+  updateStoryUI();
+}
+
 export function getAvailableAction() {
-  if (RT.isPaused || RT.player.caughtTimer > 0) return null;
+  if (RT.isPaused || RT.player.caughtTimer > 0 || RT.player.knockdown) return null;
   if (RT.player.onFoot) {
     if (RT.player.inDialogue) {
       if (RT.activeDialogueChoices && RT.activeDialogueChoices.length === 1) {
@@ -2296,6 +2664,13 @@ export function getAvailableAction() {
       if (RT.player.carryingFullBottle) return { type: 'enter-car', label: 'Tuang Botol Bensin & Masuk Mobil' };
       if (RT.story.mode === 'horror' && RT.story.fuel <= 0.2) return { type: 'enter-car', label: 'Masuk Mobil (Bensin Kosong)' };
       return { type: 'enter-car', label: 'Masuk ke Mobil (Zona Aman)' };
+    }
+    if (RT.carriedProp) {
+      return { type: 'drop-prop', label: `📦 Taruh ${getPropDisplayName(RT.carriedProp)} (Klik Kiri: Lempar)` };
+    }
+    const nearProp = findNearbyThrowableProp(RT.player.x, RT.player.z, RT.player.y, 2.35);
+    if (nearProp) {
+      return { type: 'pickup-prop', prop: nearProp, label: `📦 Angkat ${getPropDisplayName(nearProp)} (Lempar Klik Kiri)` };
     }
     return null;
   }
@@ -2411,6 +2786,19 @@ export function executeAction(act) {
     if (cl.mesh) cl.mesh.visible = false;
     RT.story.cluesFound += 1;
     RT.sound.playCollectClue();
+    if (cl.id === 2 || cl.id === 3) {
+      saveDocToInventory({
+        id: `clue-doc-${cl.id}`,
+        title: cl.title,
+        source: 'Barang Bukti Raka',
+        style: 'handwritten',
+        header: cl.id === 3 ? 'BUKU HARIAN RAKA' : 'BALIK FOTO LAMA',
+        subHeader: 'Tulisan Tangan Raka',
+        lines: [cl.text],
+        stamp: 'BUKTI',
+        footerNote: 'Tersimpan di Tas Barang Temuan.'
+      });
+    }
     showSubtitle('Pengemudi', `"(${RT.story.cluesFound}/6) ${cl.title}: ${cl.text}"`, null, 6.2);
     if (cl.highRisk) {
       const zObj = exploreZones.find((ez) => ez.id === cl.zoneId);
@@ -2419,6 +2807,10 @@ export function executeAction(act) {
     updateStoryUI();
   } else if (act.type === 'sector-interact' && act.sectorItem) {
     act.sectorItem.onInteract();
+  } else if (act.type === 'pickup-prop' && act.prop) {
+    pickupEnvironmentProp(act.prop);
+  } else if (act.type === 'drop-prop') {
+    dropCarriedProp();
   } else if (act.type === 'dialogue-next' && RT.activeDialogueChoices && RT.activeDialogueChoices[0]) {
     RT.activeDialogueChoices[0].onSelect();
   } else if (act.type === 'dialogue-close') closeWarungDialogue();
@@ -2460,6 +2852,8 @@ export function updateStoryUI() {
         if (RT.story.hasCrowbar) parts.push('🧰Linggis');
         if (RT.story.bandages > 0) parts.push(`🩹${RT.story.bandages}`);
         if (RT.story.stage1HasPortalKey && !RT.story.stage1PortalOpened) parts.push('🔑Portal');
+        const docCnt = Array.isArray(RT.story.collectedDocs) ? RT.story.collectedDocs.length : 0;
+        if (docCnt > 0) parts.push(`📄${docCnt}`);
         gib.textContent = parts.join(' ');
       }
       const fgb = document.getElementById('foot-gear-badge');
@@ -2485,18 +2879,20 @@ export function updateStoryUI() {
     pasar: {
       done: RT.story.stage1HasPortalKey,
       label: 'Stage 1 — Pasar Malam & Kampung Teh',
-      tag: RT.story.stage1HasPortalKey ? 'Tuntas ✓' : (RT.story.hasCrowbar ? 'Brankas' : (RT.story.stage1KangAsepMet ? 'Kampung' : 'Pasar')),
+      tag: RT.story.stage1HasPortalKey ? 'Tuntas ✓' : (RT.story.hasCrowbar ? 'Brankas' : ((RT.story.stage1KangAsepMet && RT.story.stage1HasPanelKeys) ? 'Kampung' : 'Pasar')),
       objHint: RT.story.stage1HasPortalKey
         ? '🏁 Stage 1 Selesai! Kendarai mobil menuju Gapura Stage 2 (Perkebunan Teh Berteras)!'
-        : (RT.story.stage1KangAsepMet
-          ? (RT.story.hasCrowbar
-            ? (RT.story.stage1CalendarRead && RT.story.stage1ReceiptRead
-              ? '🔐 Buka Brankas 4-Digit di Ruang Kerja Rumah Mandor!'
-              : (!RT.story.stage1ReceiptRead
-                ? '🧾 Baca Nota Teh di Los Gudang Pasar & cek Kalender di Rumah Mandor!'
-                : '📅 Masuk Rumah Mandor Kampung Teh & cek Kalender Dinding untuk 2 angka awal!'))
-            : '🧰 Ambil Linggis Besi di Gudang Perkakas Kampung Pemetik Teh!')
-          : '🛒 Datangi Alun-Alun Pasar Malam & temui Kang Asep!')
+        : (RT.story.stage1KangAsepMet && RT.story.stage1HasPanelKeys
+          ? (!RT.story.stage1MarketPowerOn
+            ? '⚡ Buka & nyalakan 3 Tuas Listrik di rumah panel Pasar Malam untuk membuka Los Gudang!'
+            : (RT.story.hasCrowbar
+              ? (RT.story.stage1CalendarRead && RT.story.stage1ReceiptRead
+                ? '🔐 Gabungkan [Tanggal Kalender] + [Nomor Seri Faktur] di Brankas Rumah Mandor!'
+                : (!RT.story.stage1ReceiptRead
+                  ? '🧾 Masuk Los Gudang Pasar yang sudah terbuka & baca Nota Pengiriman Teh!'
+                  : '📅 Masuk Rumah Mandor Kampung Teh, periksa Kalender & waspadai Loteng!'))
+              : '🧰 Ambil Linggis Besi di Gudang Perkakas Kampung Pemetik Teh!'))
+          : '🛒 Temui Kang Asep di pos redup Pasar Malam & minta kunci rumah panel!')
     },
     kebun_teh: {
       done: RT.story.teaWarehouseChecked,
@@ -2548,11 +2944,12 @@ export function updateStoryUI() {
     if (key === 'pasar') {
       return [
         { done: RT.story.visitedWarung, active: !RT.story.visitedWarung, label: 'Mampir Warung Mbah Sari', tag: 'Hutan Awal' },
-        { done: RT.story.stage1KangAsepMet, active: RT.story.visitedWarung && !RT.story.stage1KangAsepMet, label: 'Masuk Gapura & Temui Kang Asep', tag: 'Pasar Malam' },
-        { done: RT.story.stage1ReceiptRead, active: RT.story.stage1KangAsepMet && !RT.story.stage1ReceiptRead, label: 'Baca Nota Pembelian Teh', tag: 'Los Gudang' },
+        { done: RT.story.stage1KangAsepMet && RT.story.stage1HasPanelKeys, active: RT.story.visitedWarung && !(RT.story.stage1KangAsepMet && RT.story.stage1HasPanelKeys), label: 'Temui Kang Asep & Minta Kunci Panel', tag: 'Pasar Malam' },
+        { done: RT.story.stage1MarketPowerOn, active: RT.story.stage1KangAsepMet && RT.story.stage1HasPanelKeys && !RT.story.stage1MarketPowerOn, label: 'Pulihkan 3 Tuas Listrik Pasar', tag: 'Los & Bianglala' },
+        { done: RT.story.stage1ReceiptRead, active: RT.story.stage1MarketPowerOn && !RT.story.stage1ReceiptRead, label: 'Baca Nota Seri Teh (Los Gudang)', tag: 'Los Gudang' },
         { done: RT.story.hasCrowbar, active: RT.story.stage1KangAsepMet && !RT.story.hasCrowbar, label: 'Ambil Linggis Besi', tag: 'Kampung Teh' },
         { done: RT.story.stage1CalendarRead, active: RT.story.stage1KangAsepMet && !RT.story.stage1CalendarRead, label: 'Cek Kalender Merah Mandor', tag: 'Rumah Mandor' },
-        { done: RT.story.stage1SafeUnlocked, active: RT.story.hasCrowbar && RT.story.stage1CalendarRead && RT.story.stage1ReceiptRead && !RT.story.stage1SafeUnlocked, label: 'Buka Brankas 4-Digit Mandor', tag: 'Kunci Stage 2' }
+        { done: RT.story.stage1SafeUnlocked, active: RT.story.hasCrowbar && RT.story.stage1CalendarRead && RT.story.stage1ReceiptRead && !RT.story.stage1SafeUnlocked, label: 'Buka Brankas 4-Digit & Kabur', tag: 'Kunci Stage 2' }
       ];
     }
     if (key === 'kebun_teh') {
@@ -2646,6 +3043,7 @@ export function triggerEnding() {
   if (RT.player.onFoot) enterCarFromFoot();
   closeWarungDialogue();
   deactivateHunterPocong();
+  RT.sound?.setGhostWhisper?.(0);
   RT.car.speed = 0; RT.car.knockVx = 0; RT.car.knockVz = 0;
   // Park car smoothly just outside Warung Mbah Sari facing morning light
   placeCarAtFrame(Math.floor(0.141 * ROAD_SAMPLES));
@@ -2688,13 +3086,24 @@ export function resetHorrorCampaign() {
   RT.story.hasSchoolKey = false; RT.story.schoolArchiveRead = false;
   RT.story.currentStage = 1; RT.story.unlockedStage = 1;
   RT.story.hp = 100; RT.story.bandages = 0; RT.story.hasCrowbar = false; RT.story.hasCameraRaka = false; RT.story.activeGear = 'flashlight';
-  RT.story.stage1KangAsepMet = false; RT.story.stage1MandorCode = String(1000 + Math.floor(Math.random() * 8999));
+  RT.story.stage1KangAsepMet = false;
+  RT.story.stage1HasPanelKeys = false;
+  const _dHead = 11 + Math.floor(Math.random() * 18); // Calendar day 11..28
+  const _dTail = 10 + Math.floor(Math.random() * 89); // Invoice serial 10..98
+  RT.story.stage1MandorCode = `${_dHead}${_dTail}`;
   RT.story.stage1ReceiptRead = false; RT.story.stage1CalendarRead = false;
   RT.story.stage1SafeUnlocked = false; RT.story.stage1HasPortalKey = false;
   RT.story.stage1PortalOpened = false; RT.story.stage1WarehouseOfficePrized = false;
+  RT.story.sompralCount = 0; RT.story.stage1PowerMask = 0; RT.story.stage1MarketPowerOn = false;
+  RT.story.stage1MandorPhotoFound = false; RT.story.stage1FrontDoorLocked = false; RT.story.stage1CarTwistShown = false;
+  RT.story.collectedDocs = [];
   closePadlockModal();
+  closeDocumentModal();
+  toggleInventoryModal(false);
+  clearCombatZombies();
+  syncPovCarriedMesh(null);
   if (window.__GAME_SECTOR_SYS) window.__GAME_SECTOR_SYS.unloadActiveOuterSector();
-  RT.story.clockMinutes = 20 * 60 + 45; RT.story.weatherMode = 'fog'; RT.story.weatherTimer = 16; RT.story.lastEnvPhase = -1;
+  RT.story.clockMinutes = 20 * 60 + 45; RT.story.weatherMode = 'fog'; RT.story.weatherTimer = 120; RT.story.lastEnvPhase = -1;
   RT.devManualTimeOverride = false;
   if (typeof fallenTreeObj !== 'undefined') fallenTreeObj.group.visible = true;
   walkBoxes.forEach((wb) => { if (wb.keyTag === 'fallen-tree-block' || wb.keyTag === 'landslide-block') wb.enabled = true; });
@@ -2704,6 +3113,7 @@ export function resetHorrorCampaign() {
   RT.story.finished = false; RT.story.prologuePlayed = false;
   RT.story.lowFuelWarned = false; RT.story.emptyFuelWarned = false;
   RT.player.carryingEmptyBottle = false; RT.player.carryingFullBottle = false;
+  RT.player.outdoorWalkTimer = 0; RT.player.postRainCricketCooldown = 0; RT.player.cricketEnv = 0;
   RT.player.roadAmbushTimer = 0; heldBottleGroup.visible = false;
   RT.story.caughtCount = 0; RT.story.ghostEncounters = 0; RT.story.totalSeconds = 0;
   RT.story.flickerTimer = 0; RT.story.heartbeatTimer = 0;
@@ -2711,6 +3121,7 @@ export function resetHorrorCampaign() {
   randomizeHorrorLoot();
   randomizeRoadGhosts();
   deactivateHunterPocong();
+  RT.sound?.setGhostWhisper?.(0);
   placeCarAtFrame(Math.floor(0.02 * ROAD_SAMPLES));
   setRain(false);
   applyTimePreset(3);
@@ -2737,6 +3148,7 @@ export function setStoryMode(mode) {
   if (villageKeyItem && villageKeyItem.mesh) villageKeyItem.mesh.visible = isHorror && !villageKeyItem.collected;
   if (!isHorror) {
     deactivateHunterPocong();
+  RT.sound?.setGhostWhisper?.(0);
     RT.sound.setRadioStatic(0);
   }
   GHOSTS.forEach((gh) => {
@@ -2772,13 +3184,14 @@ export function checkOrientationHint() {
   if (!rh) return;
   const isPortraitMobile = RT.isMobileDevice && window.innerHeight > window.innerWidth;
   const endModal = document.getElementById('ending-modal');
-  const modalOpen = mapModal.classList.contains('open') || modeModal.classList.contains('open') || (puzzleModal && puzzleModal.classList.contains('open')) || (endModal && endModal.classList.contains('open')) || !document.getElementById('overlay').classList.contains('hidden');
+  const modalOpen = mapModal.classList.contains('open') || modeModal.classList.contains('open') || (puzzleModal && puzzleModal.classList.contains('open')) || (docModal && docModal.classList.contains('open')) || (inventoryModal && inventoryModal.classList.contains('open')) || (endModal && endModal.classList.contains('open')) || !document.getElementById('overlay').classList.contains('hidden');
   rh.classList.toggle('show', RT.gameStarted && isPortraitMobile && !RT.rotateHintDismissed && !modalOpen);
 }
 
 export function updatePauseState() {
   const endModal = document.getElementById('ending-modal');
-  RT.isPaused = mapModal.classList.contains('open') || modeModal.classList.contains('open') || (puzzleModal && puzzleModal.classList.contains('open')) || (endModal && endModal.classList.contains('open')) || !document.getElementById('overlay').classList.contains('hidden');
+  const introEl = document.getElementById('intro-cinematic');
+  RT.isPaused = mapModal.classList.contains('open') || modeModal.classList.contains('open') || (puzzleModal && puzzleModal.classList.contains('open')) || (docModal && docModal.classList.contains('open')) || (inventoryModal && inventoryModal.classList.contains('open')) || (endModal && endModal.classList.contains('open')) || Boolean(introEl && introEl.classList.contains('intro-active')) || !document.getElementById('overlay').classList.contains('hidden');
 }
 
 export function toggleFullMap(forceState) {
@@ -2828,6 +3241,9 @@ RT.hooks.resetHorrorCampaign = resetHorrorCampaign;
 RT.hooks.setStoryMode = setStoryMode;
 RT.hooks.getAvailableAction = getAvailableAction;
 RT.hooks.executeAction = executeAction;
+RT.hooks.openDocumentModal = openDocumentModal;
+RT.hooks.closeDocumentModal = closeDocumentModal;
+RT.hooks.triggerSompralViolation = triggerSompralViolation;
 RT.hooks.drawRouteMap = drawRouteMap;
 RT.hooks.setRain = setRain;
 RT.hooks.applyTimePreset = applyTimePreset;

@@ -27,15 +27,46 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     cross.position.set(px, 17, -10); g.add(cross);
   }
 
-  const trafoMat = new T.MeshStandardMaterial({ color: 0x475569, metalness: 0.65, roughness: 0.35 });
+  const trafoMat = new T.MeshStandardMaterial({ color: 0x272e33, metalness: 0.22, roughness: 0.88, envMapIntensity: 0.01 });
+  const trafoFinMat = new T.MeshStandardMaterial({ color: 0x1b2024, metalness: 0.22, roughness: 0.90, envMapIntensity: 0.01 });
+  const porcelainMat = new T.MeshStandardMaterial({ color: 0x572614, roughness: 0.78, metalness: 0.12 });
   for (const tx of [-9.5, 0, 9.5]) {
     for (const tz of [-5.0, 2.5]) {
-      const trBody = new T.Mesh(new T.BoxGeometry(3.2, 2.8, 2.5), trafoMat);
-      trBody.position.set(tx, 1.5, tz); g.add(trBody);
-      for (const ix of [-0.8, 0, 0.8]) {
-        const ins = new T.Mesh(new T.CylinderGeometry(0.16, 0.22, 1.25, 8), new T.MeshStandardMaterial({ color: 0x991b1b }));
-        ins.position.set(tx + ix, 3.4, tz); g.add(ins);
+      const trGrp = new T.Group();
+      trGrp.position.set(tx, 0.28, tz);
+      const plinth = new T.Mesh(new T.BoxGeometry(3.4, 0.28, 2.7), mats.industrialConcreteMat);
+      plinth.position.y = 0.14; trGrp.add(plinth);
+      const trBody = new T.Mesh(new T.BoxGeometry(2.6, 2.35, 2.0), trafoMat);
+      trBody.position.y = 1.45; trGrp.add(trBody);
+      // Side cooling radiator fins
+      for (const sx of [-1.46, 1.46]) {
+        for (let f = -2; f <= 2; f++) {
+          const fin = new T.Mesh(new T.BoxGeometry(0.28, 1.95, 0.09), trafoFinMat);
+          fin.position.set(sx, 1.42, f * 0.34); trGrp.add(fin);
+        }
       }
+      // Top cylindrical oil conservator tank + steel brackets
+      const tank = new T.Mesh(new T.CylinderGeometry(0.42, 0.42, 2.2, 12), trafoFinMat);
+      tank.rotation.z = Math.PI / 2; tank.position.set(0, 3.05, -0.45); trGrp.add(tank);
+      for (const bx of [-0.75, 0.75]) {
+        const brk = new T.Mesh(new T.BoxGeometry(0.10, 0.45, 0.12), trafoFinMat);
+        brk.position.set(bx, 2.75, -0.45); trGrp.add(brk);
+      }
+      // Ribbed high-voltage ceramic insulators on top
+      for (const ix of [-0.72, 0, 0.72]) {
+        const stalk = new T.Mesh(new T.CylinderGeometry(0.10, 0.15, 1.15, 8), porcelainMat);
+        stalk.position.set(ix, 3.20, 0.42); trGrp.add(stalk);
+        for (const dy of [2.88, 3.16, 3.44]) {
+          const disc = new T.Mesh(new T.CylinderGeometry(0.21, 0.21, 0.08, 10), porcelainMat);
+          disc.position.set(ix, dy, 0.42); trGrp.add(disc);
+        }
+      }
+      // Front steel control panel cabinet + dial gauge
+      const ctrlBox = new T.Mesh(new T.BoxGeometry(0.92, 1.15, 0.30), trafoFinMat);
+      ctrlBox.position.set(0, 1.32, 1.14); trGrp.add(ctrlBox);
+      const gauge = new T.Mesh(new T.CircleGeometry(0.12, 12), new T.MeshStandardMaterial({ color: 0x6f747a, roughness: 0.88 }));
+      gauge.position.set(-0.22, 1.56, 1.30); trGrp.add(gauge);
+      g.add(trGrp);
       addWorldWallCollider(g, tx, tz, rotY, 1.75, 1.4, 'gardu-trafo');
     }
   }

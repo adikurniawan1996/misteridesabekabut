@@ -1,7 +1,11 @@
 import type * as THREE from 'three';
 import type { SectorApi } from '../types/sector';
+import { RT } from '../core/runtime';
+import { createContactShadowMesh, enableHierarchyShadows, isMobileDevice } from '../core/textures';
 
 export interface DynamicProp {
+  kind?: 'chair' | 'crate' | 'barrel';
+  pickedUp?: boolean;
   wx: number;
   wz: number;
   baseY: number;
@@ -72,11 +76,130 @@ export function createSectorEnvHelpers(api: SectorApi) {
   let smoothedDark = 0;
   let enterHintShown = false;
 
-  const plasterDarkMat = new T.MeshStandardMaterial({ color: 0x9e988a, roughness: 0.94, envMapIntensity: 0.03 });
-  const timberDarkMat = new T.MeshStandardMaterial({ color: 0x3b291c, roughness: 0.88, envMapIntensity: 0.04 });
-  const steelMat = new T.MeshStandardMaterial({ color: 0x64748b, roughness: 0.42, metalness: 0.72 });
-  const ironBarMat = new T.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.52, metalness: 0.45 });
-  const paperNoteMat = new T.MeshStandardMaterial({ color: 0xe7dec8, roughness: 0.85 });
+  const plasterDarkMat = new T.MeshStandardMaterial({ color: 0x545048, map: mats.colonialIntMat?.map || null, roughness: 0.98, envMapIntensity: 0.01 });
+  const timberDarkMat = new T.MeshStandardMaterial({
+    color: 0x56483a,
+    map: mats.expWallDarkPlankMat?.map || null,
+    normalMap: mats.expWallDarkPlankMat?.normalMap || null,
+    roughness: 0.97,
+    envMapIntensity: 0.01
+  });
+  const steelMat = new T.MeshStandardMaterial({ color: 0x2b3036, roughness: 0.88, metalness: 0.20, envMapIntensity: 0.01 });
+  const ironBarMat = new T.MeshStandardMaterial({ color: 0x4d1f1d, roughness: 0.86, metalness: 0.20, envMapIntensity: 0.01 });
+  const paperNoteMat = new T.MeshStandardMaterial({ color: 0x9b927d, roughness: 0.94, envMapIntensity: 0.01 });
+
+  const makeCobwebTex = () => {
+    const sz = 128, c = document.createElement('canvas'); c.width = sz; c.height = sz;
+    const ctx = c.getContext('2d');
+    if (ctx) {
+      ctx.clearRect(0, 0, sz, sz);
+      // Anchor radial silk spokes from top-left corner (0,0) across diagonal corner triangle
+      const spokes = 7;
+      ctx.strokeStyle = 'rgba(218, 224, 228, 0.52)';
+      ctx.lineWidth = 1.1;
+      for (let i = 0; i < spokes; i++) {
+        const ang = (i / (spokes - 1)) * (Math.PI * 0.48) + 0.02;
+        ctx.beginPath();
+        ctx.moveTo(2, 2);
+        ctx.lineTo(2 + Math.cos(ang) * 124, 2 + Math.sin(ang) * 124);
+        ctx.stroke();
+      }
+      // Sagging concentric silk arcs
+      ctx.strokeStyle = 'rgba(205, 212, 218, 0.38)';
+      ctx.lineWidth = 0.9;
+      for (let r = 18; r <= 108; r += 16) {
+        ctx.beginPath();
+        for (let i = 0; i < spokes; i++) {
+          const ang = (i / (spokes - 1)) * (Math.PI * 0.48) + 0.02;
+          const x = 2 + Math.cos(ang) * r;
+          const y = 2 + Math.sin(ang) * r;
+          if (i === 0) ctx.moveTo(x, y);
+          else {
+            const prevA = ((i - 1) / (spokes - 1)) * (Math.PI * 0.48) + 0.02;
+            const mx = 2 + Math.cos((prevA + ang) * 0.5) * (r * 0.88);
+            const my = 2 + Math.sin((prevA + ang) * 0.5) * (r * 0.88);
+            ctx.quadraticCurveTo(mx, my, x, y);
+          }
+        }
+        ctx.stroke();
+      }
+    }
+    const tex = new T.CanvasTexture(c);
+    tex.needsUpdate = true;
+    return tex;
+  };
+  const cobwebMat = new T.MeshStandardMaterial({
+    map: makeCobwebTex(),
+    transparent: true,
+    opacity: 0.78,
+    depthWrite: false,
+    roughness: 0.95,
+    side: T.DoubleSide
+  });
+  const cobwebGeo = new T.PlaneGeometry(1.1, 1.1);
+
+  const addCobweb = (
+    parent: THREE.Group, x: number, y: number, z: number,
+    rotY = 0, scale = 1, rotX = 0
+  ) => {
+    const m = new T.Mesh(cobwebGeo, cobwebMat);
+    m.position.set(x, y, z);
+    m.rotation.set(rotX, rotY, 0);
+    m.scale.setScalar(scale);
+    parent.add(m);
+    return m;
+  };
+
+  const addCobwebCornerCluster = (
+    parent: THREE.Group, minX: number, maxX: number, minZ: number, maxZ: number,
+    ceilingY: number, scale = 0.95
+  ) => {
+    const o = 0.42 * scale;
+    const cy = ceilingY - 0.46 * scale;
+    addCobweb(parent, minX + o, cy, minZ + o, Math.PI * 0.25, scale, 0.22);
+    addCobweb(parent, maxX - o, cy, minZ + o, -Math.PI * 0.25, scale, 0.22);
+    addCobweb(parent, minX + o, cy, maxZ - o, Math.PI * 0.75, scale, 0.22);
+    addCobweb(parent, maxX - o, cy, maxZ - o, -Math.PI * 0.75, scale, 0.22);
+  };
+
+  const makeTinCanTex = () => {
+    const sz = 128, c = document.createElement('canvas'); c.width = sz; c.height = sz;
+    const ctx = c.getContext('2d');
+    if (ctx) {
+      ctx.fillStyle = '#47494b'; ctx.fillRect(0, 0, sz, sz);
+      // Faded peeling vintage food/oil tin label band
+      ctx.fillStyle = '#6c5d47'; ctx.fillRect(0, 24, sz, 78);
+      ctx.fillStyle = '#5c2623'; ctx.fillRect(0, 24, sz, 14);
+      ctx.fillRect(0, 88, sz, 14);
+      for (let r = 0; r < 14; r++) {
+        const px = (r * 23) % sz, py = (r * 37) % sz;
+        const g = ctx.createRadialGradient(px, py, 1, px, py, 14);
+        g.addColorStop(0, 'rgba(54,28,14,0.34)');
+        g.addColorStop(1, 'rgba(54,28,14,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, 14, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    const t = new T.CanvasTexture(c);
+    t.encoding = T.sRGBEncoding;
+    return t;
+  };
+  const tinCanMat = new T.MeshStandardMaterial({ map: makeTinCanTex(), roughness: 0.88, metalness: 0.20, envMapIntensity: 0.01 });
+  const tinCanGeo = new T.CylinderGeometry(0.055, 0.055, 0.13, 10);
+  const spawnTinCanCluster = (parent: THREE.Group, lx: number, lz: number, yBase: number, count = 3) => {
+    for (let i = 0; i < count; i++) {
+      const m = new T.Mesh(tinCanGeo, tinCanMat);
+      const a = i * 2.1 + lx;
+      const tip = i === count - 1;
+      m.position.set(lx + Math.cos(a) * 0.12, yBase + (tip ? 0.055 : 0.065), lz + Math.sin(a) * 0.11);
+      if (tip) { m.rotation.z = Math.PI / 2; m.rotation.y = a; }
+      m.castShadow = !isMobileDevice;
+      m.receiveShadow = true;
+      parent.add(m);
+    }
+    const cs = createContactShadowMesh(0.42, 0.42, 0.62, 0.008);
+    cs.position.set(lx, yBase + 0.008, lz);
+    parent.add(cs);
+  };
 
   const chairSeatGeo = new T.BoxGeometry(0.48, 0.06, 0.48);
   const chairBackGeo = new T.BoxGeometry(0.48, 0.42, 0.06);
@@ -144,13 +267,14 @@ export function createSectorEnvHelpers(api: SectorApi) {
     parent: THREE.Group, lx: number, lz: number, rotY: number,
     bw: number, bd: number, bh: number, yBase: number,
     mat: THREE.Material, solid = true, tag = 'sector-wall',
-    minY = -999, maxY = 999
+    minY = -999, maxY = 999, skipCircleObstacles = true
   ) => {
     const m = new T.Mesh(new T.BoxGeometry(bw, bh, bd), mat);
     m.position.set(lx, yBase + bh * 0.5, lz);
+    m.castShadow = !isMobileDevice && bh >= 0.12 && Math.max(bw, bd) < 28;
     m.receiveShadow = true;
     parent.add(m);
-    if (solid) addWorldWallCollider(parent, lx, lz, rotY, bw * 0.5, bd * 0.5, tag, minY, maxY, minY < 0);
+    if (solid) addWorldWallCollider(parent, lx, lz, rotY, bw * 0.5, bd * 0.5, tag, minY, maxY, skipCircleObstacles);
     return m;
   };
 
@@ -169,36 +293,69 @@ export function createSectorEnvHelpers(api: SectorApi) {
       for (const sx of [-0.19, 0.19]) for (const sz of [-0.19, 0.19]) {
         const l = new T.Mesh(chairLegGeo, mats.expWoodMat); l.position.set(sx, 0.22, sz); piv.add(l);
       }
+      const rung = new T.Mesh(new T.BoxGeometry(0.38, 0.035, 0.035), mats.expWoodMat);
+      rung.position.set(0, 0.16, 0.19); piv.add(rung);
       halfR = 0.38;
     } else if (kind === 'crate') {
-      const c = new T.Mesh(crateGeo, mats.expWallDarkPlankMat); c.position.y = 0.36; piv.add(c);
+      const isCardboard = Math.abs(Math.round(lx * 3 + lz * 5)) % 2 === 0;
+      const cMat = isCardboard ? (mats.cardboardBoxMat || mats.expWallDarkPlankMat) : (mats.woodCrateMat || mats.expWallDarkPlankMat);
+      const c = new T.Mesh(crateGeo, cMat); c.position.y = 0.36; piv.add(c);
+      if (isCardboard) {
+        const tape = new T.Mesh(new T.BoxGeometry(0.85, 0.015, 0.14), plasterDarkMat);
+        tape.position.y = 0.725; piv.add(tape);
+      } else {
+        const lid = new T.Mesh(new T.BoxGeometry(0.88, 0.04, 0.88), timberDarkMat);
+        lid.position.y = 0.71; piv.add(lid);
+      }
       halfR = 0.52;
+      if (Math.abs(Math.round(lx * 7 + lz * 11)) % 2 === 0) {
+        addCobweb(piv, 0.22, 0.62, 0.36, 0.45, 0.42, 0.35);
+      }
     } else {
       const br = new T.Mesh(barrelGeo, mats.tinRustMat); br.position.y = 0.34; piv.add(br);
+      for (const ry of [0.16, 0.52]) {
+        const hoop = new T.Mesh(new T.TorusGeometry(0.285, 0.022, 6, 12), steelMat);
+        hoop.rotation.x = Math.PI / 2; hoop.position.y = ry; piv.add(hoop);
+      }
+      const cap = new T.Mesh(new T.CylinderGeometry(0.05, 0.05, 0.04, 8), steelMat);
+      cap.position.set(0.11, 0.69, 0.06); piv.add(cap);
       halfR = 0.36; canRoll = true;
+      if (Math.abs(Math.round(lx * 5 + lz * 3)) % 2 === 0) {
+        addCobweb(piv, 0.16, 0.58, 0.20, 0.3, 0.36, 0.4);
+      }
     }
     pGrp.add(piv);
+    enableHierarchyShadows(piv, isMobileDevice);
+    const csW = kind === 'crate' ? 1.08 : (kind === 'barrel' ? 0.78 : 0.68);
+    pGrp.add(createContactShadowMesh(csW, csW, 0.68, 0.015));
     parent.add(pGrp);
     parent.updateMatrixWorld(true);
     const wp = new T.Vector3(lx, baseY, lz).applyMatrix4(parent.matrixWorld);
-    props.push({
+    const propObj: DynamicProp = {
+      kind, pickedUp: false,
       wx: wp.x, wz: wp.z, baseY: wp.y, halfR, rotY: yaw,
       vx: 0, vz: 0, vRot: 0, tipAngle: 0, tipTarget: 0, tipSpeed: 0, tipDir: 1,
       rollAngle: 0, canRoll, clattered: false, mesh: pGrp
-    });
+    };
+    props.push(propObj);
+    RT.sectorProps.push(propObj);
   };
 
   const registerDoorCollider = (
     parent: THREE.Group, lx: number, lz: number, totalRotY: number,
     hx: number, hz: number, enabledFn: () => boolean,
     minY = -999, maxY = 999
-  ) => {
+  ): BarrierBox => {
     parent.updateMatrixWorld(true);
     const wp = new T.Vector3(lx, 0, lz).applyMatrix4(parent.matrixWorld);
-    doorBarriers.push({
+    const box: BarrierBox = {
       cx: wp.x, cz: wp.z, cos: Math.cos(totalRotY), sin: Math.sin(totalRotY), hx, hz, enabled: enabledFn, minY, maxY
-    });
+    };
+    doorBarriers.push(box);
+    return box;
   };
+
+  const doorBoxUpdaters: Array<() => void> = [];
 
   const addSwingDoor = (
     parent: THREE.Group, lx: number, lz: number, parentRotY: number, plinthH: number, wallH: number,
@@ -209,30 +366,51 @@ export function createSectorEnvHelpers(api: SectorApi) {
     dGrp.position.set(lx, plinthH, lz);
     dGrp.rotation.y = localRotY;
     const fL = new T.Mesh(new T.BoxGeometry(0.14, doorH + 0.04, 0.40), timberDarkMat);
-    fL.position.set(-doorW * 0.5 - 0.06, (doorH + 0.04) * 0.5, 0); dGrp.add(fL);
+    fL.position.set(-doorW * 0.5 - 0.06, (doorH + 0.04) * 0.5, 0); fL.castShadow = !isMobileDevice; fL.receiveShadow = true; dGrp.add(fL);
     const fR = new T.Mesh(new T.BoxGeometry(0.14, doorH + 0.04, 0.40), timberDarkMat);
-    fR.position.set(doorW * 0.5 + 0.06, (doorH + 0.04) * 0.5, 0); dGrp.add(fR);
+    fR.position.set(doorW * 0.5 + 0.06, (doorH + 0.04) * 0.5, 0); fR.castShadow = !isMobileDevice; fR.receiveShadow = true; dGrp.add(fR);
     const hdr = new T.Mesh(new T.BoxGeometry(doorW + 0.28, Math.max(0.35, wallH - doorH), 0.38), plasterDarkMat);
-    hdr.position.set(0, doorH + (wallH - doorH) * 0.5, 0); dGrp.add(hdr);
+    hdr.position.set(0, doorH + (wallH - doorH) * 0.5, 0); hdr.castShadow = !isMobileDevice; hdr.receiveShadow = true; dGrp.add(hdr);
 
     const piv = new T.Group();
     piv.position.set(-doorW * 0.5, 0, 0);
     const leaf = new T.Mesh(new T.BoxGeometry(doorW, doorH - 0.04, 0.10), mats.expWallDarkPlankMat);
     leaf.position.set(doorW * 0.5, (doorH - 0.04) * 0.5, 0);
+    leaf.castShadow = !isMobileDevice; leaf.receiveShadow = true;
     piv.add(leaf);
     const knob = new T.Mesh(new T.SphereGeometry(0.055, 8, 8), ironBarMat);
     knob.position.set(doorW - 0.16, 1.02, 0.08);
     piv.add(knob);
     dGrp.add(piv);
+    if (Math.abs(Math.round(lx * 3 + lz * 5)) % 3 !== 0) {
+      addCobweb(dGrp, doorW * 0.32, doorH - 0.36, 0.22, 0.12, 0.55);
+    }
     parent.add(dGrp);
 
     parent.updateMatrixWorld(true);
     const wp = new T.Vector3(lx, plinthH, lz).applyMatrix4(parent.matrixWorld);
+    const totalRot = parentRotY + localRotY;
     const doorObj: SwingDoor = {
       wx: wp.x, wz: wp.z, pivot: piv, isOpen: false, angle: 0, targetAngle: 0, openAngle, label
     };
     doors.push(doorObj);
-    registerDoorCollider(parent, lx, lz, parentRotY + localRotY, doorW * 0.5, 0.26, () => !doorObj.isOpen, minY, maxY);
+    // Dynamic door-leaf collider tracks the exact swung wooden panel at all angles (open OR closed!)
+    const leafBox = registerDoorCollider(parent, lx, lz, totalRot, doorW * 0.5, 0.16, () => true, minY, maxY);
+    const syncLeafBox = () => {
+      const a = doorObj.isOpen
+        ? (Math.abs(doorObj.angle) < Math.abs(doorObj.openAngle) * 0.5 ? doorObj.openAngle : doorObj.angle)
+        : doorObj.angle;
+      const halfW = doorW * 0.5;
+      const midLx = -halfW + halfW * Math.cos(a);
+      const midLz = -halfW * Math.sin(a);
+      leafBox.cx = wp.x + midLx * Math.cos(totalRot) + midLz * Math.sin(totalRot);
+      leafBox.cz = wp.z - midLx * Math.sin(totalRot) + midLz * Math.cos(totalRot);
+      const leafRot = totalRot + a;
+      leafBox.cos = Math.cos(leafRot);
+      leafBox.sin = Math.sin(leafRot);
+    };
+    doorBoxUpdaters.push(syncLeafBox);
+    syncLeafBox();
     if (!initiallyLocked) {
       activeSectorInteractables.push({
         id: `sec-door-${doors.length}`,
@@ -278,39 +456,59 @@ export function createSectorEnvHelpers(api: SectorApi) {
         return bestFloor;
       },
       resolveProps: (nx, nz, curY, rad) => {
-        let rx = nx, rz = nz;
-        const checkY = typeof curY === 'number' && Number.isFinite(curY) ? curY : 0;
-        for (let pass = 0; pass < 2; pass++) {
+        for (let i = 0; i < doorBoxUpdaters.length; i++) doorBoxUpdaters[i]();
+        const pushOutsideDoors = (x0: number, z0: number, r0: number, y0: number): [number, number] => {
+          let tx = x0, tz = z0;
           for (let di = 0; di < doorBarriers.length; di++) {
             const b = doorBarriers[di];
             if (!b.enabled()) continue;
-            if (b.minY !== undefined && checkY < b.minY) continue;
-            if (b.maxY !== undefined && checkY > b.maxY) continue;
-            const dx = rx - b.cx, dz = rz - b.cz;
+            if (b.minY !== undefined && y0 < b.minY) continue;
+            if (b.maxY !== undefined && y0 > b.maxY) continue;
+            const dx = tx - b.cx, dz = tz - b.cz;
             const lx = dx * b.cos - dz * b.sin, lz = dx * b.sin + dz * b.cos;
-            const limX = b.hx + rad, limZ = b.hz + rad;
+            const limX = b.hx + r0, limZ = b.hz + r0;
             if (Math.abs(lx) < limX && Math.abs(lz) < limZ) {
               const penX = limX - Math.abs(lx), penZ = limZ - Math.abs(lz);
               let nlx = lx, nlz = lz;
               if (penX < penZ) nlx = lx >= 0 ? limX : -limX;
               else nlz = lz >= 0 ? limZ : -limZ;
-              rx = b.cx + nlx * b.cos + nlz * b.sin;
-              rz = b.cz - nlx * b.sin + nlz * b.cos;
+              tx = b.cx + nlx * b.cos + nlz * b.sin;
+              tz = b.cz - nlx * b.sin + nlz * b.cos;
             }
           }
+          return [tx, tz];
+        };
+
+        let rx = nx, rz = nz;
+        const checkY = typeof curY === 'number' && Number.isFinite(curY) ? curY : 0;
+        for (let pass = 0; pass < 3; pass++) {
+          [rx, rz] = pushOutsideDoors(rx, rz, rad, checkY);
           for (let pi = 0; pi < props.length; pi++) {
             const p = props[pi];
+            if (p.pickedUp) continue;
             if (Math.abs(rx - p.wx) > 1.8 || Math.abs(rz - p.wz) > 1.8) continue;
-            if (Math.abs(curY - p.baseY) > 1.6) continue;
+            if (Math.abs(checkY - p.baseY) > 1.6) continue;
             const dx = rx - p.wx, dz = rz - p.wz;
             const minD = p.halfR + rad;
             const d = Math.hypot(dx, dz);
             if (d < minD && d > 1e-4) {
               const pNx = dx / d, pNz = dz / d, pen = minD - d;
-              p.vx -= pNx * 1.45; p.vz -= pNz * 1.45; p.vRot += (pNx - pNz) * 1.2;
+              p.vx -= pNx * 2.15; p.vz -= pNz * 2.15; p.vRot += (pNx - pNz) * 1.45;
+              // Gently budge prop & clamp against walls/doors first so pinned props remain solid to player legs
+              let nextPx = p.wx - pNx * pen * 0.35;
+              let nextPz = p.wz - pNz * pen * 0.35;
+              [nextPx, nextPz] = resolveWalkBoxes(nextPx, nextPz, p.halfR, false, p.baseY);
+              [nextPx, nextPz] = pushOutsideDoors(nextPx, nextPz, p.halfR, p.baseY);
+              p.wx = nextPx; p.wz = nextPz;
               if (p.tipTarget === 0) { p.tipTarget = p.canRoll ? Math.PI * 0.5 : 1.45; p.tipDir = pNx >= 0 ? -1 : 1; }
               if (!p.clattered) { p.clattered = true; sound.playNoiseTrap(false); }
-              rx += pNx * pen * 0.55; rz += pNz * pen * 0.55;
+              // Enforce clean separation from prop boundary so player legs never clip through
+              const nDx = rx - p.wx, nDz = rz - p.wz;
+              const nD = Math.hypot(nDx, nDz);
+              if (nD < minD && nD > 1e-4) {
+                rx = p.wx + (nDx / nD) * minD;
+                rz = p.wz + (nDz / nD) * minD;
+              }
             }
           }
         }
@@ -334,8 +532,10 @@ export function createSectorEnvHelpers(api: SectorApi) {
             d.pivot.rotation.y = d.angle;
           }
         }
+        for (let i = 0; i < doorBoxUpdaters.length; i++) doorBoxUpdaters[i]();
         for (let i = 0; i < props.length; i++) {
           const p = props[i];
+          if (p.pickedUp) continue;
           const moving = Math.abs(p.vx) > 0.005 || Math.abs(p.vz) > 0.005;
           const tipping = Math.abs(p.tipTarget - p.tipAngle) > 0.005 || Math.abs(p.tipSpeed) > 0.005;
           if (!moving && !tipping) continue;
@@ -343,13 +543,58 @@ export function createSectorEnvHelpers(api: SectorApi) {
             p.wx += p.vx * dt; p.wz += p.vz * dt; p.rotY += p.vRot * dt;
             const spd = Math.hypot(p.vx, p.vz);
             if (p.canRoll && p.tipAngle > 0.45) p.rollAngle += spd * dt * 2.2;
-            const drag = Math.exp(-dt * (p.canRoll ? 3.2 : 6.0));
+            const drag = Math.exp(-dt * (p.canRoll ? 2.6 : 4.2));
             p.vx *= drag; p.vz *= drag; p.vRot *= drag;
-            const [rwX, rwZ] = resolveWalkBoxes(p.wx, p.wz, p.halfR, false, p.baseY);
+            let [rwX, rwZ] = resolveWalkBoxes(p.wx, p.wz, p.halfR, false, p.baseY);
+            // Resolve moving prop against closed OR swung-open door leaves (`doorBarriers`) and sibling props!
+            for (let di = 0; di < doorBarriers.length; di++) {
+              const b = doorBarriers[di];
+              if (!b.enabled()) continue;
+              if (b.minY !== undefined && p.baseY < b.minY) continue;
+              if (b.maxY !== undefined && p.baseY > b.maxY) continue;
+              const dx = rwX - b.cx, dz = rwZ - b.cz;
+              const lx = dx * b.cos - dz * b.sin, lz = dx * b.sin + dz * b.cos;
+              const limX = b.hx + p.halfR, limZ = b.hz + p.halfR;
+              if (Math.abs(lx) < limX && Math.abs(lz) < limZ) {
+                const penX = limX - Math.abs(lx), penZ = limZ - Math.abs(lz);
+                let nlx = lx, nlz = lz;
+                if (penX < penZ) nlx = lx >= 0 ? limX : -limX;
+                else nlz = lz >= 0 ? limZ : -limZ;
+                rwX = b.cx + nlx * b.cos + nlz * b.sin;
+                rwZ = b.cz - nlx * b.sin + nlz * b.cos;
+              }
+            }
+            for (let oi = 0; oi < props.length; oi++) {
+              if (oi === i) continue;
+              const op = props[oi];
+              if (op.pickedUp || Math.abs(p.baseY - op.baseY) > 1.4) continue;
+              const odx = rwX - op.wx, odz = rwZ - op.wz;
+              const oMin = p.halfR + op.halfR;
+              const od = Math.hypot(odx, odz);
+              if (od < oMin && od > 1e-4) {
+                rwX = op.wx + (odx / od) * oMin;
+                rwZ = op.wz + (odz / od) * oMin;
+              }
+            }
             if (Math.hypot(rwX - p.wx, rwZ - p.wz) > 0.004) {
               p.wx = rwX; p.wz = rwZ;
               p.vx *= -0.35; p.vz *= -0.35;
             }
+            // Keep sliding prop flush above sloped ground or floor zones
+            let floorH = computeWorldTerrainHeight(p.wx, p.wz);
+            for (const [ox, oz] of [[0.26, 0], [-0.26, 0], [0, 0.26], [0, -0.26]]) {
+              floorH = Math.max(floorH, computeWorldTerrainHeight(p.wx + ox, p.wz + oz) - 0.02);
+            }
+            for (let fi = 0; fi < floorZones.length; fi++) {
+              const fz = floorZones[fi];
+              const fdx = p.wx - fz.wx, fdz = p.wz - fz.wz;
+              const flx = fdx * fz.cosR - fdz * fz.sinR, flz = fdx * fz.sinR + fdz * fz.cosR;
+              if (Math.abs(flx) <= fz.hx && Math.abs(flz) <= fz.hz) {
+                const ty = fz.rampY ? fz.rampY(flx, flz) : fz.floorY;
+                if (fz.maxY === undefined || p.baseY <= fz.maxY) floorH = Math.max(floorH, ty);
+              }
+            }
+            p.baseY = Math.max(p.baseY, floorH + 0.02);
           }
           if (tipping) {
             p.tipSpeed += (p.tipTarget - p.tipAngle) * 28.0 * dt;
@@ -381,8 +626,8 @@ export function createSectorEnvHelpers(api: SectorApi) {
   };
 
   return {
-    plasterDarkMat, timberDarkMat, steelMat, ironBarMat, paperNoteMat,
-    floorZones, sampleFootprintMaxY, makeSignMat, addBox, spawnDynamicProp, scatterPerimeterWeeds,
-    registerDoorCollider, addSwingDoor, wireHooks
+    plasterDarkMat, timberDarkMat, steelMat, ironBarMat, paperNoteMat, tinCanMat,
+    floorZones, sampleFootprintMaxY, makeSignMat, addBox, spawnDynamicProp, spawnTinCanCluster, scatterPerimeterWeeds,
+    registerDoorCollider, addSwingDoor, addCobweb, addCobwebCornerCluster, wireHooks
   };
 }

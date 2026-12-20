@@ -518,6 +518,42 @@ export function generateWoodPlankTextures(size = 256, maxAniso = 4) {
   return { map, normalMap };
 }
 
+// Stained, dusty, aged upholstery & mattress linen texture (for worn sofas, chairs & beds)
+export function generateWeatheredFabricTextures(size = 256, maxAniso = 4, isLightSheet = false) {
+  const albedo = new Uint8ClampedArray(size * size * 4);
+  const height = new Float32Array(size * size);
+  for (let y = 0; y < size; y++) {
+    const v = y / size;
+    for (let x = 0; x < size; x++) {
+      const u = x / size;
+      const weaveX = Math.sin(u * size * 1.4) * 0.5 + 0.5;
+      const weaveY = Math.sin(v * size * 1.4) * 0.5 + 0.5;
+      const weave = (weaveX * 0.5 + weaveY * 0.5) * 0.25;
+      const grime = fbm2D(u * 6.5 + 3.1, v * 6.5 + 7.4, 4);
+      const stain = Math.max(0, fbm2D(u * 3.8 + 11.2, v * 3.8 + 2.7, 3) - 0.54) * 2.1;
+      const crease = Math.abs(Math.sin(u * 14 + grime * 2.4)) < 0.08 ? 0.80 : 1.0;
+      const h = Math.max(0, Math.min(1, 0.35 + weave + grime * 0.32 - stain * 0.25));
+      const baseLum = isLightSheet ? 112 : 66;
+      const lum = (baseLum * (0.64 + grime * 0.42) * crease) * (1 - Math.min(0.62, stain * 0.72));
+      const idx = (y * size + x) * 4;
+      if (isLightSheet) {
+        albedo[idx] = Math.max(24, Math.min(126, lum * 1.00));
+        albedo[idx + 1] = Math.max(22, Math.min(118, lum * 0.94));
+        albedo[idx + 2] = Math.max(18, Math.min(100, lum * 0.80));
+      } else {
+        albedo[idx] = Math.max(16, Math.min(82, lum * 1.02));
+        albedo[idx + 1] = Math.max(14, Math.min(72, lum * 0.88));
+        albedo[idx + 2] = Math.max(12, Math.min(60, lum * 0.74));
+      }
+      albedo[idx + 3] = 255;
+      height[y * size + x] = h;
+    }
+  }
+  const map = createTextureFromArray(albedo, size, true, maxAniso);
+  const normalMap = createNormalFromHeight(height, size, 1.8, maxAniso);
+  return { map, normalMap };
+}
+
 // Old clay roof tile texture (genteng tanah liat berlumut)
 export function generateRoofTileTextures(size = 256, maxAniso = 4) {
   const albedo = new Uint8ClampedArray(size * size * 4);
@@ -1007,5 +1043,102 @@ export function generateSoftParticleTexture() {
   const tex = new THREE.CanvasTexture(c);
   tex.encoding = THREE.sRGBEncoding;
   return tex;
+}
+
+let _sharedContactShadowTex = null;
+let _sharedContactShadowGeo = null;
+let _sharedContactShadowMat = null;
+
+export function getSharedContactShadowTexture() {
+  if (_sharedContactShadowTex) return _sharedContactShadowTex;
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 128;
+  const ctx = c.getContext('2d');
+  if (ctx) {
+    const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 60);
+    g.addColorStop(0, 'rgba(3, 5, 8, 0.72)');
+    g.addColorStop(0.42, 'rgba(4, 6, 10, 0.42)');
+    g.addColorStop(0.75, 'rgba(4, 6, 10, 0.14)');
+    g.addColorStop(1, 'rgba(4, 6, 10, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 128, 128);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.encoding = THREE.sRGBEncoding;
+  _sharedContactShadowTex = tex;
+  return tex;
+}
+
+export function getSharedContactShadowGeo() {
+  if (_sharedContactShadowGeo) return _sharedContactShadowGeo;
+  const geo = new THREE.PlaneGeometry(1, 1);
+  geo.rotateX(-Math.PI / 2);
+  _sharedContactShadowGeo = geo;
+  return geo;
+}
+
+export function getSharedContactShadowMat() {
+  if (_sharedContactShadowMat) return _sharedContactShadowMat;
+  _sharedContactShadowMat = new THREE.MeshBasicMaterial({
+    map: getSharedContactShadowTexture(),
+    transparent: true,
+    opacity: 0.68,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1
+  });
+  return _sharedContactShadowMat;
+}
+
+export function createContactShadowMesh(width = 0.85, depth = 0.85, opacity = 0.68, yOffset = 0.014) {
+  const mat = Math.abs(opacity - 0.68) < 0.02
+    ? getSharedContactShadowMat()
+    : new THREE.MeshBasicMaterial({
+        map: getSharedContactShadowTexture(),
+        transparent: true,
+        opacity,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1
+      });
+  const m = new THREE.Mesh(getSharedContactShadowGeo(), mat);
+  m.scale.set(width, 1, depth);
+  m.position.y = yOffset;
+  m.renderOrder = 2;
+  m.userData.isContactShadow = true;
+  return m;
+}
+
+export function enableHierarchyShadows(root, isMobile = isMobileDevice) {
+  if (!root || typeof root.traverse !== 'function') return;
+  const _boxSize = new THREE.Vector3();
+  const _b = new THREE.Box3();
+  root.traverse((obj) => {
+    if (!obj || (!obj.isMesh && !obj.isInstancedMesh)) return;
+    if (obj.userData?.isContactShadow) return;
+    const mat = Array.isArray(obj.material) ? obj.material[0] : obj.material;
+    if (!mat || mat.depthWrite === false || mat.transparent) return;
+    if (!mat.isMeshStandardMaterial && !mat.isMeshLambertMaterial && !mat.isMeshPhongMaterial) return;
+    obj.receiveShadow = true;
+    if (obj.isInstancedMesh) {
+      if ((obj.count || 0) <= 180 && !isMobile) obj.castShadow = true;
+      return;
+    }
+    if (obj.geometry) {
+      if (!obj.geometry.boundingBox) obj.geometry.computeBoundingBox();
+      if (obj.geometry.boundingBox) {
+        obj.geometry.boundingBox.getSize(_boxSize);
+        const maxSpan = Math.max(_boxSize.x, _boxSize.y, _boxSize.z);
+        const isFlatFloor = _boxSize.y < 0.06 || (_boxSize.z < 0.06 && Math.abs(obj.rotation.x) > 1.2) || (_boxSize.y < 0.22 && Math.min(_boxSize.x, _boxSize.z) > 1.8);
+        if (!isFlatFloor && _boxSize.y >= 0.07 && maxSpan <= 36 && !isMobile) {
+          obj.castShadow = true;
+        }
+      } else {
+        _b.makeEmpty();
+      }
+    }
+  });
 }
 

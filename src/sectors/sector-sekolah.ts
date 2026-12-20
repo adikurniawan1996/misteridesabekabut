@@ -27,7 +27,7 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     addWorldWallCollider, registerWalkBox, registerCarOnlyBox, resolveWalkBoxes, registerWarmLight,
     buildStreetLampRow, buildColonialHouse, createZoneBase, triggerAmbush,
     setIndoorHooks, setIndoorDarkness, activeSectorInteractables, expPt, mats, geos,
-    getStory, sound, showToast, showSubtitle, updateStoryUI
+    getStory, sound, showToast, showSubtitle, updateStoryUI, openDocumentModal
   } = api;
   const story = getStory();
   const frames = BRANCH_ROADS[8].frames;
@@ -1408,10 +1408,30 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
         s.sanity = Math.min(100, s.sanity + 25);
         sound.playCheckpointChime();
         showToast('Arsip Sekolah Kolonial Terbuka! (+25% Fokus)');
-        showSubtitle('Catatan Buku Induk 1938', '"Tertulis nama siswa terakhir dan peta lorong kabut... Tiba-tiba terdengar suara langkah berat mendekat di koridor!!"', null, 5.6);
         updateStoryUI();
-        // Scripted tense pursuit triggered ONLY upon taking/opening this valuable cursed archive!
-        triggerAmbush(true);
+        if (openDocumentModal) {
+          openDocumentModal({
+            id: 'doc-arsip-sekolah',
+            title: 'Buku Induk SMA Kolonial 1938',
+            source: 'Ruang Tata Usaha Sekolah Tua',
+            style: 'printed',
+            header: 'BUKU INDUK & BERITA ACARA 1938',
+            subHeader: 'Hogere Burgerschool • Arsip Tata Usaha',
+            lines: [
+              'DAFTAR PENELUSUR TERAKHIR : [[RAKA PRATAMA]]',
+              'TEMUAN : Peta lorong bawah kabut terhubung hingga Dermaga & Mobil Tua.',
+              'PERINGATAN KEPALA SEKOLAH : "Jangan pernah membiarkan lorong ini dibuka malam hari."',
+              'LANGKAH BERIKUT : Segera bawa semua bukti kembali ke Warung / Gerbang Awal!'
+            ],
+            stamp: 'RAHASIA 1938',
+            footerNote: 'Lembar buku induk cetak arsip SMA Kolonial.',
+            targetX: tuSpot.x, targetY: tuSpot.y + 1.2, targetZ: tuSpot.z,
+            onAfterClose: () => {
+              showSubtitle('Catatan Buku Induk 1938', '"Tertulis nama siswa terakhir dan peta lorong kabut... Tiba-tiba terdengar suara langkah berat mendekat di koridor!!"', null, 5.6);
+              triggerAmbush(true);
+            }
+          });
+        }
       }
     }
   );

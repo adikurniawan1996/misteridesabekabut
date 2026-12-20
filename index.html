@@ -6,6 +6,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>Forest Drive POV — Simulasi Mengemudi &amp; Peta Rute 3D</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c1813'/%3E%3Cpath d='M16 44L32 14L48 44H16Z' fill='%234ade80'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./css/style.css" />
 </head>
 <body>
@@ -14,6 +15,11 @@
   <div id="horror-vignette"></div>
   <div id="fail-flash"></div>
   <div id="jumpscare-flash"></div>
+  <div id="knockdown-overlay">
+    <div class="kd-title">🩸 TERJATUH DIHANTAM SOSOK!</div>
+    <div class="kd-sub">Tengok sekeliling dengan mouse untuk melihat posisi hantu sebelum bangkit dan lari!</div>
+    <button id="btn-get-up" type="button">🦴 Bangkit Lagi [Spasi / E]</button>
+  </div>
 
   <!-- HUD -->
   <div id="hud">
@@ -76,6 +82,9 @@
         <button class="pill-btn" id="btn-map" title="Buka Peta Rute (Tab)">
           🗺️ Peta <span class="kbd">Tab</span>
         </button>
+        <button class="pill-btn" id="btn-inventory" title="Buka Tas Benda &amp; Berkas (I)">
+          🎒 Tas <span class="kbd">I</span>
+        </button>
         <button class="pill-btn active" id="btn-mode-menu" title="Buka menu pilih mode kemudi, waktu & fitur">
           🎛️ Mode &amp; Opsi
         </button>
@@ -107,6 +116,11 @@
     </div>
 
     <div id="toast"></div>
+    <div id="aim-reticle">
+      <div class="reticle-ring"></div>
+      <div class="reticle-dot"></div>
+      <div id="aim-reticle-label"></div>
+    </div>
     <button id="interact-prompt">🚶 <span class="kbd">E</span> <span id="interact-label">Turun dari Mobil</span></button>
     <div id="story-curtain">
       <div class="curtain-time" id="curtain-time">01:40 WIB • Hutan Alas Kabut, Jalur Selatan</div>
@@ -216,13 +230,95 @@
     </div>
   </div>
 
+  <!-- Document / Note Paper Zoom Reader Modal (Printed vs Handwritten) -->
+  <div id="doc-modal">
+    <div class="doc-reader-wrap">
+      <div id="doc-sheet" class="doc-sheet printed">
+        <div class="doc-type-pill" id="doc-type-pill">🖨️ CETAKAN RESMI</div>
+        <div class="doc-header" id="doc-header">DOKUMEN</div>
+        <div class="doc-subheader" id="doc-subheader"></div>
+        <div class="doc-body" id="doc-body"></div>
+        <div class="doc-stamp" id="doc-stamp">ARSIP</div>
+        <div class="doc-footer-note" id="doc-footer-note"></div>
+      </div>
+      <div class="doc-actions">
+        <span class="doc-saved-pill">🎒 Otomatis tersimpan ke Tas [I]</span>
+        <button type="button" class="start-btn" id="btn-doc-close" style="padding:9px 20px; font-size:13px;">Selesai Membaca (Esc / E)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Player Inventory Modal (Collected Items & Saved Documents) -->
+  <div id="inventory-modal">
+    <div class="inv-panel">
+      <div class="inv-top-row">
+        <div>
+          <div class="badge-tag" style="margin-bottom:4px;">🎒 INVENTARIS PENGEMUDI</div>
+          <h2 style="margin:0; font-size:19px;">Tas Benda Temuan &amp; Berkas</h2>
+        </div>
+        <button type="button" class="pill-btn" id="btn-inv-close" style="padding:8px 14px; font-size:12.5px;">Tutup (I / Esc)</button>
+      </div>
+      <div class="inv-tabs">
+        <button type="button" class="inv-tab active" id="inv-tab-items">🧰 Benda &amp; Peralatan</button>
+        <button type="button" class="inv-tab" id="inv-tab-docs">📄 Berkas &amp; Catatan</button>
+      </div>
+      <div class="inv-grid" id="inv-content"></div>
+    </div>
+  </div>
+
+  <!-- Boot & Map Progress Loading Screen -->
+  <div id="boot-loader" class="active">
+    <div class="boot-loader-card">
+      <div class="badge-tag" style="margin-bottom:8px;">JALUR SELATAN • FOREST DRIVE POV</div>
+      <h1 class="boot-title">Misteri Desa Berkabut</h1>
+      <div class="boot-bar-track">
+        <div id="boot-loader-bar" style="width:6%;"></div>
+      </div>
+      <div class="boot-meta-row">
+        <span id="boot-loader-step">Memuat modul awal &amp; mesin 3D...</span>
+        <strong id="boot-loader-pct">6%</strong>
+      </div>
+    </div>
+  </div>
+
+  <!-- Intro Short-Film Cinematic (Separate Lazy Module, Disposed Before Game Overlay) -->
+  <div id="intro-cinematic" class="intro-active">
+    <canvas id="intro-canvas"></canvas>
+    <div class="intro-vignette"></div>
+    <div class="intro-grain"></div>
+    <div id="intro-cut-veil"></div>
+    <div class="cinematic-bar cinematic-bar-top">
+      <div class="intro-top-meta">
+        <div class="intro-loc-pill">
+          <span class="intro-rec-dot"></span>
+          <span id="intro-scene-loc">21:40 WIB • JALUR SELATAN, KM 14</span>
+        </div>
+        <div class="intro-top-actions">
+          <button type="button" id="intro-audio-btn" class="intro-pill-btn">🔇 Suara Mati</button>
+          <button type="button" id="intro-skip-btn" class="intro-pill-btn intro-skip-pill">Lewati Intro (Spasi) ▸</button>
+        </div>
+      </div>
+    </div>
+    <div id="intro-sub-wrap">
+      <div class="intro-sub-card">
+        <div id="intro-sub-speaker">NARASI AWAL</div>
+        <div id="intro-sub-text"></div>
+      </div>
+      <div class="intro-progress-track"><div id="intro-progress-fill"></div></div>
+    </div>
+    <div class="cinematic-bar cinematic-bar-bottom"></div>
+  </div>
+
   <!-- Start / Pause Modal -->
-  <div id="overlay">
+  <div id="overlay" class="hidden">
     <div class="modal">
-      <div class="badge-tag" id="intro-route-badge">First-Person POV • Sirkuit Alam ~7 km</div>
+      <div class="overlay-top-row">
+        <div class="badge-tag" id="intro-route-badge" style="margin-bottom:0;">First-Person POV • Sirkuit Alam ~7 km</div>
+        <button type="button" class="intro-replay-btn" id="btn-replay-intro" title="Putar kembali animasi pembuka cerita">🎬 Putar Ulang Intro</button>
+      </div>
       <h1>Forest Drive POV</h1>
       <p>
-        Jelajahi jalur hutan berkelok sepanjang <strong id="intro-route-km">~7 km</strong> dalam kisah <strong>Lingkaran Kabut Jalur Selatan</strong>: mampir ke <strong>Warung Mbah Sari</strong>, parkir mobil lalu turun jalan kaki (<strong>E</strong>) menelusuri <strong>Pondok Hutan</strong>, <strong>Perkampungan Tua</strong>, <strong>Dermaga Danau</strong>, hingga <strong>Mobil Raka</strong> untuk menemukan <strong>6 barang bukti acak</strong> sambil bersembunyi dari kejaran pocong!
+        Kabut pekat menyelimuti Jalur Selatan sejak pesan suara sahabatmu, <strong>Raka</strong>, terputus di dekat <strong>Pasar Malam Desa Berkabut</strong>. Mampirlah ke <strong>Warung Mbah Sari</strong>, jaga pantangan setempat, pecahkan misteri listrik Pasar Malam dan teka-teki <strong>Rumah Mandor</strong>, lalu buka gerbang bersegel dari <strong>Stage 1 hingga Stage 7 (Sekolah Kolonial 1938)</strong>!
       </p>
 
       <div class="mode-grid">
@@ -323,8 +419,8 @@
       <div class="mode-section-title">Mode Permainan</div>
       <div class="mode-tiles" id="mode-story-tiles">
         <button class="mode-tile" data-story="horror">
-          <strong>👻 Cerita Horor Hutan</strong>
-          <span>Cari 3 petunjuk misterius, bensin &amp; mampir Warung Mbah Sari.</span>
+          <strong>👻 Petualangan Horor (Stage 1–7)</strong>
+          <span>Telusuri hilangnya Raka dari Pasar Malam, Rumah Mandor, Kebun Teh hingga Sekolah Tua.</span>
         </button>
         <button class="mode-tile" data-story="free">
           <strong>🚗 Santai / Jelajah Bebas</strong>

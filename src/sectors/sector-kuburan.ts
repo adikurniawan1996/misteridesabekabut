@@ -6,7 +6,7 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     THREE: T, EXPLORE_ANCHORS, HIDING_SPOTS, exploreZones,
     addWorldWallCollider, registerWarmLight, buildVillageHouse,
     createZoneBase, createVillagerNPC, activeSectorInteractables,
-    expPt, mats, getStory, sound, showToast, showSubtitle, updateStoryUI
+    expPt, mats, getStory, sound, showToast, showSubtitle, updateStoryUI, openDocumentModal
   } = api;
 
   // 1. KIOS BENSIN ECERAN PAK MAMAT
@@ -43,8 +43,8 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
 
     const rackFrame = new T.Mesh(new T.BoxGeometry(1.55, 1.35, 0.45), mats.expWoodMat);
     rackFrame.position.set(2.45, 0.78, 0.75); g.add(rackFrame);
-    const bottleGreenMat = new T.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.22, metalness: 0.1 });
-    const bottleAmberMat = new T.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.22, metalness: 0.1 });
+    const bottleGreenMat = new T.MeshStandardMaterial({ color: 0x1c4a2e, roughness: 0.72, metalness: 0.1 });
+    const bottleAmberMat = new T.MeshStandardMaterial({ color: 0x6d4214, roughness: 0.72, metalness: 0.1 });
     for (let row = 0; row < 2; row++) {
       for (let bi = -2; bi <= 2; bi++) {
         const bBody = new T.Mesh(new T.CylinderGeometry(0.06, 0.065, 0.30, 8), (bi + row) % 2 === 0 ? bottleGreenMat : bottleAmberMat);
@@ -52,9 +52,9 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
       }
     }
 
-    const drum = new T.Mesh(new T.CylinderGeometry(0.36, 0.36, 0.96, 12), new T.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.58, metalness: 0.38 }));
+    const drum = new T.Mesh(new T.CylinderGeometry(0.36, 0.36, 0.96, 12), new T.MeshStandardMaterial({ color: 0x66221f, roughness: 0.88, metalness: 0.20 }));
     drum.position.set(-2.55, 0.56, 0.55); g.add(drum);
-    const jCanMat = new T.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.52 });
+    const jCanMat = new T.MeshStandardMaterial({ color: 0x786424, roughness: 0.88 });
     for (let ji = 0; ji < 2; ji++) {
       const jc = new T.Mesh(new T.BoxGeometry(0.34, 0.46, 0.24), jCanMat);
       jc.position.set(-2.35 + ji * 0.44, 0.38, 1.25); g.add(jc);
@@ -143,15 +143,15 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
       cap.position.set(px, 4.65, gapuraZ); cap.rotation.y = Math.PI / 4; g.add(cap);
       const oil = new T.Mesh(new T.SphereGeometry(0.14, 8, 8), new T.MeshBasicMaterial({ color: 0xfb923c }));
       oil.position.set(px, 2.95, gapuraZ + 0.68); g.add(oil);
-      addWorldWallCollider(g, px, gapuraZ, rotY, 0.68, 0.68, 'kuburan-gapura-pillar');
+      addWorldWallCollider(g, px, gapuraZ, rotY, 0.68, 0.68, 'kuburan-gapura-pillar', -999, 999, true);
     }
     const gBeam = new T.Mesh(new T.BoxGeometry(6.4, 0.72, 0.76), mats.graveyardStoneMat);
     gBeam.position.set(0, 3.85, gapuraZ); g.add(gBeam);
 
-    for (const bx of [-1.05, 1.05]) {
+    for (const bx of [-1.28, 1.28]) {
       const bol = new T.Mesh(new T.CylinderGeometry(0.24, 0.30, 1.15, 8), mats.graveyardStoneMat);
       bol.position.set(bx, 0.58, gapuraZ - 0.55); bol.castShadow = true; g.add(bol);
-      addWorldWallCollider(g, bx, gapuraZ - 0.55, rotY, 0.40, 0.40, 'kuburan-gapura-bollard');
+      addWorldWallCollider(g, bx, gapuraZ - 0.55, rotY, 0.28, 0.28, 'kuburan-gapura-bollard', -999, 999, true);
     }
 
     const addPerimeterWall = (lx: number, lz: number, len: number, isHorizontal: boolean) => {
@@ -173,7 +173,7 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
         const pil = new T.Mesh(new T.BoxGeometry(0.88, 2.75, 0.88), mats.graveyardStoneMat);
         pil.position.set(px, 1.38, pz); pil.castShadow = true; g.add(pil);
       }
-      addWorldWallCollider(g, lx, lz, rotY, isHorizontal ? len * 0.5 : wThick * 0.55, isHorizontal ? wThick * 0.55 : len * 0.5, 'kuburan-wall');
+      addWorldWallCollider(g, lx, lz, rotY, isHorizontal ? len * 0.5 : wThick * 0.55, isHorizontal ? wThick * 0.55 : len * 0.5, 'kuburan-wall', -999, 999, true);
     };
     const frontWingLen = cemHalfW - 2.95;
     addPerimeterWall(-(2.95 + frontWingLen * 0.5), cemHalfD, frontWingLen, true);
@@ -188,7 +188,7 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
       { xMin: -23, xMax: -4.8, zMin: -13.0, zMax: -2.0 },
       { xMin: 4.8, xMax: 23, zMin: -13.0, zMax: -2.0 }
     ];
-    const kainWhiteMat = new T.MeshStandardMaterial({ color: 0xd6d3d1, roughness: 0.92 });
+    const kainWhiteMat = new T.MeshStandardMaterial({ color: 0x7a7770, roughness: 0.95 });
     graveQuadrants.forEach((q, qi) => {
       for (let gx = q.xMin; gx <= q.xMax; gx += 4.3) {
         for (let gz = q.zMin; gz <= q.zMax; gz += 4.6) {
@@ -214,7 +214,7 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     [[-2.5, -20.8], [2.5, -20.8], [-2.5, -16.2], [2.5, -16.2]].forEach(([px, pz]) => {
       const p = new T.Mesh(new T.BoxGeometry(0.42, 3.1, 0.42), mats.graveyardStoneMat);
       p.position.set(px, 1.7, pz); g.add(p);
-      addWorldWallCollider(g, px, pz, rotY, 0.32, 0.32, 'cungkup-pillar');
+      addWorldWallCollider(g, px, pz, rotY, 0.32, 0.32, 'cungkup-pillar', -999, 999, true);
     });
     const cRoof = new T.Mesh(new T.ConeGeometry(4.6, 1.85, 4), mats.expRoofSlateMat);
     cRoof.position.set(0, 4.15, -18.5); cRoof.rotation.y = Math.PI / 4; g.add(cRoof);
@@ -228,7 +228,7 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     [[-21.4, 7.8], [-17.6, 7.8], [-21.4, 11.2], [-17.6, 11.2]].forEach(([px, pz]) => {
       const pil = new T.Mesh(new T.BoxGeometry(0.26, 2.4, 0.26), mats.expWoodMat);
       pil.position.set(px, 1.32, pz); g.add(pil);
-      addWorldWallCollider(g, px, pz, rotY, 0.25, 0.25, 'pendopo-makam-pillar');
+      addWorldWallCollider(g, px, pz, rotY, 0.25, 0.25, 'pendopo-makam-pillar', -999, 999, true);
     });
     const pRoof = new T.Mesh(new T.ConeGeometry(3.6, 1.3, 4), mats.expRoofThatchMat);
     pRoof.position.set(-19.5, 3.15, 9.5); pRoof.rotation.y = Math.PI / 4; g.add(pRoof);
@@ -262,8 +262,27 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
         s.sanity = Math.min(100, s.sanity + 25);
         sound.playCheckpointChime();
         showToast('Prasasti Cungkup Keramat Terbaca! (+25% Fokus)');
-        showSubtitle('Prasasti Cungkup Makam Agung', '"Tertulis nama Raka terikat di batas kabut utara—dan hanya lengkap setelah ke-6 barang pribadinya ditemukan di hutan & kampung!"', null, 5.4);
         updateStoryUI();
+        if (openDocumentModal) {
+          openDocumentModal({
+            id: 'doc-catatan-makam',
+            title: 'Catatan Juru Kunci Makam',
+            source: 'Cungkup Kuburan Keramat',
+            style: 'handwritten',
+            header: 'Buku Catatan Juru Kunci Makam',
+            subHeader: 'Lembar Kusut — Ditemukan di Atas Cungkup Batu',
+            lines: [
+              'Malam ini kabut turun terlalu pekat di tepi rawa.',
+              'Nama [[RAKA]] tertulis pada nisan tanpa tanggal.',
+              'Barang-barang pribadinya tersebar di hutan dan kampung tua.',
+              'Hati-hati saat melintas jembatan danau menuju gardu timur.'
+            ],
+            stamp: 'KERAMAT',
+            footerNote: 'Tulisan tangan juru kunci dengan tinta hitam pudar.',
+            targetX: cHide.x, targetY: a.y + 0.6, targetZ: cHide.z,
+            onAfterClose: () => showSubtitle('Prasasti Cungkup Makam Agung', '"Tertulis nama Raka terikat di batas kabut utara—dan hanya lengkap setelah ke-6 barang pribadinya ditemukan di hutan & kampung!"', null, 5.4)
+          });
+        }
       }
     });
   }

@@ -1,6 +1,6 @@
 // @ts-nocheck
 import * as THREE from 'three';
-import { showFatalError, isMobileDevice, mulberry32, hash2D, smoothNoise2D, fbm2D, createNormalFromHeight, createTextureFromArray, generateSmoothAsphaltTextures, generateSmoothMeadowTextures, generateSmoothBarkTextures, generateBirchBarkTextures, generateRockTextures, generateMossyBrickTextures, generateShroudTextures, generateDirtGroundTextures, generateFeatheredAlphaTex, generateBambooWeaveTextures, generateWoodPlankTextures, generateRoofTileTextures, generateMusholaTextureSet, generateSwampWaterTexture, generateLeafSprayTexture, tuneFoliageMaterial, generateGrassTuftTexture, generateWaterNormalMap, generateDashboardLeatherTexture, generateSoftParticleTexture } from './textures';
+import { showFatalError, isMobileDevice, mulberry32, hash2D, smoothNoise2D, fbm2D, createNormalFromHeight, createTextureFromArray, generateSmoothAsphaltTextures, generateSmoothMeadowTextures, generateSmoothBarkTextures, generateBirchBarkTextures, generateRockTextures, generateMossyBrickTextures, generateShroudTextures, generateDirtGroundTextures, generateFeatheredAlphaTex, generateBambooWeaveTextures, generateWoodPlankTextures, generateWeatheredFabricTextures, generateRoofTileTextures, generateMusholaTextureSet, generateSwampWaterTexture, generateLeafSprayTexture, tuneFoliageMaterial, generateGrassTuftTexture, generateWaterNormalMap, generateDashboardLeatherTexture, generateSoftParticleTexture, createContactShadowMesh, enableHierarchyShadows, getSharedContactShadowGeo, getSharedContactShadowMat, getSharedContactShadowTexture } from './textures';
 import { CIRCUIT_WAYPOINTS, routeCurve, ROUTE_LENGTH_M, ROAD_SAMPLES, roadFrames, LAKE_CENTER_X, LAKE_CENTER_Z, LAKE_WATER_Y, ZONES, CHECKPOINTS, getZoneAtT, smoothstep01, wrapAngle, GRID_MIN, GRID_MAX, GRID_CELL, GRID_DIM, roadGrid, naturalRollingH, HUB_CEN_X, HUB_CEN_Z, HUB_CEN_Y, HUB_NORTH_X, HUB_NORTH_Z, HUB_NORTH_Y, SWAMP_CENTER_X, SWAMP_CENTER_Z, SWAMP_WATER_Y, branchPoint, mainPtAtT, BRANCH_SPECS, BRANCH_ROADS, allBranchFrames, queryNearestRoad, WARUNG_FRAME, WARUNG_POS, isNearWarungArea, makeExploreAnchor, makeBranchAnchor, EXPLORE_ANCHORS, EXPLORE_ANCHOR_LIST, campHendraAnchor, LONE_CAMPS, GAS_STATIONS, MUSHOLA_LIST, distToSegmentXZ, isNearExploreZone, computeWorldTerrainHeight, SoundEngine, canvas, renderer, maxAniso, HD_TEX, HD_LEAF, scene, camera, skyUniforms, skyMat, skyDome, hemiLight, sunLight, dCam, warmLightSources, pooledWarmLights, setActiveSectorBuildTag, registerWarmLight, clearWarmLightsByTag, pmremGenerator, updateEnvironmentMap, TIME_PRESETS } from './world-data-audio';
 import { RT } from './runtime';
 import { SECTOR_LOADERS } from '../sectors/registry';
@@ -78,6 +78,22 @@ waterNormal1.repeat.set(12, 12);
 
 export const worldGroup = new THREE.Group();
 scene.add(worldGroup);
+
+export function resolveClearPortalOffsets(wx, wz, rotY, baseHalfSpan, minRoadMargin = 1.25) {
+  const cosR = Math.cos(rotY), sinR = Math.sin(rotY);
+  const findClearX = (dir) => {
+    let sx = dir * baseHalfSpan;
+    for (let step = 0; step < 20; step++) {
+      const px = wx + sx * cosR, pz = wz - sx * sinR;
+      const q = queryNearestRoad(px, pz);
+      if (!q.frame || q.dist >= q.frame.halfW + minRoadMargin) break;
+      sx += dir * 0.85;
+    }
+    return sx;
+  };
+  return [findClearX(-1), findClearX(1)];
+}
+export const gantryPoleObstacles = [];
 
 // Road Ribbon (variable width: narrows along cliff-edge zone!)
 {
@@ -282,41 +298,49 @@ export const branchRoadMat = roadMat.clone();
     const panels = panelsSpec.filter(Boolean);
     if (!panels.length) return;
     const count = panels.length;
-    const span = Math.max((roadHalfW + 1.15) * 2, count >= 3 ? 11.8 : 9.8);
+    const baseHalfSpan = Math.max(roadHalfW + 1.35, count >= 3 ? 6.0 : 5.0);
+    const [leftX, rightX] = resolveClearPortalOffsets(wx, wz, rotY, baseHalfSpan, 1.25);
+    const span = rightX - leftX;
+    const midX = (leftX + rightX) * 0.5;
     const g = new THREE.Group();
     const gy = computeWorldTerrainHeight(wx, wz);
     g.position.set(wx, gy - 0.12, wz);
     g.rotation.y = rotY;
 
-    const pillarH = 6.35;
-    for (const sx of [-span * 0.5, span * 0.5]) {
+    const cosR = Math.cos(rotY), sinR = Math.sin(rotY);
+    const pillarTopY = 6.35;
+    for (const sx of [leftX, rightX]) {
+      const px = wx + sx * cosR, pz = wz - sx * sinR;
+      const localBaseY = Math.min(0, computeWorldTerrainHeight(px, pz) - (gy - 0.12)) - 0.15;
+      const poleH = pillarTopY - localBaseY;
       const foot = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.55, 0.62), gantryFootMat);
-      foot.position.set(sx, 0.25, 0);
+      foot.position.set(sx, localBaseY + 0.25, 0);
       g.add(foot);
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.17, pillarH, 10), gantrySteelMat);
-      pole.position.set(sx, pillarH * 0.5, 0);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.17, poleH, 10), gantrySteelMat);
+      pole.position.set(sx, localBaseY + poleH * 0.5, 0);
       pole.castShadow = !RT.isMobileDevice;
       g.add(pole);
       const capBend = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), gantrySteelMat);
-      capBend.position.set(sx, pillarH, 0);
+      capBend.position.set(sx, pillarTopY, 0);
       g.add(capBend);
+      gantryPoleObstacles.push({ x: px, z: pz, r: 0.34 });
     }
 
     // Horizontal steel truss pipes kept slim inside backing center (radius 0.055) while sign faces sit cleanly outside at z = +-0.095!
     for (const barY of [4.90, 5.88]) {
-      const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, span + 0.18, 8), gantrySteelMat);
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, span + 0.22, 8), gantrySteelMat);
       beam.rotation.z = Math.PI / 2;
-      beam.position.set(0, barY, 0);
+      beam.position.set(midX, barY, 0);
       g.add(beam);
     }
 
-    const innerSpan = span - 0.85;
+    const innerSpan = Math.min(span - 0.85, count * 4.5 + (count - 1) * 0.24);
     const gap = 0.24;
     const panelW = Math.min(4.5, (innerSpan - gap * (count - 1)) / count);
     const panelH = Math.min(2.3, panelW * 0.54);
     const panelY = 5.39;
     const totalW = count * panelW + (count - 1) * gap;
-    const startCenterX = -totalW * 0.5 + panelW * 0.5;
+    const startCenterX = midX - totalW * 0.5 + panelW * 0.5;
 
     panels.forEach((spec, idx) => {
       const px = startCenterX + idx * (panelW + gap);
@@ -350,6 +374,8 @@ export const branchRoadMat = roadMat.clone();
   const getNearestForwardCp = (tMain) => {
     let bestCp = CHECKPOINTS[0], bestDt = Infinity;
     for (let c = 0; c < CHECKPOINTS.length; c++) {
+      // Skip Warung Mbah Sari (id=1) from highway overhead directional gantries (shown on map & warung banner instead)
+      if (CHECKPOINTS[c].id === 1) continue;
       const dt = (CHECKPOINTS[c].t - tMain + 1) % 1;
       if (dt > 0.010 && dt < bestDt) {
         bestDt = dt;
@@ -428,10 +454,6 @@ export const branchRoadMat = roadMat.clone();
   });
 
   forkClusters.forEach((cl) => {
-    // Keep clear of Warung at t=0.145 by stepping slightly earlier if needed
-    const leadFrames = Math.abs(cl.t - 0.145) < 0.015 ? 7 : 4;
-    const signIdx = (Math.floor(cl.t * ROAD_SAMPLES) - leadFrames + ROAD_SAMPLES) % ROAD_SAMPLES;
-    const rf = roadFrames[signIdx];
     const fwd = getNearestForwardCp(cl.t);
     const nextZone = getZoneAtT((cl.t + 0.06) % 1);
     const mainPanel = {
@@ -444,7 +466,22 @@ export const branchRoadMat = roadMat.clone();
     if (cl.left) panels.push(cl.left);
     panels.push(mainPanel);
     if (cl.right) panels.push(cl.right);
-    addOverheadPortalGantry(rf.x, rf.z, rf.heading, rf.halfW, panels);
+
+    // Place highway direction portal ~30-50m ahead of Y-fork where both poles sit strictly outside all road edges!
+    const baseIdx = Math.floor(cl.t * ROAD_SAMPLES);
+    const baseHalf = Math.max(4.65 + 1.35, panels.length >= 3 ? 6.0 : 5.0);
+    let bestRf = roadFrames[(baseIdx - 24 + ROAD_SAMPLES) % ROAD_SAMPLES];
+    let bestSpanScore = Infinity;
+    for (let lead = 22; lead <= 44; lead += 2) {
+      const cand = roadFrames[(baseIdx - lead + ROAD_SAMPLES) % ROAD_SAMPLES];
+      if (!cand || cand.isBridge) continue;
+      if (Math.hypot(cand.x - WARUNG_POS.x, cand.z - WARUNG_POS.z) < 16) continue;
+      const [lx, rx] = resolveClearPortalOffsets(cand.x, cand.z, cand.heading, baseHalf, 1.35);
+      const score = (rx - lx) + lead * 0.02;
+      if (score < bestSpanScore) { bestSpanScore = score; bestRf = cand; }
+      if (rx - lx <= baseHalf * 2 + 0.05) { bestRf = cand; break; }
+    }
+    addOverheadPortalGantry(bestRf.x, bestRf.z, bestRf.heading, bestRf.halfW, panels);
   });
 
   // Interior Hub Portals: Simpang Tengah (4-way perempatan) & Simpang Utara
@@ -1132,6 +1169,7 @@ export function addSolidObstacle(x, z, r) {
   const gz = Math.max(0, Math.min(OBS_DIM - 1, Math.floor((z - OBS_MIN) / OBS_CELL)));
   obsGrid[gz * OBS_DIM + gx].push(ob);
 }
+gantryPoleObstacles.forEach((p) => addSolidObstacle(p.x, p.z, p.r));
 export function clearSolidObstaclesByTag(tag) {
   for (let i = solidObstacles.length - 1; i >= 0; i--) {
     if (solidObstacles[i].sectorTag === tag) solidObstacles.splice(i, 1);
@@ -1713,7 +1751,7 @@ export const dockLanternMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
 
 export const GAPURA_CONFIGS = [
   { style: 'candi', title: 'SELAMAT DATANG DI HUTAN RINDANG', sub: 'JALUR AWAL • TETAP WASPADA', accent: '#4ade80' },
-  { style: 'pendopo', title: 'AREA REST • WARUNG MBAH SARI', sub: 'BERHENTI & TEKAN [E] UNTUK MAMPIR', accent: '#fbbf24' },
+  { style: 'pendopo', title: 'KELOKAN HUTAN TENGAH', sub: 'JALUR BERKABUT • TETAP WASPADA', accent: '#fbbf24' },
   { style: 'bentar', title: 'SELAMAT DATANG DI LEMBAH RUMPUT', sub: 'PERBUKITAN BERKELOK • HATI-HATI', accent: '#a3e635' },
   { style: 'dermaga', title: 'SELAMAT DATANG DI DANAU KABUT', sub: 'TEPI AIR BERKABUT • NYALAKAN LAMPU', accent: '#38bdf8' },
   { style: 'archbridge', title: 'MEMASUKI JEMBATAN TUA DANAU', sub: 'LINTASAN KAYU • KURANGI KECEPATAN', accent: '#7dd3fc' },
@@ -1784,7 +1822,8 @@ CHECKPOINTS.forEach((cp, cpIdx) => {
   arch.position.set(f.x, f.y - 0.14, f.z);
   arch.rotation.y = f.heading;
 
-  const archHalf = f.halfW + 0.96;
+  const [cpLeftX, cpRightX] = resolveClearPortalOffsets(f.x, f.z, f.heading, f.halfW + 0.96, 1.05);
+  const archHalf = Math.max(-cpLeftX, cpRightX);
   const span = archHalf * 2;
   const cosH = Math.cos(f.heading);
   const sinH = Math.sin(f.heading);
@@ -2217,6 +2256,35 @@ warungGroup.rotation.y = WARUNG_POS.heading;
   const signMesh = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.8), new THREE.MeshBasicMaterial({ map: signTex, side: THREE.DoubleSide }));
   signMesh.position.set(-0.65, 2.38, 0); signMesh.rotation.y = -Math.PI / 2; warungGroup.add(signMesh);
 
+  // Standing vertical roadside banner right beside Warung Mbah Sari (replacing highway road signs)
+  const banGroup = new THREE.Group();
+  banGroup.position.set(-1.65, 0, -3.6);
+  banGroup.rotation.y = -Math.PI * 0.28;
+  for (const bx of [-0.72, 0.72]) {
+    const bp = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 2.45, 7), woodFenceMat);
+    bp.position.set(bx, 1.22, 0); banGroup.add(bp);
+  }
+  const banTopBar = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.08, 0.08), woodFenceMat);
+  banTopBar.position.set(0, 2.35, 0); banGroup.add(banTopBar);
+  const banCan = document.createElement('canvas'); banCan.width = 256; banCan.height = 384;
+  const bCtx = banCan.getContext('2d');
+  bCtx.fillStyle = '#14261c'; bCtx.fillRect(0, 0, 256, 384);
+  bCtx.strokeStyle = '#f59e0b'; bCtx.lineWidth = 8; bCtx.strokeRect(8, 8, 240, 368);
+  bCtx.fillStyle = '#fde68a'; bCtx.font = 'bold 28px sans-serif'; bCtx.textAlign = 'center';
+  bCtx.fillText('WARUNG', 128, 66);
+  bCtx.fillStyle = '#ffffff'; bCtx.font = 'bold 31px sans-serif';
+  bCtx.fillText('MBAH SARI', 128, 108);
+  bCtx.fillStyle = '#4ade80'; bCtx.font = 'bold 20px sans-serif';
+  bCtx.fillText('☕ KOPI & TEH', 128, 180);
+  bCtx.fillText('⛽ BENSIN ECERAN', 128, 222);
+  bCtx.fillText('🪵 ZONA AMAN', 128, 264);
+  bCtx.fillStyle = '#fbbf24'; bCtx.font = 'bold 17px sans-serif';
+  bCtx.fillText('MAMPIR [E]', 128, 336);
+  const banTex = new THREE.CanvasTexture(banCan); banTex.encoding = THREE.sRGBEncoding;
+  const banCloth = new THREE.Mesh(new THREE.PlaneGeometry(1.32, 1.98), new THREE.MeshBasicMaterial({ map: banTex, side: THREE.DoubleSide }));
+  banCloth.position.set(0, 1.32, 0.02); banGroup.add(banCloth);
+  warungGroup.add(banGroup);
+
   // Warm lantern bulb & pooled PointLight (constant WebGL light count)
   const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 10), bulbMat);
   bulb.position.set(-0.55, 2.02, 0); warungGroup.add(bulb);
@@ -2256,7 +2324,7 @@ roofTileTex.normalMap.repeat.set(3.2, 2.2);
 
 export const expWoodMat = new THREE.MeshStandardMaterial({
   map: oakBarkTex.map, normalMap: oakBarkTex.normalMap,
-  normalScale: new THREE.Vector2(1.1, 1.1), color: 0x473a2e, roughness: 0.96, envMapIntensity: 0.04
+  normalScale: new THREE.Vector2(1.1, 1.1), color: 0x382e24, roughness: 0.97, envMapIntensity: 0.02
 });
 export const expRoofMat = new THREE.MeshStandardMaterial({
   map: roofTileTex.map, normalMap: roofTileTex.normalMap,
@@ -2286,7 +2354,7 @@ export const expWallLimeMat = new THREE.MeshStandardMaterial({
 });
 export const expPlankMat = new THREE.MeshStandardMaterial({
   map: plankTex.map, normalMap: plankTex.normalMap,
-  normalScale: new THREE.Vector2(1.35, 1.35), color: 0x4d4238, roughness: 0.95, envMapIntensity: 0.04
+  normalScale: new THREE.Vector2(1.25, 1.25), color: 0x352d25, roughness: 0.97, envMapIntensity: 0.02
 });
 export const expWallDarkPlankMat = new THREE.MeshStandardMaterial({
   map: plankTex.map, normalMap: plankTex.normalMap,
@@ -2299,6 +2367,19 @@ export const expStoneWellMat = new THREE.MeshStandardMaterial({
 export const expPuddleMat = new THREE.MeshStandardMaterial({
   color: 0x182529, normalMap: waterNormal1, normalScale: new THREE.Vector2(0.5, 0.5),
   roughness: 0.12, metalness: 0.70
+});
+export const plainCementTileMat = new THREE.MeshStandardMaterial({
+  map: makeHeritageTileTex('plain-cement'), roughness: 0.94, metalness: 0.01, envMapIntensity: 0.01
+});
+export const wornFabricTex = generateWeatheredFabricTextures(HD_TEX, maxAniso, false);
+export const wornMattressTex = generateWeatheredFabricTextures(HD_TEX, maxAniso, true);
+export const wornFabricMat = new THREE.MeshStandardMaterial({
+  map: wornFabricTex.map, normalMap: wornFabricTex.normalMap,
+  normalScale: new THREE.Vector2(0.95, 0.95), color: 0x8f8578, roughness: 0.97, envMapIntensity: 0.01
+});
+export const wornMattressMat = new THREE.MeshStandardMaterial({
+  map: wornMattressTex.map, normalMap: wornMattressTex.normalMap,
+  normalScale: new THREE.Vector2(0.90, 0.90), color: 0x9c9484, roughness: 0.98, envMapIntensity: 0.01
 });
 
 export function registerWalkBox(worldX, worldZ, rotY, halfX, halfZ, keyTag = null, carSolid = false, carOnly = false, minY = -999, maxY = 999) {
@@ -2314,7 +2395,7 @@ export function registerWalkBox(worldX, worldZ, rotY, halfX, halfZ, keyTag = nul
   return box;
 }
 
-export function resolveWalkBoxes(nx, nz, rad = 0.40, carOnly = false, curY = null) {
+export function resolveWalkBoxes(nx, nz, rad = 0.40, carOnly = false, curY: number | null = null) {
   let rx = nx, rz = nz;
   for (let i = 0; i < walkBoxes.length; i++) {
     const b = walkBoxes[i];
@@ -2463,8 +2544,9 @@ export function buildVillageHouse(parentGroup, anchor, lx, lz, rotY, w, d, h, op
     house.add(shM);
   }
 
-  // Raised wooden plank veranda floor & corner timber posts (extends to ground for stilt houses)
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(w + 0.7, 0.18, d + 1.1), expPlankMat);
+  // Raised floor: plain aged cement tile for masonry/lime houses, timber plank for wood/bamboo huts
+  const isMasonryHouse = options.wallStyle === 'stone' || options.wallStyle === 'lime';
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(w + 0.7, 0.18, d + 1.1), isMasonryHouse ? plainCementTileMat : expPlankMat);
   floor.position.set(0, stiltH + 0.09, 0.25); floor.receiveShadow = true; house.add(floor);
   const totalPostH = stiltH + h + 0.12;
   [[-w * 0.5, -d * 0.5], [w * 0.5, -d * 0.5], [-w * 0.5, d * 0.5], [w * 0.5, d * 0.5], [-w * 0.5, d * 0.5 + 0.72], [w * 0.5, d * 0.5 + 0.72]].forEach(([px, pz]) => {
@@ -3287,36 +3369,248 @@ export const colonialDoors = [];
 export const colonialProps = [];
 
 export function makeColonialTileTex() {
+  // Classic Indo-Dutch octagonal aged cream terrazzo tile with black diamond cabochons & muted terracotta border
   const sz = 512, c = document.createElement('canvas'); c.width = sz; c.height = sz;
   const ctx = c.getContext('2d');
   const n = 8, step = sz / n;
+  // Base grout & aged cream octagonal field
+  ctx.fillStyle = '#312e28';
+  ctx.fillRect(0, 0, sz, sz);
   for (let y = 0; y < n; y++) {
     for (let x = 0; x < n; x++) {
       const idx = y * n + x;
-      const chipped = hash2D(idx, 11) < 0.14;
-      ctx.fillStyle = chipped ? '#454137' : ((x + y) % 2 === 0 ? '#8a8474' : '#353833');
-      ctx.fillRect(x * step, y * step, step, step);
-      ctx.strokeStyle = 'rgba(12,11,9,0.72)';
-      ctx.lineWidth = 3;
-      ctx.strokeRect(x * step, y * step, step, step);
-      if (hash2D(idx, 23) < 0.45) {
-        ctx.strokeStyle = 'rgba(15,13,10,0.58)'; ctx.lineWidth = 1.5;
+      const isBorder = x === 0 || x === n - 1 || y === 0 || y === n - 1;
+      const isTerracotta = (x === 1 || x === n - 2) && (y >= 1 && y <= n - 2) || (y === 1 || y === n - 2) && (x >= 1 && x <= n - 2);
+      const chipped = hash2D(idx, 11) < 0.08;
+      let fill = '#a4987e';
+      if (isBorder) fill = '#343839';
+      else if (isTerracotta) fill = '#6d3928';
+      else if (chipped) fill = '#7d725c';
+      else fill = (idx % 3 === 0) ? '#9e9278' : '#aba086';
+
+      const px = x * step, py = y * step;
+      const chamfer = isBorder || isTerracotta ? 2 : 10;
+      ctx.fillStyle = fill;
+      ctx.beginPath();
+      ctx.moveTo(px + chamfer, py + 1.5);
+      ctx.lineTo(px + step - chamfer, py + 1.5);
+      ctx.lineTo(px + step - 1.5, py + chamfer);
+      ctx.lineTo(px + step - 1.5, py + step - chamfer);
+      ctx.lineTo(px + step - chamfer, py + step - 1.5);
+      ctx.lineTo(px + chamfer, py + step - 1.5);
+      ctx.lineTo(px + 1.5, py + step - chamfer);
+      ctx.lineTo(px + 1.5, py + chamfer);
+      ctx.closePath();
+      ctx.fill();
+
+      // Fine terrazzo stone speckles
+      for (let sp = 0; sp < 10; sp++) {
+        const sx = px + 6 + hash2D(idx * 17 + sp, 3) * (step - 12);
+        const sy = py + 6 + hash2D(idx * 23 + sp, 7) * (step - 12);
+        ctx.fillStyle = sp % 2 === 0 ? 'rgba(30,28,24,0.22)' : 'rgba(225,216,195,0.16)';
+        ctx.fillRect(sx, sy, 2.2, 2.2);
+      }
+
+      if (hash2D(idx, 23) < 0.25) {
+        ctx.strokeStyle = 'rgba(20,18,14,0.42)'; ctx.lineWidth = 1.1;
         ctx.beginPath();
-        ctx.moveTo(x * step + hash2D(idx, 3) * step, y * step);
-        ctx.lineTo(x * step + hash2D(idx, 5) * step, y * step + step * 0.6);
-        ctx.lineTo(x * step + hash2D(idx, 7) * step, y * step + step);
+        ctx.moveTo(px + hash2D(idx, 3) * step, py + 2);
+        ctx.lineTo(px + hash2D(idx, 5) * step, py + step * 0.6);
         ctx.stroke();
       }
     }
   }
-  for (let i = 0; i < 140; i++) {
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(18,16,13,0.28)' : 'rgba(56,48,36,0.20)';
-    ctx.beginPath();
-    ctx.arc((i * 73) % sz, (i * 137) % sz, 6 + (i % 16), 0, Math.PI * 2);
-    ctx.fill();
+  // Classic dark charcoal-green corner diamond inserts between inner octagonal cream tiles
+  ctx.fillStyle = '#1b211e';
+  for (let y = 2; y <= n - 2; y++) {
+    for (let x = 2; x <= n - 2; x++) {
+      const cx = x * step, cy = y * step, d = 9.5;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - d);
+      ctx.lineTo(cx + d, cy);
+      ctx.lineTo(cx, cy + d);
+      ctx.lineTo(cx - d, cy);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+  // Soft aged dirt wash (radial gradients, no hard dots)
+  for (let i = 0; i < 24; i++) {
+    const gx = (i * 73) % sz, gy = (i * 137) % sz, rad = 18 + (i % 18);
+    const rg = ctx.createRadialGradient(gx, gy, 1, gx, gy, rad);
+    rg.addColorStop(0, i % 2 === 0 ? 'rgba(18,16,13,0.16)' : 'rgba(56,48,36,0.12)');
+    rg.addColorStop(1, 'rgba(18,16,13,0)');
+    ctx.fillStyle = rg;
+    ctx.beginPath(); ctx.arc(gx, gy, rad, 0, Math.PI * 2); ctx.fill();
   }
   const tex = new THREE.CanvasTexture(c);
   tex.encoding = THREE.sRGBEncoding; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(5, 5); tex.anisotropy = maxAniso;
+  return tex;
+}
+
+function makeHeritageTileTex(variant: 'mandor-slate-border' | 'mandor-slate-tile' | 'star-greek-key' | 'ochre-carpet' | 'plain-cement') {
+  const sz = variant === 'mandor-slate-border' || variant === 'ochre-carpet' ? 1024 : 512;
+  const c = document.createElement('canvas'); c.width = sz; c.height = sz;
+  const ctx = c.getContext('2d')!;
+  const addSoftDirt = (count: number, maxAlpha = 0.16, includeDust = false) => {
+    const scale = sz / 512;
+    for (let i = 0; i < count; i++) {
+      const gx = (i * 89 + 23) % sz, gy = (i * 151 + 41) % sz;
+      const rad = scale * (includeDust ? (38 + (i % 5) * 26) : (22 + (i % 24)));
+      const rg = ctx.createRadialGradient(gx, gy, 0, gx, gy, rad);
+      const isAshDust = includeDust && (i % 3 !== 0);
+      if (isAshDust) {
+        rg.addColorStop(0, `rgba(92,86,74,${maxAlpha * 0.85})`);
+        rg.addColorStop(0.45, `rgba(78,72,62,${maxAlpha * 0.42})`);
+        rg.addColorStop(1, 'rgba(78,72,62,0)');
+      } else {
+        rg.addColorStop(0, `rgba(18,16,13,${maxAlpha})`);
+        rg.addColorStop(0.5, `rgba(24,21,17,${maxAlpha * 0.45})`);
+        rg.addColorStop(1, 'rgba(18,16,13,0)');
+      }
+      ctx.fillStyle = rg;
+      ctx.beginPath(); ctx.arc(gx, gy, rad, 0, Math.PI * 2); ctx.fill();
+    }
+    if (includeDust) {
+      // Soft feathered perimeter damp/grime vignette from room walls + faint blurry floor dust clouds
+      const edgeW = sz * 0.14;
+      for (const [x0, y0, x1, y1] of [[0, 0, edgeW, 0], [sz, 0, sz - edgeW, 0], [0, 0, 0, edgeW], [0, sz, 0, sz - edgeW]]) {
+        const lg = ctx.createLinearGradient(x0, y0, x1, y1);
+        lg.addColorStop(0, 'rgba(16,15,12,0.38)');
+        lg.addColorStop(0.5, 'rgba(28,26,21,0.16)');
+        lg.addColorStop(1, 'rgba(28,26,21,0)');
+        ctx.fillStyle = lg;
+        ctx.fillRect(0, 0, sz, sz);
+      }
+      for (let d = 0; d < 16; d++) {
+        const dx = ((d * 193 + 57) % (sz - 80)) + 40;
+        const dy = ((d * 271 + 83) % (sz - 80)) + 40;
+        const rx = sz * (0.09 + (d % 4) * 0.045);
+        const rg = ctx.createRadialGradient(dx, dy, 0, dx, dy, rx);
+        rg.addColorStop(0, 'rgba(96,90,78,0.18)');
+        rg.addColorStop(0.55, 'rgba(74,69,59,0.08)');
+        rg.addColorStop(1, 'rgba(74,69,59,0)');
+        ctx.fillStyle = rg;
+        ctx.beginPath(); ctx.arc(dx, dy, rx, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  };
+
+  if (variant === 'mandor-slate-border' || variant === 'mandor-slate-tile') {
+    const cols = variant === 'mandor-slate-border' ? 24 : 10;
+    const step = sz / cols;
+    ctx.fillStyle = '#444748'; ctx.fillRect(0, 0, sz, sz);
+    for (let y = 0; y < cols; y++) {
+      for (let x = 0; x < cols; x++) {
+        const v = ((x * 13 + y * 29) % 5) - 2;
+        const moss = ((x * 7 + y * 11) % 7) - 3;
+        ctx.fillStyle = `rgb(${50 + v * 3 + moss}, ${53 + v * 3 + moss}, ${55 + v * 3})`;
+        ctx.fillRect(x * step + 1.5, y * step + 1.5, step - 3, step - 3);
+      }
+    }
+    if (variant === 'mandor-slate-border') {
+      const m = step * 1.55, bw = 28;
+      ctx.fillStyle = '#736d5e';
+      ctx.fillRect(m, m, sz - m * 2, bw);
+      ctx.fillRect(m, sz - m - bw, sz - m * 2, bw);
+      ctx.fillRect(m, m, bw, sz - m * 2);
+      ctx.fillRect(sz - m - bw, m, bw, sz - m * 2);
+      ctx.strokeStyle = '#2d3032'; ctx.lineWidth = 2.5;
+      ctx.strokeRect(m + 2, m + 2, sz - m * 2 - 4, sz - m * 2 - 4);
+      ctx.strokeRect(m + bw - 2, m + bw - 2, sz - (m + bw) * 2 + 4, sz - (m + bw) * 2 + 4);
+      // Fine Javanese filigree scroll motif along per-room border band
+      ctx.fillStyle = '#292c2e';
+      const drawFlourish = (fx: number, fy: number) => {
+        ctx.beginPath(); ctx.arc(fx, fy, 4.8, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(fx - 7.5, fy, 2.8, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(fx + 7.5, fy, 2.8, 0, Math.PI * 2); ctx.fill();
+      };
+      for (let t = m + 20; t < sz - m - 16; t += 24) {
+        drawFlourish(t, m + bw * 0.5);
+        drawFlourish(t, sz - m - bw * 0.5);
+        drawFlourish(m + bw * 0.5, t);
+        drawFlourish(sz - m - bw * 0.5, t);
+      }
+    }
+    addSoftDirt(52, 0.24, true);
+  } else if (variant === 'star-greek-key') {
+    const n = 6, step = sz / n;
+    ctx.fillStyle = '#474036'; ctx.fillRect(0, 0, sz, sz);
+    for (let y = 0; y < n; y++) {
+      for (let x = 0; x < n; x++) {
+        const px = x * step + 1.5, py = y * step + 1.5, tw = step - 3;
+        const v = ((x * 17 + y * 23) % 5) - 2;
+        ctx.fillStyle = `rgb(${116 + v * 4}, ${106 + v * 4}, ${88 + v * 3})`;
+        ctx.fillRect(px, py, tw, tw);
+        if (x === 0 || x === n - 1) {
+          ctx.fillStyle = '#6c2f2a'; ctx.fillRect(px + tw * 0.18, py + 2, tw * 0.24, tw - 4);
+          ctx.fillStyle = '#2c2f33'; ctx.fillRect(px + tw * 0.58, py + 2, tw * 0.24, tw - 4);
+          ctx.fillStyle = '#6c2f2a'; ctx.fillRect(px + tw * 0.18, py + tw * 0.42, tw * 0.64, tw * 0.16);
+        } else if (x === 2 || x === 3) {
+          const cx = px + tw * 0.5, cy = py + tw * 0.5, rOut = tw * 0.38, rIn = tw * 0.13;
+          for (let p = 0; p < 8; p++) {
+            const ang = (p * Math.PI) / 4;
+            ctx.fillStyle = p % 2 === 0 ? '#692d29' : '#292d31';
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(cx + Math.cos(ang - 0.24) * rIn * 1.4, cy + Math.sin(ang - 0.24) * rIn * 1.4);
+            ctx.lineTo(cx + Math.cos(ang) * rOut, cy + Math.sin(ang) * rOut);
+            ctx.lineTo(cx + Math.cos(ang + 0.24) * rIn * 1.4, cy + Math.sin(ang + 0.24) * rIn * 1.4);
+            ctx.closePath(); ctx.fill();
+          }
+        }
+      }
+    }
+    addSoftDirt(24, 0.15);
+  } else if (variant === 'ochre-carpet') {
+    const cols = 22, step = sz / cols;
+    ctx.fillStyle = '#4e4226'; ctx.fillRect(0, 0, sz, sz);
+    for (let y = 0; y < cols; y++) {
+      for (let x = 0; x < cols; x++) {
+        const px = x * step + 1.5, py = y * step + 1.5, tw = step - 3;
+        const inRug = x >= 6 && x <= 15 && y >= 5 && y <= 16;
+        const isBorder = inRug && (x === 6 || x === 15 || y === 5 || y === 16);
+        const v = ((x * 11 + y * 19) % 5) - 2;
+        if (!inRug) {
+          ctx.fillStyle = `rgb(${116 + v * 3}, ${97 + v * 3}, ${52 + v * 2})`;
+          ctx.fillRect(px, py, tw, tw);
+        } else if (isBorder) {
+          ctx.fillStyle = (x + y) % 2 === 0 ? '#2b323b' : '#6c4932';
+          ctx.fillRect(px, py, tw, tw);
+          ctx.fillStyle = '#7e6a42'; ctx.fillRect(px + tw * 0.28, py + tw * 0.28, tw * 0.44, tw * 0.44);
+        } else {
+          ctx.fillStyle = (x + y) % 2 === 0 ? '#2b333e' : '#6d4e39';
+          ctx.fillRect(px, py, tw, tw);
+          ctx.fillStyle = '#7e6945';
+          const cx = px + tw * 0.5, cy = py + tw * 0.5, d = tw * 0.26;
+          ctx.beginPath(); ctx.moveTo(cx, cy - d); ctx.lineTo(cx + d, cy); ctx.lineTo(cx, cy + d); ctx.lineTo(cx - d, cy); ctx.closePath(); ctx.fill();
+        }
+      }
+    }
+    addSoftDirt(32, 0.16);
+  } else {
+    const n = 10, step = sz / n;
+    ctx.fillStyle = '#363935'; ctx.fillRect(0, 0, sz, sz);
+    for (let y = 0; y < n; y++) {
+      for (let x = 0; x < n; x++) {
+        const v = ((x * 19 + y * 31) % 7) - 3;
+        ctx.fillStyle = `rgb(${75 + v * 2}, ${79 + v * 2}, ${74 + v * 2})`;
+        ctx.fillRect(x * step + 1.5, y * step + 1.5, step - 3, step - 3);
+      }
+    }
+    addSoftDirt(32, 0.20);
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.encoding = THREE.sRGBEncoding;
+  if (variant === 'mandor-slate-border' || variant === 'ochre-carpet') {
+    tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+  } else {
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    const rep = variant === 'star-greek-key' ? 4.5 : 3.5;
+    tex.repeat.set(rep, rep);
+  }
+  tex.anisotropy = maxAniso;
   return tex;
 }
 
@@ -3324,49 +3618,51 @@ export function makeColonialStuccoTex(interior = false) {
   const sz = 512;
   const c = document.createElement('canvas'); c.width = sz; c.height = sz;
   const ctx = c.getContext('2d');
-  // Smooth plain aged off-white / dull white plaster base
-  ctx.fillStyle = interior ? '#aba69a' : '#d2cec2';
+  // Aged damp dull-white plaster base (non-glare horror patina)
+  ctx.fillStyle = interior ? '#7b766b' : '#999488';
   ctx.fillRect(0, 0, sz, sz);
 
-  // Subtle low-contrast watercolor plaster variations (gentle stains, NO noisy pixels)
-  for (let i = 0; i < 28; i++) {
+  // Subtle thin blurred grime smudges & soft damp patches (no oversized circular blobs)
+  for (let i = 0; i < 56; i++) {
     const px = hash2D(i * 11, 3) * sz;
     const py = hash2D(i * 17, 7) * sz;
-    const rad = 45 + hash2D(i * 19, 2) * 95;
-    const grd = ctx.createRadialGradient(px, py, 4, px, py, rad);
+    const rad = 16 + hash2D(i * 19, 2) * 32;
+    const grd = ctx.createRadialGradient(px, py, 1, px, py, rad);
     const alpha = interior ? 0.11 : 0.08;
-    grd.addColorStop(0, i % 3 === 0 ? `rgba(42, 38, 30, ${alpha})` : `rgba(88, 82, 70, ${alpha * 0.85})`);
-    grd.addColorStop(1, 'rgba(60, 56, 48, 0)');
+    const col = i % 4 === 0 ? `rgba(28, 36, 22, ${alpha})` : i % 3 === 0 ? `rgba(34, 30, 24, ${alpha})` : `rgba(68, 62, 52, ${alpha * 0.85})`;
+    grd.addColorStop(0, col);
+    grd.addColorStop(1, 'rgba(50, 46, 38, 0)');
     ctx.fillStyle = grd;
     ctx.beginPath(); ctx.arc(px, py, rad, 0, Math.PI * 2); ctx.fill();
   }
 
-  // Gentle top-eave & bottom-skirt damp streaks (soft gradients)
-  const topGrd = ctx.createLinearGradient(0, 0, 0, sz * 0.24);
-  topGrd.addColorStop(0, interior ? 'rgba(26,24,20,0.34)' : 'rgba(38,35,30,0.24)');
-  topGrd.addColorStop(1, 'rgba(38,35,30,0)');
-  ctx.fillStyle = topGrd; ctx.fillRect(0, 0, sz, sz * 0.24);
+  // Heavy top-eave & bottom-skirt water-stain gradients
+  const topGrd = ctx.createLinearGradient(0, 0, 0, sz * 0.28);
+  topGrd.addColorStop(0, interior ? 'rgba(18,16,13,0.48)' : 'rgba(26,24,20,0.36)');
+  topGrd.addColorStop(1, 'rgba(26,24,20,0)');
+  ctx.fillStyle = topGrd; ctx.fillRect(0, 0, sz, sz * 0.28);
 
-  const botGrd = ctx.createLinearGradient(0, sz * 0.72, 0, sz);
-  botGrd.addColorStop(0, 'rgba(30,28,22,0)');
-  botGrd.addColorStop(1, interior ? 'rgba(24,22,18,0.42)' : 'rgba(34,31,26,0.32)');
-  ctx.fillStyle = botGrd; ctx.fillRect(0, sz * 0.72, sz, sz * 0.28);
+  const botGrd = ctx.createLinearGradient(0, sz * 0.66, 0, sz);
+  botGrd.addColorStop(0, 'rgba(24,22,18,0)');
+  botGrd.addColorStop(1, interior ? 'rgba(16,18,14,0.56)' : 'rgba(24,24,19,0.44)');
+  ctx.fillStyle = botGrd; ctx.fillRect(0, sz * 0.66, sz, sz * 0.34);
 
-  for (let s = 0; s < 7; s++) {
-    const sx = 30 + hash2D(s * 29, 5) * (sz - 60);
-    const len = 60 + hash2D(s * 31, 4) * 110;
+  // Vertical rain-seepage & grime drip streaks
+  for (let s = 0; s < 14; s++) {
+    const sx = 24 + hash2D(s * 29, 5) * (sz - 48);
+    const len = 70 + hash2D(s * 31, 4) * 140;
     const grd = ctx.createLinearGradient(sx, 0, sx, len);
-    grd.addColorStop(0, 'rgba(28,25,20,0.18)');
-    grd.addColorStop(1, 'rgba(28,25,20,0)');
-    ctx.fillStyle = grd; ctx.fillRect(sx - 5, 0, 10, len);
+    grd.addColorStop(0, 'rgba(22,20,16,0.28)');
+    grd.addColorStop(1, 'rgba(22,20,16,0)');
+    ctx.fillStyle = grd; ctx.fillRect(sx - 6, 0, 12, len);
   }
 
-  // Just 5 fine hairline wall cracks
-  for (let cIdx = 0; cIdx < 5; cIdx++) {
-    let cx = 40 + hash2D(cIdx * 41, 2) * (sz - 80);
-    let cy = 40 + hash2D(cIdx * 43, 8) * (sz - 80);
-    ctx.strokeStyle = 'rgba(32,29,24,0.42)';
-    ctx.lineWidth = 1.25;
+  // Fine weathered plaster cracks
+  for (let cIdx = 0; cIdx < 7; cIdx++) {
+    let cx = 36 + hash2D(cIdx * 41, 2) * (sz - 72);
+    let cy = 36 + hash2D(cIdx * 43, 8) * (sz - 72);
+    ctx.strokeStyle = 'rgba(24,22,18,0.48)';
+    ctx.lineWidth = 1.4;
     ctx.beginPath(); ctx.moveTo(cx, cy);
     for (let st = 0; st < 5; st++) {
       cx += (hash2D(cIdx * 10 + st, 3) - 0.45) * 28;
@@ -3442,14 +3738,21 @@ const colStuccoExtTex = makeColonialStuccoTex(false);
 const colStuccoIntTex = makeColonialStuccoTex(true);
 const colRoofTex = makeColonialRoofTileTex();
 export const colonialTileMat = new THREE.MeshStandardMaterial({ map: makeColonialTileTex(), roughness: 0.88, metalness: 0.03, envMapIntensity: 0.02 });
+export const mandorBorderTileMat = new THREE.MeshStandardMaterial({ map: makeHeritageTileTex('mandor-slate-border'), roughness: 0.90, metalness: 0.02, envMapIntensity: 0.01 });
+export const mandorSlateTileMat = new THREE.MeshStandardMaterial({ map: makeHeritageTileTex('mandor-slate-tile'), roughness: 0.90, metalness: 0.02, envMapIntensity: 0.01 });
+export const starTileMat = new THREE.MeshStandardMaterial({ map: makeHeritageTileTex('star-greek-key'), roughness: 0.90, metalness: 0.02, envMapIntensity: 0.01 });
+export const ochreCarpetTileMat = new THREE.MeshStandardMaterial({ map: makeHeritageTileTex('ochre-carpet'), roughness: 0.90, metalness: 0.02, envMapIntensity: 0.01 });
 export const colonialRoofMat = new THREE.MeshStandardMaterial({ map: colRoofTex.map, normalMap: colRoofTex.normalMap, normalScale: new THREE.Vector2(0.45, 0.45), roughness: 0.92, metalness: 0.03, envMapIntensity: 0.02 });
 export const colonialPlasterMat = new THREE.MeshStandardMaterial({ map: colStuccoExtTex.map, roughness: 0.95, envMapIntensity: 0.02 });
 export const colonialIntMat = new THREE.MeshStandardMaterial({ map: colStuccoIntTex.map, roughness: 0.96, envMapIntensity: 0.02 });
-export const colonialTrimMat = new THREE.MeshStandardMaterial({ map: colStuccoExtTex.map, color: 0xdedad0, roughness: 0.92, envMapIntensity: 0.02 });
-export const colonialDoorMat = new THREE.MeshStandardMaterial({ map: makeColonialDoorTex(), roughness: 0.84, metalness: 0.08, envMapIntensity: 0.03 });
-export const colonialShutterMat = new THREE.MeshStandardMaterial({ color: 0x2a1c14, roughness: 0.88, envMapIntensity: 0.03 });
-export const colonialGlassDarkMat = new THREE.MeshStandardMaterial({ color: 0x0b1014, roughness: 0.65, metalness: 0.12, envMapIntensity: 0.02 });
-export const colonialHandleMat = new THREE.MeshStandardMaterial({ color: 0xc29b4a, metalness: 0.85, roughness: 0.28 });
+export const colonialTrimMat = new THREE.MeshStandardMaterial({ map: colStuccoExtTex.map, color: 0x8c877c, roughness: 0.95, envMapIntensity: 0.01 });
+export const colonialDoorMat = new THREE.MeshStandardMaterial({ map: makeColonialDoorTex(), roughness: 0.88, metalness: 0.06, envMapIntensity: 0.02 });
+export const colonialShutterMat = new THREE.MeshStandardMaterial({
+  map: plankTex.map, normalMap: plankTex.normalMap, normalScale: new THREE.Vector2(1.0, 1.0),
+  color: 0x3b2c20, roughness: 0.94, envMapIntensity: 0.01
+});
+export const colonialGlassDarkMat = new THREE.MeshStandardMaterial({ color: 0x0b1014, roughness: 0.78, metalness: 0.10, envMapIntensity: 0.01 });
+export const colonialHandleMat = new THREE.MeshStandardMaterial({ color: 0x8a6d36, metalness: 0.30, roughness: 0.65, envMapIntensity: 0.02 });
 const colDoorHandleGeo = new THREE.SphereGeometry(0.055, 8, 8);
 const colChairSeatGeo = new THREE.BoxGeometry(0.50, 0.06, 0.50);
 const colChairBackGeo = new THREE.BoxGeometry(0.50, 0.44, 0.06);
@@ -3458,6 +3761,103 @@ const colCrateGeo = new THREE.BoxGeometry(0.84, 0.72, 0.84);
 const colPailGeo = new THREE.CylinderGeometry(0.26, 0.26, 0.58, 12);
 const colBushGeo = new THREE.DodecahedronGeometry(0.68, 0);
 
+// Weathered, damp & grime-stained Cardboard Carton + Wooden Slatted Crate textures
+const makeCardboardTex = () => {
+  const sz = 256, c = document.createElement('canvas'); c.width = sz; c.height = sz;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#3f3021'; ctx.fillRect(0, 0, sz, sz);
+  for (let y = 0; y < sz; y += 4) {
+    ctx.fillStyle = (y % 8 === 0) ? 'rgba(0,0,0,0.18)' : 'rgba(210,185,150,0.04)';
+    ctx.fillRect(0, y, sz, 2);
+  }
+  // Thin subtle damp stains & edge dirt
+  for (let i = 0; i < 20; i++) {
+    const px = hash2D(i * 13, 4) * sz, py = hash2D(i * 17, 9) * sz;
+    const rad = 12 + hash2D(i * 7, 2) * 16;
+    const g = ctx.createRadialGradient(px, py, 1, px, py, rad);
+    g.addColorStop(0, 'rgba(20, 15, 10, 0.16)');
+    g.addColorStop(1, 'rgba(20, 15, 10, 0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, rad, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.fillStyle = '#1e160e'; ctx.fillRect(0, 42, sz, 3);
+  ctx.fillStyle = '#5a4630'; ctx.fillRect(108, 0, 40, sz);
+  ctx.fillStyle = 'rgba(255,255,255,0.05)'; ctx.fillRect(108, 0, 2, sz);
+  ctx.fillStyle = '#8b8272'; ctx.fillRect(26, 150, 74, 46);
+  ctx.fillStyle = '#1e293b'; ctx.fillRect(34, 158, 52, 4); ctx.fillRect(34, 168, 38, 4);
+  for (let b = 0; b < 9; b++) ctx.fillRect(34 + b * 6, 178, (b % 2 === 0 ? 3 : 2), 12);
+  ctx.strokeStyle = 'rgba(120,24,24,0.62)'; ctx.lineWidth = 3; ctx.strokeRect(162, 160, 70, 32);
+  ctx.fillStyle = 'rgba(120,24,24,0.72)'; ctx.font = 'bold 13px monospace'; ctx.fillText('FRAGILE', 169, 181);
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t;
+};
+const makeWoodCrateTex = () => {
+  const sz = 256, c = document.createElement('canvas'); c.width = sz; c.height = sz;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#251c14'; ctx.fillRect(0, 0, sz, sz);
+  for (let p = 0; p < 5; p++) {
+    const y = p * 51;
+    ctx.fillStyle = p % 2 === 0 ? '#2f2419' : '#261d14';
+    ctx.fillRect(0, y + 2, sz, 47);
+    ctx.fillStyle = '#140f0a'; ctx.fillRect(0, y, sz, 3);
+  }
+  ctx.strokeStyle = '#382b1e'; ctx.lineWidth = 22; ctx.strokeRect(11, 11, sz - 22, sz - 22);
+  ctx.beginPath(); ctx.moveTo(16, 16); ctx.lineTo(sz - 16, sz - 16); ctx.stroke();
+  for (let i = 0; i < 22; i++) {
+    const px = hash2D(i * 19, 5) * sz, py = hash2D(i * 23, 8) * sz;
+    const rad = 12 + (i % 10);
+    const g = ctx.createRadialGradient(px, py, 1, px, py, rad);
+    g.addColorStop(0, i % 3 === 0 ? 'rgba(18,24,14,0.16)' : 'rgba(12,10,8,0.18)');
+    g.addColorStop(1, 'rgba(12,10,8,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, rad, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.fillStyle = '#151210';
+  for (const [nx, ny] of [[14, 14], [sz - 14, 14], [14, sz - 14], [sz - 14, sz - 14]]) {
+    ctx.beginPath(); ctx.arc(nx, ny, 4, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.fillStyle = 'rgba(155,147,128,0.34)'; ctx.font = 'bold 18px monospace'; ctx.fillText('GUDANG 1928', 68, 134);
+  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t;
+};
+export const cardboardBoxMat = new THREE.MeshStandardMaterial({ map: makeCardboardTex(), color: 0x8f887d, roughness: 0.96, envMapIntensity: 0.02 });
+export const woodCrateMat = new THREE.MeshStandardMaterial({ map: makeWoodCrateTex(), color: 0x867e72, roughness: 0.96, envMapIntensity: 0.02 });
+
+function addDetailedCabinet(parent, x, yBase, z, w, h, d, ry, bodyMat, trimMat, handleMat, doors = 2, isShelf = false) {
+  const cg = new THREE.Group();
+  cg.position.set(x, yBase, z); cg.rotation.y = ry;
+  for (const fx of [-w * 0.42, w * 0.42]) for (const fz of [-d * 0.40, d * 0.40]) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.12, 0.09), trimMat);
+    leg.position.set(fx, 0.06, fz); cg.add(leg);
+  }
+  const body = new THREE.Mesh(new THREE.BoxGeometry(w, h - 0.18, d), bodyMat);
+  body.position.y = 0.12 + (h - 0.18) * 0.5; cg.add(body);
+  const crown = new THREE.Mesh(new THREE.BoxGeometry(w + 0.10, 0.10, d + 0.10), trimMat);
+  crown.position.y = h - 0.03; cg.add(crown);
+  if (isShelf) {
+    for (let s = 1; s <= 3; s++) {
+      const plank = new THREE.Mesh(new THREE.BoxGeometry(w - 0.12, 0.05, d + 0.04), trimMat);
+      plank.position.set(0, 0.25 + s * ((h - 0.45) / 4), 0.02); cg.add(plank);
+    }
+  } else {
+    const dw = (w - 0.14) / doors - 0.04;
+    for (let di = 0; di < doors; di++) {
+      const dx = -w * 0.5 + 0.09 + dw * 0.5 + di * (dw + 0.04);
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(dw, h * 0.56, 0.04), trimMat);
+      panel.position.set(dx, h * 0.58, d * 0.5 + 0.015); cg.add(panel);
+      const knob = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), handleMat);
+      knob.position.set(dx + (di === 0 && doors === 2 ? dw * 0.34 : -dw * 0.34), h * 0.56, d * 0.5 + 0.05);
+      cg.add(knob);
+    }
+    const drawer = new THREE.Mesh(new THREE.BoxGeometry(w - 0.16, h * 0.16, 0.04), trimMat);
+    drawer.position.set(0, 0.28, d * 0.5 + 0.015); cg.add(drawer);
+    for (const kx of [-w * 0.22, w * 0.22]) {
+      const pull = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.03, 0.03), handleMat);
+      pull.position.set(kx, 0.28, d * 0.5 + 0.045); cg.add(pull);
+    }
+  }
+  cg.add(createContactShadowMesh(w + 0.24, d + 0.24, 0.56, 0.012));
+  enableHierarchyShadows(cg, RT.isMobileDevice);
+  parent.add(cg);
+  return cg;
+}
+
 // Crisp Procedural PBR Textures for Tin/Metal, Corrugated Roofing, Striped Tarp, Tombstone Granite & Tea Bushes
 export const makeCorrugatedTinTex = (rusty = true) => {
   const sz = 256, c = document.createElement('canvas'); c.width = sz; c.height = sz;
@@ -3465,11 +3865,19 @@ export const makeCorrugatedTinTex = (rusty = true) => {
   for (let y = 0; y < sz; y++) {
     const wave = 0.5 + 0.5 * Math.sin((y / sz) * Math.PI * 26);
     const rust = fbm2D(y * 0.08, 2.3, 3);
-    const r = rusty ? Math.round(92 + wave * 54 + rust * 58) : Math.round(88 + wave * 64);
-    const g = rusty ? Math.round(84 + wave * 48 + rust * 20) : Math.round(96 + wave * 66);
-    const b = rusty ? Math.round(78 + wave * 42) : Math.round(106 + wave * 68);
-    ctx.fillStyle = `rgb(${Math.min(220, r)},${Math.min(220, g)},${Math.min(220, b)})`;
+    const r = rusty ? Math.round(62 + wave * 36 + rust * 44) : Math.round(64 + wave * 42);
+    const g = rusty ? Math.round(52 + wave * 30 + rust * 14) : Math.round(70 + wave * 44);
+    const b = rusty ? Math.round(48 + wave * 26) : Math.round(76 + wave * 46);
+    ctx.fillStyle = `rgb(${Math.min(180, r)},${Math.min(180, g)},${Math.min(180, b)})`;
     ctx.fillRect(0, y, sz, 1);
+  }
+  for (let s = 0; s < 18; s++) {
+    const sx = (s * 43) % sz, sy = (s * 71) % sz, rad = 14 + (s % 14);
+    const rg = ctx.createRadialGradient(sx, sy, 1, sx, sy, rad);
+    rg.addColorStop(0, rusty ? 'rgba(42,24,14,0.16)' : 'rgba(24,26,28,0.12)');
+    rg.addColorStop(1, 'rgba(24,26,28,0)');
+    ctx.fillStyle = rg;
+    ctx.beginPath(); ctx.arc(sx, sy, rad, 0, Math.PI * 2); ctx.fill();
   }
   const tex = new THREE.CanvasTexture(c);
   tex.encoding = THREE.sRGBEncoding; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.anisotropy = maxAniso;
@@ -3483,24 +3891,37 @@ export const makeStripedTarpTex = (cA, cB) => {
     ctx.fillStyle = i % 2 === 0 ? cA : cB;
     ctx.fillRect((i * sz) / stripes, 0, sz / stripes + 1, sz);
   }
+  // Richer soft blurred grime washes & bottom damp hem (blurred edges, no hard dots)
+  const hem = ctx.createLinearGradient(0, sz * 0.58, 0, sz);
+  hem.addColorStop(0, 'rgba(18,16,12,0)');
+  hem.addColorStop(1, 'rgba(16,14,10,0.38)');
+  ctx.fillStyle = hem; ctx.fillRect(0, sz * 0.58, sz, sz * 0.42);
+  for (let d = 0; d < 22; d++) {
+    const sx = (d * 37) % sz, sy = (d * 59) % sz, rad = 16 + (d % 16);
+    const rg = ctx.createRadialGradient(sx, sy, 2, sx, sy, rad);
+    rg.addColorStop(0, d % 3 === 0 ? 'rgba(20,22,14,0.28)' : 'rgba(16,14,12,0.26)');
+    rg.addColorStop(1, 'rgba(16,14,12,0)');
+    ctx.fillStyle = rg;
+    ctx.beginPath(); ctx.arc(sx, sy, rad, 0, Math.PI * 2); ctx.fill();
+  }
   const tex = new THREE.CanvasTexture(c);
   tex.encoding = THREE.sRGBEncoding; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.anisotropy = maxAniso;
   return tex;
 };
-export const tinRustMat = new THREE.MeshStandardMaterial({ map: makeCorrugatedTinTex(true), roughness: 0.78, metalness: 0.42, side: THREE.DoubleSide });
-export const tinGalvMat = new THREE.MeshStandardMaterial({ map: makeCorrugatedTinTex(false), roughness: 0.56, metalness: 0.60, side: THREE.DoubleSide });
-export const tarpBlueMat = new THREE.MeshStandardMaterial({ map: makeStripedTarpTex('#1d4ed8', '#f8fafc'), roughness: 0.85, side: THREE.DoubleSide });
-export const tarpRedMat = new THREE.MeshStandardMaterial({ map: makeStripedTarpTex('#b91c1c', '#fef08a'), roughness: 0.85, side: THREE.DoubleSide });
+export const tinRustMat = new THREE.MeshStandardMaterial({ map: makeCorrugatedTinTex(true), color: 0x564f48, roughness: 0.92, metalness: 0.16, envMapIntensity: 0.01, side: THREE.DoubleSide });
+export const tinGalvMat = new THREE.MeshStandardMaterial({ map: makeCorrugatedTinTex(false), color: 0x4c5156, roughness: 0.88, metalness: 0.20, envMapIntensity: 0.01, side: THREE.DoubleSide });
+export const tarpBlueMat = new THREE.MeshStandardMaterial({ map: makeStripedTarpTex('#20334d', '#7d8186'), roughness: 0.90, side: THREE.DoubleSide });
+export const tarpRedMat = new THREE.MeshStandardMaterial({ map: makeStripedTarpTex('#5d2323', '#7f7860'), roughness: 0.90, side: THREE.DoubleSide });
 export const graveyardStoneMat = new THREE.MeshStandardMaterial({
   map: mossyBrickTex.map, normalMap: mossyBrickTex.normalMap,
   normalScale: new THREE.Vector2(1.4, 1.4), color: 0x62675f, roughness: 0.96
 });
-export const ironRustMat = new THREE.MeshStandardMaterial({ color: 0x3b2a22, roughness: 0.78, metalness: 0.68 });
+export const ironRustMat = new THREE.MeshStandardMaterial({ color: 0x2d211b, roughness: 0.90, metalness: 0.22, envMapIntensity: 0.01 });
 export const industrialConcreteMat = new THREE.MeshStandardMaterial({
-  map: asphaltTex.map, normalMap: asphaltTex.normalMap, color: 0x767a7d, roughness: 0.92
+  map: asphaltTex.map, normalMap: asphaltTex.normalMap, color: 0x575a5c, roughness: 0.94, envMapIntensity: 0.01
 });
 export const teaHedgeMat = new THREE.MeshStandardMaterial({
-  map: meadowTex.map, normalMap: meadowTex.normalMap, color: 0x3ea342, roughness: 0.86
+  map: meadowTex.map, normalMap: meadowTex.normalMap, color: 0x2c6e30, roughness: 0.90, envMapIntensity: 0.01
 });
 
 export const townWallCremaMat = new THREE.MeshStandardMaterial({
@@ -3628,20 +4049,34 @@ export function buildColonialHouse(parentGroup, wx, wz, rotY, opts = {}) {
       }
       halfR = 0.38;
     } else if (kind === 'crate') {
-      const box = new THREE.Mesh(colCrateGeo, expWallDarkPlankMat);
+      const isCardboard = Math.abs(Math.round(lx * 3 + lz * 5)) % 2 === 0;
+      const box = new THREE.Mesh(colCrateGeo, isCardboard ? cardboardBoxMat : woodCrateMat);
       box.position.y = 0.36; piv.add(box);
+      if (isCardboard) {
+        const tape = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.015, 0.14), new THREE.MeshStandardMaterial({ color: 0x7c6244, roughness: 0.85, envMapIntensity: 0.04 }));
+        tape.position.y = 0.725; piv.add(tape);
+      } else {
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.04, 0.88), expWoodMat);
+        cap.position.y = 0.71; piv.add(cap);
+      }
       halfR = 0.52;
     } else {
       const pail = new THREE.Mesh(colPailGeo, tinRustMat);
       pail.position.y = 0.29; piv.add(pail);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.02, 6, 12), colonialHandleMat);
+      rim.rotation.x = Math.PI / 2; rim.position.y = 0.56; piv.add(rim);
       halfR = 0.34; canRoll = true;
     }
-    pGrp.add(piv); g.add(pGrp);
+    pGrp.add(piv);
+    enableHierarchyShadows(piv, isMobileDevice);
+    const csW = kind === 'crate' ? 1.06 : (kind === 'chair' ? 0.68 : 0.72);
+    pGrp.add(createContactShadowMesh(csW, csW, 0.68, 0.014));
+    g.add(pGrp);
     g.updateMatrixWorld(true);
     const wp = new THREE.Vector3(lx, plinthH, lz).applyMatrix4(g.matrixWorld);
     colonialProps.push({
       wx: wp.x, wz: wp.z, startWx: wp.x, startWz: wp.z, lx, lz,
-      baseY: plinthH, halfR, rotY: yaw, cosR, sinR,
+      baseY: plinthH, worldY: wp.y, halfR, rotY: yaw, cosR, sinR,
       vx: 0, vz: 0, vRot: 0, tipAngle: 0, tipTarget: 0, tipSpeed: 0, tipDir: 1,
       rollAngle: 0, canRoll, clattered: false, mesh: pGrp, sectorTag: tag
     });
@@ -3727,7 +4162,7 @@ export function buildColonialHouse(parentGroup, wx, wz, rotY, opts = {}) {
   const floorLeft = new THREE.Mesh(new THREE.PlaneGeometry(10.5, 17.4), colonialTileMat);
   floorLeft.rotation.x = -Math.PI / 2; floorLeft.position.set(-5.6, plinthH + 0.015, 0.0);
   floorLeft.receiveShadow = true; g.add(floorLeft);
-  const floorRight = new THREE.Mesh(new THREE.PlaneGeometry(11.2, 17.3), colonialTileMat);
+  const floorRight = new THREE.Mesh(new THREE.PlaneGeometry(11.2, 17.3), starTileMat);
   floorRight.rotation.x = -Math.PI / 2; floorRight.position.set(5.15, plinthH + 0.015, -0.05);
   floorRight.receiveShadow = true; g.add(floorRight);
 
@@ -3899,53 +4334,112 @@ export function buildColonialHouse(parentGroup, wx, wz, rotY, opts = {}) {
 
   // --- FURNITURE IN EACH ROOM (SOLID COLLIDERS) ---
   // 1. Ruang Tamu (-10.4..-0.6, +0.4..+8.4)
-  const sofa = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.88, 1.02), expWallMat);
-  sofa.position.set(-8.6, plinthH + 0.44, 5.2); sofa.rotation.y = Math.PI / 2; g.add(sofa);
+  // Detailed Colonial Interior Furniture (armrest sofas, pedestal table, pendulum clock, paneled cabinets, beds!)
+  const fabricDarkMat = wornFabricMat;
+  const cushionPaleMat = wornMattressMat;
+  {
+    const sofaG = new THREE.Group(); sofaG.position.set(-8.6, plinthH, 5.2); sofaG.rotation.y = Math.PI / 2;
+    const sBase = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.34, 1.02), expWoodMat); sBase.position.y = 0.26; sofaG.add(sBase);
+    const sCush = new THREE.Mesh(new THREE.BoxGeometry(2.44, 0.18, 0.86), fabricDarkMat); sCush.position.set(0, 0.50, 0.06); sofaG.add(sCush);
+    const sBack = new THREE.Mesh(new THREE.BoxGeometry(2.76, 0.62, 0.22), fabricDarkMat); sBack.position.set(0, 0.68, -0.38); sofaG.add(sBack);
+    for (const ax of [-1.28, 1.28]) {
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.44, 1.00), expWoodMat); arm.position.set(ax, 0.54, 0); sofaG.add(arm);
+    }
+    sofaG.add(createContactShadowMesh(3.05, 1.24, 0.58, 0.012));
+    g.add(sofaG);
+  }
   addWorldWallCollider(g, -8.6, 5.2, totalRotY, 0.55, 1.44, 'colonial-sofa', -999, 999, true);
-  const teaTbl = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.62, 14), expWallDarkPlankMat);
-  teaTbl.position.set(-6.5, plinthH + 0.31, 5.2); g.add(teaTbl);
+  {
+    const tblG = new THREE.Group(); tblG.position.set(-6.5, plinthH, 5.2);
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.86, 0.07, 16), expWallDarkPlankMat); top.position.y = 0.62; tblG.add(top);
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.16, 0.58, 10), expWoodMat); stem.position.y = 0.31; tblG.add(stem);
+    const base = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.07, 0.16), expWoodMat); base.position.y = 0.04; tblG.add(base);
+    const base2 = base.clone(); base2.rotation.y = Math.PI / 2; tblG.add(base2);
+    tblG.add(createContactShadowMesh(1.65, 1.65, 0.56, 0.012));
+    g.add(tblG);
+  }
   addWorldWallCollider(g, -6.5, 5.2, totalRotY, 0.88, 0.88, 'colonial-tea-table', -999, 999, true);
-  const grandClock = new THREE.Mesh(new THREE.BoxGeometry(0.75, 2.65, 0.55), expWoodMat);
-  grandClock.position.set(-1.3, plinthH + 1.32, 0.9); g.add(grandClock);
+  {
+    const clkG = new THREE.Group(); clkG.position.set(-1.3, plinthH, 0.9);
+    const cBase = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.65, 0.56), expWoodMat); cBase.position.y = 0.325; clkG.add(cBase);
+    const cTrunk = new THREE.Mesh(new THREE.BoxGeometry(0.56, 1.45, 0.44), expWallDarkPlankMat); cTrunk.position.y = 1.37; clkG.add(cTrunk);
+    const cHead = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.56, 0.52), expWoodMat); cHead.position.y = 2.36; clkG.add(cHead);
+    const cFace = new THREE.Mesh(new THREE.CircleGeometry(0.20, 16), cushionPaleMat); cFace.position.set(0, 2.36, 0.27); clkG.add(cFace);
+    const pend = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.03, 10), colonialHandleMat); pend.rotation.x = Math.PI / 2; pend.position.set(0, 1.15, 0.23); clkG.add(pend);
+    clkG.add(createContactShadowMesh(0.95, 0.78, 0.56, 0.012));
+    g.add(clkG);
+  }
   addWorldWallCollider(g, -1.3, 0.9, totalRotY, 0.42, 0.34, 'colonial-clock', -999, 999, true);
 
   // 2. Ruang Tengah / Ruang Makan & Kerja (-0.2..+10.4, -1.4..+3.8)
-  const dinTbl = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.80, 1.25), expWallDarkPlankMat);
-  dinTbl.position.set(4.8, plinthH + 0.40, 1.4); g.add(dinTbl);
+  {
+    const dinG = new THREE.Group(); dinG.position.set(4.8, plinthH, 1.4);
+    const dTop = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.09, 1.25), expWallDarkPlankMat); dTop.position.y = 0.78; dinG.add(dTop);
+    const apron = new THREE.Mesh(new THREE.BoxGeometry(2.96, 0.12, 1.02), expWoodMat); apron.position.y = 0.68; dinG.add(apron);
+    for (const lx of [-1.38, 1.38]) for (const lz of [-0.46, 0.46]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.74, 0.11), expWoodMat); leg.position.set(lx, 0.37, lz); dinG.add(leg);
+    }
+    dinG.add(createContactShadowMesh(3.45, 1.45, 0.56, 0.012));
+    g.add(dinG);
+  }
   addWorldWallCollider(g, 4.8, 1.4, totalRotY, 1.65, 0.65, 'colonial-dining-table', -999, 999, true);
-  const buffet = new THREE.Mesh(new THREE.BoxGeometry(0.72, 2.35, 2.5), expWoodMat);
-  buffet.position.set(9.85, plinthH + 1.18, 2.3); g.add(buffet);
+  addDetailedCabinet(g, 9.85, plinthH, 2.3, 2.45, 2.35, 0.70, -Math.PI / 2, expWoodMat, expWallDarkPlankMat, colonialHandleMat, 2, false);
   addWorldWallCollider(g, 9.85, 2.3, totalRotY, 0.42, 1.28, 'colonial-buffet', -999, 999, true);
-  const studyDesk = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.82, 0.92), expWallDarkPlankMat);
-  studyDesk.position.set(2.2, plinthH + 0.41, 1.6); g.add(studyDesk);
+  {
+    const dskG = new THREE.Group(); dskG.position.set(2.2, plinthH, 1.6);
+    const dTop = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.08, 0.92), expWallDarkPlankMat); dTop.position.y = 0.78; dskG.add(dTop);
+    const ped = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.72, 0.84), expWoodMat); ped.position.set(0.65, 0.36, 0); dskG.add(ped);
+    for (const lz of [-0.36, 0.36]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.74, 0.09), expWoodMat); leg.position.set(-0.88, 0.37, lz); dskG.add(leg);
+    }
+    dskG.add(createContactShadowMesh(2.25, 1.15, 0.56, 0.012));
+    g.add(dskG);
+  }
   addWorldWallCollider(g, 2.2, 1.6, totalRotY, 1.04, 0.48, 'colonial-desk', -999, 999, true);
 
   // 3. Kamar Tidur Utama (-10.4..-2.8, -8.4..+0.0)
-  const bedMain = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.66, 2.45), expWallMat);
-  bedMain.position.set(-8.6, plinthH + 0.33, -6.2); g.add(bedMain);
+  {
+    const bedG = new THREE.Group(); bedG.position.set(-8.6, plinthH, -6.2);
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.28, 2.45), expWoodMat); frame.position.y = 0.24; bedG.add(frame);
+    const mattr = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.22, 2.28), cushionPaleMat); mattr.position.y = 0.48; bedG.add(mattr);
+    const hb = new THREE.Mesh(new THREE.BoxGeometry(1.86, 1.05, 0.12), expWallDarkPlankMat); hb.position.set(0, 0.56, -1.16); bedG.add(hb);
+    const fb = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.58, 0.10), expWallDarkPlankMat); fb.position.set(0, 0.34, 1.18); bedG.add(fb);
+    const pil = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.14, 0.40), expWallMat); pil.position.set(-0.42, 0.64, -0.82); bedG.add(pil);
+    const pil2 = pil.clone(); pil2.position.x = 0.42; bedG.add(pil2);
+    bedG.add(createContactShadowMesh(2.15, 2.75, 0.62, 0.012));
+    g.add(bedG);
+  }
   addWorldWallCollider(g, -8.6, -6.2, totalRotY, 0.95, 1.25, 'colonial-bed-main', -999, 999, true);
-  const wardr1 = new THREE.Mesh(new THREE.BoxGeometry(1.85, 2.35, 0.78), colonialDoorMat);
-  wardr1.position.set(-4.0, plinthH + 1.18, -7.6); wardr1.rotation.y = 0.06; g.add(wardr1);
+  addDetailedCabinet(g, -4.0, plinthH, -7.6, 1.85, 2.35, 0.76, 0.06, colonialDoorMat, expWallDarkPlankMat, colonialHandleMat, 2, false);
   addWorldWallCollider(g, -4.0, -7.6, totalRotY, 0.95, 0.45, 'colonial-wardrobe-1', -999, 999, true);
 
   // 4. Kamar Tidur Kedua (-2.4..+3.8, -8.4..-1.8)
-  const bed2 = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.62, 2.25), expWallMat);
-  bed2.position.set(-1.1, plinthH + 0.31, -6.6); g.add(bed2);
+  {
+    const bed2G = new THREE.Group(); bed2G.position.set(-1.1, plinthH, -6.6);
+    const fr = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.24, 2.25), expWoodMat); fr.position.y = 0.22; bed2G.add(fr);
+    const mt = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.20, 2.10), cushionPaleMat); mt.position.y = 0.42; bed2G.add(mt);
+    const hb = new THREE.Mesh(new THREE.BoxGeometry(1.46, 0.92, 0.10), expWallDarkPlankMat); hb.position.set(0, 0.48, -1.08); bed2G.add(hb);
+    const pil = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.14, 0.38), expWallMat); pil.position.set(0, 0.56, -0.78); bed2G.add(pil);
+    bed2G.add(createContactShadowMesh(1.75, 2.50, 0.62, 0.012));
+    g.add(bed2G);
+  }
   addWorldWallCollider(g, -1.1, -6.6, totalRotY, 0.76, 1.15, 'colonial-bed-2', -999, 999, true);
-  const shelf2 = new THREE.Mesh(new THREE.BoxGeometry(2.1, 2.25, 0.65), expWoodMat);
-  shelf2.position.set(2.5, plinthH + 1.12, -7.8); g.add(shelf2);
+  addDetailedCabinet(g, 2.5, plinthH, -7.8, 2.10, 2.25, 0.64, 0, expWoodMat, expWallDarkPlankMat, colonialHandleMat, 2, true);
   addWorldWallCollider(g, 2.5, -7.8, totalRotY, 1.08, 0.38, 'colonial-shelf-2', -999, 999, true);
 
-  // 5. Dapur Tua (+4.2..+10.4, -8.4..-1.8): brick stove tungku, sink counter & wire pantry cupboard
+  // 5. Dapur Tua (+4.2..+10.4, -8.4..-1.8): brick stove tungku, sink counter & paneled pantry cupboard
   const stoveCounter = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.88, 3.6), expStoneWellMat);
   stoveCounter.position.set(9.7, plinthH + 0.44, -4.6); g.add(stoveCounter);
+  for (const bz of [-5.2, -6.0]) {
+    const burner = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.06, 12), tinRustMat);
+    burner.position.set(9.65, plinthH + 0.90, bz); g.add(burner);
+  }
   addWorldWallCollider(g, 9.7, -4.6, totalRotY, 0.62, 1.85, 'colonial-kitchen-counter', -999, 999, true);
   const sinkBasin = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.16, 0.95), tinRustMat);
   sinkBasin.position.set(9.65, plinthH + 0.88, -3.5); g.add(sinkBasin);
   const stoveHood = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.05, 1.55), tinRustMat);
   stoveHood.position.set(9.7, plinthH + 2.85, -5.6); g.add(stoveHood);
-  const pantryCup = new THREE.Mesh(new THREE.BoxGeometry(0.75, 2.15, 1.65), expWoodMat);
-  pantryCup.position.set(4.7, plinthH + 1.08, -6.5); g.add(pantryCup);
+  addDetailedCabinet(g, 4.7, plinthH, -6.5, 1.65, 2.15, 0.74, Math.PI / 2, expWoodMat, expWallDarkPlankMat, colonialHandleMat, 2, false);
   addWorldWallCollider(g, 4.7, -6.5, totalRotY, 0.42, 0.86, 'colonial-pantry', -999, 999, true);
 
   // Interactive pushable/tippable abandoned props across veranda + all 5 rooms
@@ -3986,6 +4480,7 @@ export function buildColonialHouse(parentGroup, wx, wz, rotY, opts = {}) {
     wx: worldOrig.x, wz: worldOrig.z, cosR, sinR, halfW: 10.9, minZ: -8.9, maxZ: 9.0,
     floorY: worldOrig.y + plinthH, sectorTag: tag
   });
+  enableHierarchyShadows(g, RT.isMobileDevice);
   return g;
 }
 
@@ -4042,6 +4537,7 @@ export function buildCenterSettlement(anchor, housesSpec, options = {}) {
   addVillageFenceLine(g, -20.5, 2.5, -20.5, 13.0);
   addHidingBush(g, -13.5, -5.0, `Semak ${anchor.name}`);
   addHidingBush(g, 9.5, 6.2, `Semak Belakang ${anchor.name}`);
+  softenGroupMaterials(g);
 
   exploreZones.push({
     id: anchor.id,
@@ -4924,15 +5420,18 @@ export const musholaZones = [];
       expDirtMat, expPlankMat, expWoodMat, expWallMat, expWallDarkPlankMat, expWallLimeMat,
       expRoofMat, expRoofThatchMat, expRoofSlateMat, expStoneWellMat, oakBarkMat, rockMat,
       grassTuftMat, pineCrownLeafMat, treeCrownLeafMat, teaCrownLeafMat,
-      colonialTileMat, colonialRoofMat, colonialPlasterMat, colonialIntMat, colonialTrimMat,
-      colonialDoorMat, colonialShutterMat, colonialGlassDarkMat, colonialHandleMat
+      colonialTileMat, mandorBorderTileMat, mandorSlateTileMat, starTileMat, ochreCarpetTileMat, plainCementTileMat,
+      colonialRoofMat, colonialPlasterMat, colonialIntMat, colonialTrimMat,
+      colonialDoorMat, colonialShutterMat, colonialGlassDarkMat, colonialHandleMat,
+      cardboardBoxMat, woodCrateMat, wornFabricMat, wornMattressMat, getSharedContactShadowMat()
     ]);
     const sharedGeoSet = new Set([
       grassTuftGeo, shrubGeo, forkedTrunkGeo, broadleafCrownGeo,
       colDoorHandleGeo, colChairSeatGeo, colChairBackGeo,
-      colChairLegGeo, colCrateGeo, colPailGeo, colBushGeo
+      colChairLegGeo, colCrateGeo, colPailGeo, colBushGeo,
+      getSharedContactShadowGeo()
     ]);
-    const sharedTexSet = new Set();
+    const sharedTexSet = new Set([getSharedContactShadowTexture()]);
     sharedSet.forEach((m) => {
       if (!m) return;
       for (const k of ['map', 'normalMap', 'bumpMap', 'roughnessMap', 'emissiveMap', 'alphaMap']) {
@@ -4980,6 +5479,9 @@ export const musholaZones = [];
     for (let i = colonialHouses.length - 1; i >= 0; i--) if (colonialHouses[i].sectorTag === tag) colonialHouses.splice(i, 1);
     for (let i = colonialDoors.length - 1; i >= 0; i--) if (colonialDoors[i].sectorTag === tag) colonialDoors.splice(i, 1);
     for (let i = colonialProps.length - 1; i >= 0; i--) if (colonialProps[i].sectorTag === tag) colonialProps.splice(i, 1);
+    RT.sectorProps.length = 0;
+    RT.carriedProp = null;
+    RT.activeZombieHook?.clear();
     activeSectorInteractables.length = 0;
     RT.activeSectorFloorFn = null;
     RT.activeSectorUpdateFn = null;
@@ -5000,6 +5502,8 @@ export const musholaZones = [];
     exploreZones, randomLootSpots, activeSectorInteractables,
     computeWorldTerrainHeight, addDirtTrailToAnchor, buildVillageHouse, createVillagerNPC,
     addCampfireProp, addSolidObstacle, registerWalkBox, registerCarOnlyBox, registerDamageableShack, addWorldWallCollider, resolveWalkBoxes, registerWarmLight,
+    spawnZombie: (x, z, heading = 0, opts = {}) => RT.activeZombieHook?.spawn(x, z, heading, opts),
+    spawnChainedZombie: (x, z, heading = 0, opts = {}) => RT.activeZombieHook?.spawnChained(x, z, heading, opts),
     setIndoorHooks: (opts = {}) => {
       RT.activeSectorFloorFn = opts.evalFloorY || null;
       RT.activeSectorUpdateFn = opts.update || null;
@@ -5024,18 +5528,22 @@ export const musholaZones = [];
     showSubtitle: (sp, txt, ch, dur) => RT.hooks.showSubtitle(sp, txt, ch, dur),
     updateStoryUI: () => RT.hooks.updateStoryUI(),
     openPadlockModal: (opts) => RT.hooks.openPadlockModal(opts),
+    openDocumentModal: (opts) => RT.hooks.openDocumentModal(opts),
+    triggerSompralViolation: (reason, sev) => RT.hooks.triggerSompralViolation(reason, sev),
     triggerAmbushAt: (ax, az, immediateChase = true) => {
       if (RT.story.mode !== 'horror') return;
       if (RT.hooks.triggerPocongAmbush) RT.hooks.triggerPocongAmbush(ax, az, null, immediateChase);
     },
-    playerPos: () => ({ x: RT.player.x, y: RT.player.y, z: RT.player.z, yaw: RT.player.yaw }),
+    playerPos: () => ({ x: RT.player.x, y: RT.player.y, z: RT.player.z, yaw: RT.player.yaw, onFoot: !!RT.player.onFoot, flashlightOn: !!RT.player.flashlightOn }),
     mats: {
       tinRustMat, tinGalvMat, tarpBlueMat, tarpRedMat, graveyardStoneMat,
       ironRustMat, industrialConcreteMat, teaHedgeMat, townWallCremaMat, townWallTealMat,
       expDirtMat, expPlankMat, expWoodMat, expWallMat, expWallDarkPlankMat, expWallLimeMat,
       expRoofMat, expRoofThatchMat, expRoofSlateMat, expStoneWellMat, oakBarkMat, rockMat,
       grassTuftMat, pineCrownLeafMat, treeCrownLeafMat, teaCrownLeafMat,
-      colonialTileMat, colonialRoofMat, colonialPlasterMat, colonialIntMat, colonialTrimMat, colonialDoorMat, colonialShutterMat, colonialGlassDarkMat
+      colonialTileMat, mandorBorderTileMat, mandorSlateTileMat, starTileMat, ochreCarpetTileMat, plainCementTileMat,
+      colonialRoofMat, colonialPlasterMat, colonialIntMat, colonialTrimMat, colonialDoorMat, colonialShutterMat, colonialGlassDarkMat,
+      cardboardBoxMat, woodCrateMat, wornFabricMat, wornMattressMat
     },
     geos: { grassTuftGeo, shrubGeo, forkedTrunkGeo, broadleafCrownGeo }
   };
@@ -5051,6 +5559,32 @@ export const musholaZones = [];
       return mod.buildSector;
     });
     return loadedSectorPromises[sectorKey];
+  }
+
+  export function softenGroupMaterials(root: THREE.Object3D | null | undefined) {
+    if (!root) return;
+    const hsl = { h: 0, s: 0, l: 0 };
+    root.traverse((obj: any) => {
+      if (!obj || !obj.material) return;
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      for (let i = 0; i < mats.length; i++) {
+        const m = mats[i];
+        if (!m || m.userData?.__moodSoftened || m.userData?.keepBright) continue;
+        if (!m.isMeshStandardMaterial && !m.isMeshLambertMaterial && !m.isMeshPhongMaterial) continue;
+        if (m.emissive && m.emissive.getHex() !== 0 && (m.emissiveIntensity ?? 1) > 0.12) continue;
+        m.userData = m.userData || {};
+        m.userData.__moodSoftened = true;
+        if (typeof m.envMapIntensity === 'number') m.envMapIntensity = Math.min(m.envMapIntensity, 0.02);
+        if (typeof m.roughness === 'number') m.roughness = Math.max(m.roughness, 0.82);
+        if (typeof m.metalness === 'number') m.metalness = Math.min(m.metalness, 0.24);
+        if (!m.map && m.color) {
+          m.color.getHSL(hsl);
+          const newS = hsl.s > 0.45 ? 0.45 + (hsl.s - 0.45) * 0.38 : hsl.s;
+          const newL = hsl.l > 0.34 ? Math.min(0.50, 0.34 + (hsl.l - 0.34) * 0.38) : hsl.l;
+          m.color.setHSL(hsl.h, newS, newL);
+        }
+      }
+    });
   }
 
   export function loadOuterSector(sectorKey) {
@@ -5069,6 +5603,8 @@ export const musholaZones = [];
       setActiveSectorBuildTag(sectorKey);
       const res = builder(sectorApi, grp);
       setActiveSectorBuildTag(null);
+      softenGroupMaterials(grp);
+      enableHierarchyShadows(grp, RT.isMobileDevice);
       activeOuterSectorKey = sectorKey;
       activeOuterSectorGroup = grp;
       activeOuterSectorDispose = res && res.dispose ? res.dispose : null;
@@ -5102,7 +5638,8 @@ export const musholaZones = [];
       g.rotation.y = f.heading;
       worldGroup.add(g);
 
-      const halfSpan = f.halfW + 1.35;
+      const [sgLeftX, sgRightX] = resolveClearPortalOffsets(f.x, f.z, f.heading, f.halfW + 1.35, 1.15);
+      const halfSpan = Math.max(-sgLeftX, sgRightX);
       for (const sx of [-halfSpan, halfSpan]) {
         const pil = new THREE.Mesh(new THREE.BoxGeometry(1.15, 6.2, 1.15), graveyardStoneMat);
         pil.position.set(sx, 3.1, 0); pil.castShadow = true; g.add(pil);
@@ -5689,18 +6226,25 @@ export function makeItemLabelTex(bgHex, borderHex, lines, cracked = false) {
 
 export function createRealisticKeyModel() {
   const k = new THREE.Group();
-  const brassMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0x78350f, emissiveIntensity: 0.35, metalness: 0.88, roughness: 0.24 });
-  const bow = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.032, 10, 20), brassMat);
-  bow.position.y = 0.22; k.add(bow);
-  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.04, 12), brassMat);
-  collar.position.y = 0.06; k.add(collar);
-  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.36, 10), brassMat);
-  shaft.position.y = -0.10; k.add(shaft);
-  for (const [ty, tw] of [[-0.22, 0.11], [-0.27, 0.085]]) {
-    const tooth = new THREE.Mesh(new THREE.BoxGeometry(tw, 0.035, 0.028), brassMat);
-    tooth.position.set(tw * 0.5 + 0.015, ty, 0); k.add(tooth);
+  const brassMat = new THREE.MeshStandardMaterial({ color: 0xd99b26, emissive: 0x5c290a, emissiveIntensity: 0.28, metalness: 0.88, roughness: 0.28 });
+  const fobMat = new THREE.MeshStandardMaterial({ color: 0x3f2314, roughness: 0.88 });
+  const bowOuter = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.032, 10, 22), brassMat);
+  bowOuter.position.y = 0.23; k.add(bowOuter);
+  const bowBar = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.035, 0.04), brassMat);
+  bowBar.position.y = 0.23; k.add(bowBar);
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.044, 0.05, 12), brassMat);
+  collar.position.y = 0.065; k.add(collar);
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.38, 10), brassMat);
+  shaft.position.y = -0.11; k.add(shaft);
+  for (const [ty, tw] of [[-0.20, 0.095], [-0.25, 0.12], [-0.295, 0.075]]) {
+    const tooth = new THREE.Mesh(new THREE.BoxGeometry(tw, 0.030, 0.028), brassMat);
+    tooth.position.set(tw * 0.5 + 0.014, ty, 0); k.add(tooth);
   }
-  k.rotation.z = 0.32;
+  const tagRing = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.010, 6, 14), brassMat);
+  tagRing.position.set(-0.14, 0.31, 0); tagRing.rotation.y = 0.4; k.add(tagRing);
+  const leatherFob = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.16, 0.024), fobMat);
+  leatherFob.position.set(-0.18, 0.22, 0.02); leatherFob.rotation.z = 0.32; k.add(leatherFob);
+  k.rotation.z = 0.28;
   return k;
 }
 
@@ -6553,4 +7097,5 @@ for (let i = 0; i < SUN_RAY_COUNT; i++) {
 }
 export const _sunDirNorm = new THREE.Vector3();
 export const _sunRayQuat = new THREE.Quaternion();
+enableHierarchyShadows(worldGroup, RT.isMobileDevice);
 

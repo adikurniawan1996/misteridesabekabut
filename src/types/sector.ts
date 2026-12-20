@@ -75,6 +75,25 @@ export interface SectorInteractable {
   onInteract: () => void;
 }
 
+export interface InventoryDoc {
+  id: string;
+  title: string;
+  source: string;
+  style: 'printed' | 'handwritten';
+  header: string;
+  subHeader?: string;
+  lines: string[];
+  stamp?: string;
+  footerNote?: string;
+}
+
+export interface DocumentModalOpts extends InventoryDoc {
+  targetX?: number;
+  targetY?: number;
+  targetZ?: number;
+  onAfterClose?: () => void;
+}
+
 export interface StoryState {
   mode: string;
   fuel: number;
@@ -121,6 +140,7 @@ export interface StoryState {
   hasCameraRaka: boolean;
   activeGear: string;
   stage1KangAsepMet: boolean;
+  stage1HasPanelKeys: boolean;
   stage1MandorCode: string;
   stage1ReceiptRead: boolean;
   stage1CalendarRead: boolean;
@@ -128,6 +148,13 @@ export interface StoryState {
   stage1HasPortalKey: boolean;
   stage1PortalOpened: boolean;
   stage1WarehouseOfficePrized: boolean;
+  sompralCount: number;
+  stage1PowerMask: number;
+  stage1MarketPowerOn: boolean;
+  stage1MandorPhotoFound: boolean;
+  stage1FrontDoorLocked: boolean;
+  stage1CarTwistShown: boolean;
+  collectedDocs: InventoryDoc[];
 }
 
 export interface SectorApi {
@@ -142,6 +169,8 @@ export interface SectorApi {
   registerWalkBox: (cx: number, cz: number, rotY: number, hx: number, hz: number, keyTag?: string | null, carSolid?: boolean, carOnly?: boolean, minY?: number, maxY?: number) => any;
   registerCarOnlyBox: (parent: THREE.Object3D, lx: number, lz: number, totalRotY: number, hx: number, hz: number, keyTag?: string) => any;
   registerDamageableShack?: (group: THREE.Object3D, wx: number, wz: number, rotY: number, hx: number, hz: number) => void;
+  spawnZombie?: (x: number, z: number, heading?: number, opts?: Record<string, any>) => any;
+  spawnChainedZombie?: (x: number, z: number, heading?: number, opts?: Record<string, any>) => any;
   addWorldWallCollider: (parent: THREE.Object3D, lx: number, lz: number, rotY: number, hx: number, hz: number, keyTag?: string | null, minY?: number, maxY?: number, skipCircleObstacles?: boolean) => void;
   resolveWalkBoxes: (nx: number, nz: number, rad?: number, carOnly?: boolean, curY?: number | null) => [number, number];
   setIndoorHooks: (opts: {
@@ -179,8 +208,10 @@ export interface SectorApi {
     hintText?: string;
     onSuccess: () => void;
   }) => void;
+  openDocumentModal?: (opts: DocumentModalOpts) => void;
+  triggerSompralViolation?: (reason: string, severity?: number) => void;
   triggerAmbushAt?: (x: number, z: number, immediateChase?: boolean) => void;
-  playerPos?: () => { x: number; y: number; z: number; yaw: number };
+  playerPos?: () => { x: number; y: number; z: number; yaw: number; onFoot?: boolean; flashlightOn?: boolean };
 }
 
 export type SectorBuilder = (api: SectorApi, sectorGrp: THREE.Group) => void;
