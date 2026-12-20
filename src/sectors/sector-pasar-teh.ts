@@ -1852,9 +1852,9 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
         sound.playNoiseTrap(false);
         updateStoryUI();
         const lockTrap = () => {
-          showToast('🚪 BRAK—! Pintu utama di lantai 1 terbanting terkunci! Kabur lewat Balkon / Dapur!');
-          showSubtitle('Jebakan Rumah Mandor', '"Pintu utama di lantai bawah terkunci dari luar dan terdengar langkah berat! Ambil Kunci Brankas jika belum, lalu kabur lewat Pintu Balkon Loteng atau Pintu Belakang Dapur!"', null, 6.4);
-          if (triggerAmbushAt) triggerAmbushAt(mx + 1.4, mz + 2.8, true);
+          showToast('🚪 BRAK—! Pintu utama di lantai 1 terbanting terkunci! Ada suara gergaji mesin di bawah—kabur lewat Balkon / Dapur!');
+          showSubtitle('Jebakan Rumah Mandor', '"Pintu utama di lantai bawah terkunci dari luar dan terdengar deru gergaji mesin! Ambil Kunci Brankas jika belum, lalu kabur lewat Pintu Balkon Loteng atau Pintu Belakang Dapur!"', null, 6.4);
+          api.spawnZombie?.(mx + 1.4, mz + 2.8, Math.PI, { variant: 'chainsaw', hp: 140, speedMult: 0.96, aggroRange: 48 });
         };
         if (openDocumentModal) {
           openDocumentModal({
@@ -2106,8 +2106,8 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
               showToast('🏁 Stage 1 Tuntas! Dapat Kunci Portal Kebun Teh & Surat Perintah Mandor!');
               updateStoryUI();
               const runSafeOutro = () => {
-                showSubtitle('Brankas Mandor Terbuka', '"Dapat Kunci Portal Kebun Teh! Surat ini membuktikan Raka masih hidup saat diseret ke Gudang Pengeringan Atas... Suara langkah mendekat—lari ke mobil menuju Stage 2!"', null, 6.4);
-                if (triggerAmbushAt) triggerAmbushAt(kAnchor.x, kAnchor.z, true);
+                showSubtitle('Brankas Mandor Terbuka', '"Dapat Kunci Portal Kebun Teh! Surat ini membuktikan Raka masih hidup saat diseret ke Gudang Pengeringan Atas... Suara gergaji mesin mendekat—lari ke mobil menuju Stage 2!"', null, 6.4);
+                api.spawnZombie?.(kAnchor.x, kAnchor.z, 0, { variant: 'chainsaw', hp: 140, speedMult: 0.98, aggroRange: 52 });
               };
               if (openDocumentModal) {
                 openDocumentModal({

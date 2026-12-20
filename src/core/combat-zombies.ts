@@ -896,6 +896,9 @@ export function updateCombatZombies(dt: number, clockTime: number) {
       zmb.torsoPivot.rotation.x = 0.25 + slamWave * 0.42;
       zmb.headPivot.rotation.x = 0.20 + slamWave * 0.28;
       if (zmb.chainTail) zmb.chainTail.rotation.z = Math.sin(clockTime * 16) * 0.35;
+      if (zmb.armL) zmb.armL.rotation.x = -0.75 + slamWave * 0.38;
+      if (zmb.armR) zmb.armR.rotation.x = -0.85 - slamWave * 0.55;
+      zmb.onCustomUpdate?.(dt, clockTime, false);
       peakDanger = Math.max(peakDanger, 0.92);
 
       if (zmb.bangCarTimer <= 0) {
@@ -972,6 +975,9 @@ export function updateCombatZombies(dt: number, clockTime: number) {
     zmb.headPivot.rotation.z = swingL * 0.06;
     zmb.headPivot.rotation.x = -0.10 + Math.sin(ph * 2) * 0.03;
     if (zmb.chainTail) zmb.chainTail.rotation.z = swingL * 0.22;
+    if (zmb.armL) zmb.armL.rotation.x = -0.75 + swingL * 0.20;
+    if (zmb.armR) zmb.armR.rotation.x = -0.85 + Math.cos(ph) * 0.10;
+    zmb.onCustomUpdate?.(dt, clockTime, true);
     const hipDrop = Math.max(0, swingR) * -0.032;
     zmb.group.position.set(zmb.x, zmb.y + hipDrop, zmb.z);
     updateZombieGroundShadow(zmb, zmb.y);

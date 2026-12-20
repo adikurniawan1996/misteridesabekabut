@@ -2,7 +2,7 @@ import type * as THREE from 'three';
 
 export type WeaponDamageType = 'thrown' | 'blunt' | 'sharp' | 'firearm';
 
-export type ZombieVariantId = 'chained-armless' | string;
+export type ZombieVariantId = 'chained-armless' | 'chainsaw' | string;
 
 export interface ZombieSpawnOptions {
   variant?: ZombieVariantId;
@@ -27,6 +27,7 @@ export interface ZombieVisualRig {
   chainTail: THREE.Group | null;
   armL?: THREE.Group | null;
   armR?: THREE.Group | null;
+  onCustomUpdate?: (dt: number, time: number, isWalking: boolean) => void;
   woundLayer: THREE.Group;
   torsoHalfW: number;
   torsoHalfD: number;
