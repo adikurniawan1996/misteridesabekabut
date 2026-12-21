@@ -132,39 +132,61 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     return tex;
   };
 
-  // Cracked, mud-stained abandoned schoolyard asphalt texture ("tanah retak")
+  // Fine weathered damp asphalt & subtle mossy cracks ("tanah aspal tua berlumut")
   const makeCrackedCourtyardTex = () => {
-    const sz = 512;
+    const sz = 1024;
     const c = document.createElement('canvas'); c.width = sz; c.height = sz;
     const b = document.createElement('canvas'); b.width = sz; b.height = sz;
     const ctx = c.getContext('2d')!;
     const bCtx = b.getContext('2d')!;
     ctx.fillStyle = '#1b1e1b'; ctx.fillRect(0, 0, sz, sz);
-    bCtx.fillStyle = '#909090'; bCtx.fillRect(0, 0, sz, sz);
-    for (let i = 0; i < 600; i++) {
+    bCtx.fillStyle = '#848484'; bCtx.fillRect(0, 0, sz, sz);
+
+    // Soft organic damp patches, moss stains & fine asphalt aggregate
+    for (let i = 0; i < 420; i++) {
       const gx = pr(i * 23) * sz, gy = pr(i * 41) * sz;
-      ctx.fillStyle = i % 3 === 0 ? 'rgba(30,27,20,0.42)' : (i % 2 === 0 ? 'rgba(18,24,16,0.38)' : 'rgba(54,52,44,0.20)');
-      ctx.fillRect(gx, gy, 6 + pr(i * 7) * 26, 6 + pr(i * 11) * 24);
+      const rad = 10 + pr(i * 7) * 44;
+      const gCol = i % 3 === 0 ? 'rgba(24,30,19,0.22)' : (i % 2 === 0 ? 'rgba(13,15,14,0.26)' : 'rgba(46,45,39,0.12)');
+      const grad = ctx.createRadialGradient(gx, gy, rad * 0.1, gx, gy, rad);
+      grad.addColorStop(0, gCol);
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(gx, gy, rad, 0, Math.PI * 2); ctx.fill();
     }
-    // Deep branching tarmac / earth cracks
-    ctx.strokeStyle = 'rgba(4,5,4,0.88)'; bCtx.strokeStyle = '#161616';
-    for (let ci = 0; ci < 22; ci++) {
+    for (let i = 0; i < 3200; i++) {
+      const gx = pr(i * 19 + 3) * sz, gy = pr(i * 37 + 5) * sz;
+      const d = 1 + pr(i * 11) * 2.5;
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(8,10,9,0.28)' : 'rgba(64,62,55,0.14)';
+      ctx.fillRect(gx, gy, d, d);
+      bCtx.fillStyle = i % 2 === 0 ? 'rgba(98,98,98,0.32)' : 'rgba(154,154,154,0.22)';
+      bCtx.fillRect(gx, gy, d, d);
+    }
+    // Delicate natural branching hairline cracks (no chunky zig-zags!)
+    for (let ci = 0; ci < 26; ci++) {
       let x = pr(ci * 13) * sz, y = pr(ci * 37) * sz;
-      ctx.lineWidth = 2 + pr(ci * 5) * 2.5;
-      bCtx.lineWidth = ctx.lineWidth + 1;
+      let ang = pr(ci * 53) * Math.PI * 2;
+      const w = 0.8 + pr(ci * 5) * 1.1;
+      ctx.strokeStyle = 'rgba(7,9,8,0.52)';
+      ctx.lineWidth = w;
+      bCtx.strokeStyle = 'rgba(45,45,45,0.55)';
+      bCtx.lineWidth = w + 0.6;
       ctx.beginPath(); ctx.moveTo(x, y);
       bCtx.beginPath(); bCtx.moveTo(x, y);
-      for (let step = 0; step < 8; step++) {
-        x += (pr(ci * 59 + step * 7) - 0.5) * 48;
-        y += (pr(ci * 71 + step * 11) - 0.5) * 48;
+      for (let step = 0; step < 18; step++) {
+        ang += (pr(ci * 59 + step * 7) - 0.5) * 0.85;
+        const len = 6 + pr(ci * 71 + step * 11) * 10;
+        x += Math.cos(ang) * len;
+        y += Math.sin(ang) * len;
         ctx.lineTo(x, y); bCtx.lineTo(x, y);
       }
       ctx.stroke(); bCtx.stroke();
     }
     const map = new T.CanvasTexture(c); map.encoding = T.sRGBEncoding;
-    map.wrapS = map.wrapT = T.RepeatWrapping; map.repeat.set(6, 5);
+    map.wrapS = map.wrapT = T.RepeatWrapping; map.repeat.set(7, 6);
+    map.anisotropy = 4;
     const bumpMap = new T.CanvasTexture(b);
-    bumpMap.wrapS = bumpMap.wrapT = T.RepeatWrapping; bumpMap.repeat.set(6, 5);
+    bumpMap.wrapS = bumpMap.wrapT = T.RepeatWrapping; bumpMap.repeat.set(7, 6);
+    bumpMap.anisotropy = 4;
     return { map, bumpMap };
   };
 
@@ -191,9 +213,9 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
           ctx.fillStyle = (x + y) % 2 === 0 ? '#49473f' : '#202623';
           ctx.fillRect(x * step, y * step, step, step);
         }
-        ctx.strokeStyle = 'rgba(6,8,7,0.85)'; ctx.lineWidth = 4;
+        ctx.strokeStyle = 'rgba(6,8,7,0.72)'; ctx.lineWidth = 2.5;
         ctx.strokeRect(x * step, y * step, step, step);
-        bCtx.strokeStyle = '#202020'; bCtx.lineWidth = 4;
+        bCtx.strokeStyle = '#383838'; bCtx.lineWidth = 2.5;
         bCtx.strokeRect(x * step, y * step, step, step);
 
         // Diagonal hairline fractures across tiles
@@ -381,9 +403,10 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
   const extWingPbr = makeAbandonedPlasterTex(false, 6, 2);
   const intCorrPbr = makeAbandonedPlasterTex(true, 10, 1);
   const intRoomPbr = makeAbandonedPlasterTex(true, 3, 1);
-  const tileMainPbr = makeFilthyBrokenTileTex(18, 5);
-  const tileWingPbr = makeFilthyBrokenTileTex(4.5, 6);
-  const tileUpperPbr = makeFilthyBrokenTileTex(14, 4);
+  const tileMainPbr = makeFilthyBrokenTileTex(28, 8);
+  const tileWingPbr = makeFilthyBrokenTileTex(8, 10);
+  const tileUpperPbr = makeFilthyBrokenTileTex(22, 6);
+  const semiPorchPbr = makeFilthyBrokenTileTex(6, 6);
   const woodLightPbr = makeWeatheredWoodTex(false, 1, 1);
   const woodDarkPbr = makeWeatheredWoodTex(true, 2, 1);
   const lockerPbr = makeRustedMetalTex(false);
@@ -393,16 +416,29 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
   const extWallWingMat = new T.MeshStandardMaterial({ map: extWingPbr.map, bumpMap: extWingPbr.bumpMap, bumpScale: 0.04, color: 0x868a80, roughness: 0.98, envMapIntensity: 0.02 });
   const intCorridorMat = new T.MeshStandardMaterial({ map: intCorrPbr.map, bumpMap: intCorrPbr.bumpMap, bumpScale: 0.05, roughness: 0.97, envMapIntensity: 0.01 });
   const intRoomMat = new T.MeshStandardMaterial({ map: intRoomPbr.map, bumpMap: intRoomPbr.bumpMap, bumpScale: 0.05, roughness: 0.97, envMapIntensity: 0.01 });
-  const mainFloorMat = new T.MeshStandardMaterial({ map: tileMainPbr.map, bumpMap: tileMainPbr.bumpMap, bumpScale: 0.035, roughness: 0.90, envMapIntensity: 0.02 });
-  const wingFloorMat = new T.MeshStandardMaterial({ map: tileWingPbr.map, bumpMap: tileWingPbr.bumpMap, bumpScale: 0.035, roughness: 0.90, envMapIntensity: 0.02 });
-  const upperFloorMat = new T.MeshStandardMaterial({ map: tileUpperPbr.map, bumpMap: tileUpperPbr.bumpMap, bumpScale: 0.035, roughness: 0.92, envMapIntensity: 0.01 });
+  const mainFloorMat = new T.MeshStandardMaterial({ map: tileMainPbr.map, bumpMap: tileMainPbr.bumpMap, bumpScale: 0.014, roughness: 0.90, envMapIntensity: 0.02 });
+  const wingFloorMat = new T.MeshStandardMaterial({ map: tileWingPbr.map, bumpMap: tileWingPbr.bumpMap, bumpScale: 0.014, roughness: 0.90, envMapIntensity: 0.02 });
+  const upperFloorMat = new T.MeshStandardMaterial({ map: tileUpperPbr.map, bumpMap: tileUpperPbr.bumpMap, bumpScale: 0.014, roughness: 0.92, envMapIntensity: 0.01 });
+  const semiPorchMat = new T.MeshStandardMaterial({ map: semiPorchPbr.map, bumpMap: semiPorchPbr.bumpMap, bumpScale: 0.014, roughness: 0.92, envMapIntensity: 0.02 });
+  const makePlinthStoneMat = (repX: number, repY: number) => {
+    const src = mats.expStoneWellMat;
+    if (!src) return new T.MeshStandardMaterial({ color: 0x454942, roughness: 0.97 });
+    const m = src.clone();
+    m.color.setHex(0x4a4e46);
+    m.envMapIntensity = 0.02;
+    if (src.map) { m.map = src.map.clone(); m.map.repeat.set(repX, repY); m.map.needsUpdate = true; }
+    if (src.normalMap) { m.normalMap = src.normalMap.clone(); m.normalMap.repeat.set(repX, repY); m.normalMap.needsUpdate = true; }
+    return m;
+  };
+  const schoolPlinthMat = makePlinthStoneMat(20, 1.2);
+  const semiPlinthMat = makePlinthStoneMat(10, 1.0);
   const agedTrimMat = new T.MeshStandardMaterial({ map: extWingPbr.map, color: 0x45463e, roughness: 0.95, envMapIntensity: 0.02 });
   const dullFenceMat = new T.MeshStandardMaterial({ map: makeDullWhiteFenceTex(1, 1), color: 0x5c5e57, roughness: 0.96, envMapIntensity: 0.02 });
   const ceilingPlasterMat = new T.MeshStandardMaterial({ map: intRoomPbr.map, color: 0x242420, roughness: 0.97, envMapIntensity: 0.01 });
   const mossScarMat = new T.MeshStandardMaterial({ map: makeWallScarTex(true), transparent: true, depthWrite: false, roughness: 0.96, side: T.DoubleSide });
   const crackScarMat = new T.MeshStandardMaterial({ map: makeWallScarTex(false), transparent: true, depthWrite: false, roughness: 0.96, side: T.DoubleSide });
   const yardPbr = makeCrackedCourtyardTex();
-  const crackedYardMat = new T.MeshStandardMaterial({ map: yardPbr.map, bumpMap: yardPbr.bumpMap, bumpScale: 0.045, roughness: 0.98, envMapIntensity: 0.02 });
+  const crackedYardMat = new T.MeshStandardMaterial({ map: yardPbr.map, bumpMap: yardPbr.bumpMap, bumpScale: 0.016, roughness: 0.98, envMapIntensity: 0.02 });
   const cardboardMat = new T.MeshStandardMaterial({ map: woodLightPbr.map, color: 0x3b2f24, roughness: 0.96, envMapIntensity: 0.02 });
   const schoolWeedMat = mats.grassTuftMat ? mats.grassTuftMat.clone() : new T.MeshStandardMaterial({ color: 0x242b1a, roughness: 0.99 });
   schoolWeedMat.color.setHex(0x28301e); schoolWeedMat.roughness = 0.99; schoolWeedMat.envMapIntensity = 0.004;
@@ -569,12 +605,14 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     const wingFloor = new T.Mesh(new T.PlaneGeometry(14.6, 18.4), wingFloorMat);
     wingFloor.rotation.x = -Math.PI / 2; wingFloor.position.set(side * 24.75, plinthH + 0.04, mainZ + 16.35); g.add(wingFloor);
   }
-  const schoolBasePad = new T.Mesh(new T.BoxGeometry(64.8, plinthH, 16.4), mats.expStoneWellMat);
+  const schoolBasePad = new T.Mesh(new T.BoxGeometry(64.8, plinthH, 16.4), schoolPlinthMat);
   schoolBasePad.position.set(0, plinthH * 0.5, mainZ - 0.7); g.add(schoolBasePad);
 
   // Grand Semicircular Central Entrance Rotunda (wide open gaps between all pillars!)
-  const semiPad = new T.Mesh(new T.CylinderGeometry(7.9, 8.4, plinthH, 20, 1, false, -Math.PI * 0.5, Math.PI), mats.expStoneWellMat);
+  const semiPad = new T.Mesh(new T.CylinderGeometry(7.9, 8.4, plinthH, 20, 1, false, -Math.PI * 0.5, Math.PI), semiPlinthMat);
   semiPad.position.set(0, plinthH * 0.5, mainZ + 7.2); g.add(semiPad);
+  const semiPorchFloor = new T.Mesh(new T.CylinderGeometry(7.92, 7.92, 0.04, 24, 1, false, -Math.PI * 0.5, Math.PI), semiPorchMat);
+  semiPorchFloor.position.set(0, plinthH + 0.02, mainZ + 7.2); semiPorchFloor.receiveShadow = true; g.add(semiPorchFloor);
   const semiCanopy = new T.Mesh(new T.CylinderGeometry(8.2, 8.2, 0.40, 20, 1, false, -Math.PI * 0.5, Math.PI), agedTrimMat);
   semiCanopy.position.set(0, plinthH + floorH + 0.15, mainZ + 7.2); g.add(semiCanopy);
   const semiUpperBalcony = new T.Mesh(new T.CylinderGeometry(7.8, 7.8, 1.12, 20, 1, false, -Math.PI * 0.5, Math.PI), extWallWingMat);
@@ -900,10 +938,15 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
   // RUANG GURU & PIKET (movable heavy desks with collisions + Kunci TU!)
   spawnHeavyDeskProp(16.0, mainZ - 3.8, plinthH, 1, 2.2, 0.95);
   const piketDeskGrp = spawnHeavyDeskProp(24.5, mainZ + 17.5, plinthH, 1, 1.8, 0.95);
-  const keyMesh = new T.Mesh(new T.TorusGeometry(0.18, 0.045, 8, 12), new T.MeshBasicMaterial({ color: 0xfacc15 }));
-  const keyPosLocal = new T.Vector3(24.5, plinthH + 0.98, mainZ + 17.5);
-  keyMesh.position.set(0, 0.96, 0); piketDeskGrp.children[0].add(keyMesh);
-  if (story.hasSchoolKey) keyMesh.visible = false;
+  const keyMesh = api.createGlbKey();
+  const keyPosLocal = new T.Vector3(24.5, plinthH + 1.06, mainZ + 17.5);
+  keyMesh.position.set(0, 1.04, 0);
+  keyMesh.rotation.y = 0.55;
+  piketDeskGrp.children[0].add(keyMesh);
+  const keyAura = api.createItemAura({ radius: 0.38, height: 1.15 });
+  keyAura.position.set(0, 0.845, 0);
+  piketDeskGrp.children[0].add(keyAura);
+  if (story.hasSchoolKey) { keyMesh.visible = false; keyAura.visible = false; }
   const keyWorld = expPt(g, keyPosLocal.x, 0, keyPosLocal.z);
 
   // RUANG TATA USAHA / ARSIP
@@ -1227,61 +1270,66 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     dc.position.set(x, y, z); dc.rotation.y = ry; dc.scale.set(sc, sc, 1); g.add(dc);
   });
 
-  // Exterior Grounded Overgrown Night Grass, Wild Shrubs, Matte Wet Stones, Rolling Rusted Drums & Trash Bags
-  if (geos && geos.grassTuftGeo) {
-    const grassCount = 165;
-    const gInst = new T.InstancedMesh(geos.grassTuftGeo, schoolWeedMat, grassCount);
-    const gd = new T.Object3D();
-    for (let i = 0; i < grassCount; i++) {
-      let gx: number, gz: number;
-      if (i < 60) {
-        const side = i % 4;
-        const t = (pr(i * 19 + 3) - 0.5) * 60;
-        if (side === 0) { gx = -32.2 + pr(i) * 2.2; gz = -22 + pr(i * 5) * 51; }
-        else if (side === 1) { gx = 30.0 + pr(i) * 2.2; gz = -22 + pr(i * 5) * 51; }
-        else if (side === 2) { gx = t; gz = 27.5 + pr(i * 7) * 2.0; }
-        else { gx = t; gz = -23.5 + pr(i * 11) * 2.0; }
-      } else {
-        gx = (pr(i * 31 + 1) - 0.5) * 56;
-        gz = -4.0 + pr(i * 47 + 2) * 32.0;
-        if (Math.abs(gx) > 16 && gz < 12) gx *= 0.55;
-      }
-      const sc = 0.65 + pr(i * 29) * 0.85;
-      gd.position.set(gx, 0.10, gz); // Recessed cleanly into asphalt soil cracks
-      gd.rotation.set(0, pr(i * 61) * Math.PI * 2, 0);
-      gd.scale.set(sc, sc * 0.95, sc);
-      gd.updateMatrix();
-      gInst.setMatrixAt(i, gd.matrix);
+  // Exterior Grounded Overgrown Night Grass & Wild Shrubs using bush 1-3 GLBs
+  const schoolGrassSpots: any[] = [];
+  const grassCount = 165;
+  for (let i = 0; i < grassCount; i++) {
+    let gx: number, gz: number;
+    if (i < 60) {
+      const side = i % 4;
+      const t = (pr(i * 19 + 3) - 0.5) * 60;
+      if (side === 0) { gx = -32.2 + pr(i) * 2.2; gz = -22 + pr(i * 5) * 51; }
+      else if (side === 1) { gx = 30.0 + pr(i) * 2.2; gz = -22 + pr(i * 5) * 51; }
+      else if (side === 2) { gx = t; gz = 27.5 + pr(i * 7) * 2.0; }
+      else { gx = t; gz = -23.5 + pr(i * 11) * 2.0; }
+    } else {
+      gx = (pr(i * 31 + 1) - 0.5) * 56;
+      gz = -4.0 + pr(i * 47 + 2) * 32.0;
+      if (Math.abs(gx) > 16 && gz < 12) gx *= 0.55;
     }
-    gInst.instanceMatrix.needsUpdate = true;
-    g.add(gInst);
+    const sc = 0.65 + pr(i * 29) * 0.85;
+    schoolGrassSpots.push({
+      x: gx, y: 0.19, z: gz,
+      rotY: pr(i * 61) * Math.PI * 2,
+      sx: sc * 0.72, sy: sc * 0.54, sz: sc * 0.72,
+      tint: 0.76 + pr(i * 13) * 0.28
+    });
   }
-  if (geos && geos.shrubGeo) {
-    const shCount = 22;
-    const shInst = new T.InstancedMesh(geos.shrubGeo, schoolShrubMat, shCount);
-    const sd = new T.Object3D();
-    for (let i = 0; i < shCount; i++) {
-      const side = i % 2 === 0 ? -1 : 1;
-      const sx = side * (12.0 + pr(i * 23) * 19.5);
-      const sz = 14.5 + pr(i * 41) * 14.0;
-      const sc = 0.60 + pr(i * 17) * 0.55;
-      sd.position.set(sx, 0.12, sz);
-      sd.rotation.set(0, pr(i * 37) * Math.PI, 0);
-      sd.scale.set(sc, sc * 0.80, sc);
-      sd.updateMatrix();
-      shInst.setMatrixAt(i, sd.matrix);
-    }
-    shInst.instanceMatrix.needsUpdate = true;
-    g.add(shInst);
+  api.spawnBushInstances(g, schoolGrassSpots, {
+    lowDetail: true,
+    baseTint: [0.28, 0.34, 0.23],
+    fallbackGeo: geos?.grassTuftGeo,
+    fallbackMat: schoolWeedMat
+  });
+
+  const schoolShrubSpots: any[] = [];
+  const shCount = 22;
+  for (let i = 0; i < shCount; i++) {
+    const side = i % 2 === 0 ? -1 : 1;
+    const sx = side * (12.0 + pr(i * 23) * 19.5);
+    const sz = 14.5 + pr(i * 41) * 14.0;
+    const sc = 0.60 + pr(i * 17) * 0.55;
+    schoolShrubSpots.push({
+      x: sx, y: 0.19, z: sz,
+      rotY: pr(i * 37) * Math.PI,
+      sx: sc * 1.85, sy: sc * 1.55, sz: sc * 1.85,
+      tint: 0.78 + pr(i * 43) * 0.26
+    });
   }
-  // Small Angular Faceted Grounded Stones (jagged detail=0, smaller & recessed naturally into cracked asphalt)
-  const stoneGeo = new T.DodecahedronGeometry(0.18, 0);
+  api.spawnBushInstances(g, schoolShrubSpots, {
+    lowDetail: false,
+    baseTint: [0.24, 0.30, 0.20],
+    fallbackGeo: geos?.shrubGeo,
+    fallbackMat: schoolShrubMat
+  });
+  // Small dark pebbles resting properly atop yardPad surface (y = 0.22)
+  const stoneGeo = new T.DodecahedronGeometry(0.14, 1);
   const stoneInst = new T.InstancedMesh(stoneGeo, schoolRockMat, 22);
   for (let i = 0; i < 22; i++) {
     const sx = (pr(i * 53 + 7) - 0.5) * 54;
     const sz = 4.0 + pr(i * 71 + 3) * 24.5;
-    dTmp.position.set(sx, 0.14, sz);
-    dTmp.scale.set(0.75 + pr(i) * 0.55, 0.45 + pr(i * 7) * 0.25, 0.70 + pr(i * 3) * 0.50);
+    dTmp.position.set(sx, 0.24, sz);
+    dTmp.scale.set(0.70 + pr(i) * 0.45, 0.42 + pr(i * 7) * 0.20, 0.65 + pr(i * 3) * 0.45);
     dTmp.rotation.set(pr(i) * 0.5, pr(i * 11) * Math.PI, pr(i * 5) * 0.5);
     dTmp.updateMatrix();
     stoneInst.setMatrixAt(i, dTmp.matrix);
@@ -1296,11 +1344,15 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     grp.position.set(lx, 0.22, lz);
     grp.rotation.y = rotYaw;
     const pivot = new T.Group();
-    const shell = new T.Mesh(barrelShellGeo, metalLockerMat);
-    shell.position.y = 0.48; pivot.add(shell);
-    for (const ry of [0.12, 0.48, 0.84]) {
-      const rim = new T.Mesh(barrelRimGeo, cabinetMat);
-      rim.rotation.x = Math.PI / 2; rim.position.y = ry; pivot.add(rim);
+    if (api.createGlbBarrel) {
+      pivot.add(api.createGlbBarrel(alreadyTipped ? 'metal' : 'oil', 0.92));
+    } else {
+      const shell = new T.Mesh(barrelShellGeo, metalLockerMat);
+      shell.position.y = 0.48; pivot.add(shell);
+      for (const ry of [0.12, 0.48, 0.84]) {
+        const rim = new T.Mesh(barrelRimGeo, cabinetMat);
+        rim.rotation.x = Math.PI / 2; rim.position.y = ry; pivot.add(rim);
+      }
     }
     const tipAng = alreadyTipped ? Math.PI * 0.5 : 0;
     pivot.rotation.z = tipAng;
@@ -1387,6 +1439,7 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
         const s = getStory();
         s.hasSchoolKey = true;
         keyMesh.visible = false;
+        keyAura.visible = false;
         sound.playUnlock();
         showSubtitle('Pengemudi', '"Kunci Ruang Tata Usaha SMA Kolonial! Sekarang cari Ruang Tata Usaha di pojok kanan belakang gedung utama."', null, 4.8);
         updateStoryUI();

@@ -957,10 +957,10 @@ export function tuneFoliageMaterial(mat) {
       .replace(
         '#include <lights_fragment_end>',
         `#include <lights_fragment_end>
-        reflectedLight.indirectDiffuse += diffuseColor.rgb * (0.04 + min(0.26, length(reflectedLight.directDiffuse) * 0.15));`
+        reflectedLight.indirectDiffuse += diffuseColor.rgb * (0.012 + min(0.20, length(reflectedLight.directDiffuse) * 0.12));`
       );
   };
-  mat.customProgramCacheKey = () => 'foliage-noflip-sss-v1';
+  mat.customProgramCacheKey = () => 'foliage-noflip-sss-v2';
   return mat;
 }
 

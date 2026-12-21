@@ -1,8 +1,8 @@
 // @ts-nocheck
 import * as THREE from 'three';
-import { showFatalError, isMobileDevice, mulberry32, hash2D, smoothNoise2D, fbm2D, createNormalFromHeight, createTextureFromArray, generateSmoothAsphaltTextures, generateSmoothMeadowTextures, generateSmoothBarkTextures, generateBirchBarkTextures, generateRockTextures, generateMossyBrickTextures, generateShroudTextures, generateDirtGroundTextures, generateFeatheredAlphaTex, generateBambooWeaveTextures, generateWoodPlankTextures, generateRoofTileTextures, generateMusholaTextureSet, generateSwampWaterTexture, generateLeafSprayTexture, tuneFoliageMaterial, generateGrassTuftTexture, generateWaterNormalMap, generateDashboardLeatherTexture, generateSoftParticleTexture } from './textures';
+import { showFatalError, isMobileDevice, mulberry32, hash2D, smoothNoise2D, fbm2D, createNormalFromHeight, createTextureFromArray, generateSmoothAsphaltTextures, generateSmoothMeadowTextures, generateSmoothBarkTextures, generateBirchBarkTextures, generateRockTextures, generateMossyBrickTextures, generateShroudTextures, generateDirtGroundTextures, generateFeatheredAlphaTex, generateBambooWeaveTextures, generateWoodPlankTextures, generateRoofTileTextures, generateMusholaTextureSet, generateSwampWaterTexture, generateLeafSprayTexture, tuneFoliageMaterial, generateGrassTuftTexture, generateWaterNormalMap, generateDashboardLeatherTexture, generateSoftParticleTexture, createContactShadowMesh } from './textures';
 import { CIRCUIT_WAYPOINTS, routeCurve, ROUTE_LENGTH_M, ROAD_SAMPLES, roadFrames, LAKE_CENTER_X, LAKE_CENTER_Z, LAKE_WATER_Y, ZONES, CHECKPOINTS, getZoneAtT, smoothstep01, wrapAngle, GRID_MIN, GRID_MAX, GRID_CELL, GRID_DIM, roadGrid, naturalRollingH, HUB_CEN_X, HUB_CEN_Z, HUB_CEN_Y, HUB_NORTH_X, HUB_NORTH_Z, HUB_NORTH_Y, SWAMP_CENTER_X, SWAMP_CENTER_Z, SWAMP_WATER_Y, branchPoint, mainPtAtT, BRANCH_SPECS, BRANCH_ROADS, allBranchFrames, queryNearestRoad, WARUNG_FRAME, WARUNG_POS, isNearWarungArea, makeExploreAnchor, makeBranchAnchor, EXPLORE_ANCHORS, EXPLORE_ANCHOR_LIST, campHendraAnchor, LONE_CAMPS, GAS_STATIONS, MUSHOLA_LIST, distToSegmentXZ, isNearExploreZone, computeWorldTerrainHeight, SoundEngine, canvas, renderer, maxAniso, HD_TEX, HD_LEAF, scene, camera, skyUniforms, skyMat, skyDome, hemiLight, sunLight, dCam, warmLightSources, pooledWarmLights, setActiveSectorBuildTag, registerWarmLight, clearWarmLightsByTag, pmremGenerator, updateEnvironmentMap, TIME_PRESETS } from './world-data-audio';
-import { asphaltTex, roadMat, branchRoadMat, meadowTex, terrainMat, oakBarkTex, oakBarkMat, pineBarkTex, pineBarkMat, birchBarkTex, birchBarkMat, rockTex, rockMat, cliffWallMat, oakLeafTex, oakLeafMat, treeCrownLeafMat, pineLeafTex, pineLeafMat, pineCrownLeafMat, grassTuftTex, grassTuftMat, woodFenceMat, railSteelMat, waterNormal1, worldGroup, bridgeGroup, swampGroup, tunnelGroup, CLIFF_LAT, CLIFF_H, evalCliffSurface, appendGeometry, createForkedTrunkGeo, _shellZ, _shellOut, _shellQuat, addCuppedLeafSpray, buildVolumetricCrownGeo, createBroadleafCrownGeo, createPineCrownGeo, createBirchTrunkGeo, createBirchCrownGeo, createUmbrellaTrunkGeo, createUmbrellaCrownGeo, createShrubGeo, createBoulderGeo, createGrassTuftGeo, forkedTrunkGeo, broadleafCrownGeo, pineTrunkGeo, pineCrownGeo, birchTrunkGeo, birchCrownGeo, umbrellaTrunkGeo, umbrellaCrownGeo, shrubGeo, boulderGeoA, boulderGeoB, grassTuftGeo, fencePostGeo, fenceRailGeo, guardBeamGeo, NUM_SECTORS, NUM_BRANCH_SECTORS, TOTAL_SECTORS, sectors, sectorBuckets, sectorCenters, sectorBounds, updateSectorVisibility, solidObstacles, OBS_CELL, OBS_MIN, OBS_MAX, OBS_DIM, obsGrid, addSolidObstacle, clearSolidObstaclesByTag, resolveCircleObstacles, spawnInstanced, propRand, isInsideLake, isInsideSwamp, isInTunnelClearance, tryAddTree, addMixedTree, addShrub, addGroundedGrass, addRockCluster, isOuterBuiltCorridor, mossyBrickTex, gapuraStoneMat, gapuraTrimMat, gapuraMossMat, gapuraVineMat, gapuraLanternMat, gpPlinthGeo, gpPedestalGeo, gpColGeo, gpCollarGeo, gpCorbelTopGeo, gpTier1Geo, gpTier2Geo, gpFinialGeo, gpBracketGeo, gpKalaGeo, gpLanternHousingGeo, gpLanternCoreGeo, gpMossPadGeo, gpVinePlaneGeo, addGapuraRootTube, timberGapuraMat, dockLanternMat, GAPURA_CONFIGS, createGapuraSignTexture, addGapuraSignPlaque, checkpointArches, createMbahFaceTexture, createLurikClothTexture, mbahChestMesh, mbahHeadGroup, warungGroup, exploreZones, HIDING_SPOTS, NOISE_TRAPS, walkBoxes, colonialHouses, colonialDoors, colonialProps, villageDoorObj, rakaHazardMats, dirtTex, featherAlphaTex, bambooTex, plankTex, roofTileTex, expWoodMat, expRoofMat, expRoofSlateMat, expRoofThatchMat, expDirtMat, expWallMat, expWallLimeMat, expPlankMat, expWallDarkPlankMat, expStoneWellMat, expPuddleMat, registerWalkBox, resolveWalkBoxes, addWorldWallCollider, addDirtTrailToAnchor, buildVillageHouse, addHidingBush, addNoiseTrap, addVillageFenceLine, expPt, randomLootSpots, ZONE_SHORT_NAMES, pondokCandidates, villageKeyCandidates, villageItem1Candidates, villageItem2Candidates, villageLockedSpot, pierCandidates, pierDeckRef, rakaItemSpot, villageCampFires, addCampfireProp, rakaEndNpc, buildCenterSettlement, vSouthGroup, vMidGroup, vNorthGroup, NPCS, npcCampGroups, sharedNpcFaceTex, sharedNpcSkinMat, sharedNpcFaceMat, sharedNpcHairMat, createVillagerNPC, addLoneForestCamp, gasStationGroups, musholaZones, makeCorrugatedTinTex, makeStripedTarpTex, tinRustMat, tinGalvMat, tarpBlueMat, tarpRedMat, graveyardStoneMat, ironRustMat, industrialConcreteMat, teaHedgeMat, townWallCremaMat, townWallTealMat, createZoneBase, buildTownHouse, buildStreetLampRow, loadedSectorScripts, SECTOR_META, activeOuterSectorKey, activeOuterSectorGroup, activeOuterSectorDispose, activeSectorInteractables, disposeGroupHierarchy, unloadActiveOuterSector, sectorApi, loadOuterSector, getSectorKeyForBranch, SECTOR_BORDER_GATES, sampleGroundLocalY, sampleMinGroundLocalY, fallenTreeObj, landslideObj, shovelPickup, chainsawPickup, CLUES, clueRingMat, clueRiskRingMat, clueBeamMat, clueRiskBeamMat, keyRingMat, makeItemLabelTex, createRealisticKeyModel, createRealisticClueModel, villageKeyItem, randomizeHorrorLoot, GHOSTS, shroudTex, pocongBaseMat, pocongRagMatBase, pocongTieMatBase, generatePocongFaceTexture, pocongFaceTexPool, pocongEyeColors, redGlowCanvas, rgCtx, rgGrad, redGlowTex, pocongPts, pocongBodyGeo, pocongTieGeos, pocongRagGeo, pocongFaceGeo, pocongEyeGeo, pocongHaloGeo, pocongMouthGeo, createPocongEntity, setPocongVariant, GHOST_BASE_TS, randomizeRoadGhosts, hunterPocong, trafficCars, createTrafficCar, DUST_COUNT, dustGeo, dustPos, dustSeeds, dustMat, dustPoints, MIST_COUNT, fogMistGeo, fogMistPos, fogMistSeeds, fogMistMat, fogMistPoints, sunRayUniforms, sunRayMat, sunRayGroup, sunShafts, SUN_RAY_COUNT, RAY_SPAN, RAY_HALF, rayPlaneGeo, rayRand, _sunDirNorm, _sunRayQuat } from './world-geometry';
+import { asphaltTex, roadMat, branchRoadMat, meadowTex, terrainMat, oakBarkTex, oakBarkMat, pineBarkTex, pineBarkMat, birchBarkTex, birchBarkMat, rockTex, rockMat, cliffWallMat, oakLeafTex, oakLeafMat, treeCrownLeafMat, pineLeafTex, pineLeafMat, pineCrownLeafMat, grassTuftTex, grassTuftMat, woodFenceMat, railSteelMat, waterNormal1, worldGroup, bridgeGroup, swampGroup, tunnelGroup, CLIFF_LAT, CLIFF_H, evalCliffSurface, appendGeometry, createForkedTrunkGeo, _shellZ, _shellOut, _shellQuat, addCuppedLeafSpray, buildVolumetricCrownGeo, createBroadleafCrownGeo, createPineCrownGeo, createBirchTrunkGeo, createBirchCrownGeo, createUmbrellaTrunkGeo, createUmbrellaCrownGeo, createShrubGeo, createBoulderGeo, createGrassTuftGeo, forkedTrunkGeo, broadleafCrownGeo, pineTrunkGeo, pineCrownGeo, birchTrunkGeo, birchCrownGeo, umbrellaTrunkGeo, umbrellaCrownGeo, shrubGeo, boulderGeoA, boulderGeoB, grassTuftGeo, fencePostGeo, fenceRailGeo, guardBeamGeo, NUM_SECTORS, NUM_BRANCH_SECTORS, TOTAL_SECTORS, sectors, sectorBuckets, sectorCenters, sectorBounds, updateSectorVisibility, solidObstacles, OBS_CELL, OBS_MIN, OBS_MAX, OBS_DIM, obsGrid, addSolidObstacle, clearSolidObstaclesByTag, resolveCircleObstacles, spawnInstanced, propRand, isInsideLake, isInsideSwamp, isInTunnelClearance, tryAddTree, addMixedTree, addShrub, addGroundedGrass, addRockCluster, isOuterBuiltCorridor, mossyBrickTex, gapuraStoneMat, gapuraTrimMat, gapuraMossMat, gapuraVineMat, gapuraLanternMat, gpPlinthGeo, gpPedestalGeo, gpColGeo, gpCollarGeo, gpCorbelTopGeo, gpTier1Geo, gpTier2Geo, gpFinialGeo, gpBracketGeo, gpKalaGeo, gpLanternHousingGeo, gpLanternCoreGeo, gpMossPadGeo, gpVinePlaneGeo, addGapuraRootTube, timberGapuraMat, dockLanternMat, GAPURA_CONFIGS, createGapuraSignTexture, addGapuraSignPlaque, checkpointArches, createMbahFaceTexture, createLurikClothTexture, mbahChestMesh, mbahHeadGroup, warungGroup, exploreZones, HIDING_SPOTS, NOISE_TRAPS, walkBoxes, colonialHouses, colonialDoors, colonialProps, villageDoorObj, rakaHazardMats, dirtTex, featherAlphaTex, bambooTex, plankTex, roofTileTex, expWoodMat, expRoofMat, expRoofSlateMat, expRoofThatchMat, expDirtMat, expWallMat, expWallLimeMat, expPlankMat, expWallDarkPlankMat, expStoneWellMat, expPuddleMat, registerWalkBox, resolveWalkBoxes, addWorldWallCollider, addDirtTrailToAnchor, buildVillageHouse, addHidingBush, addNoiseTrap, addVillageFenceLine, expPt, randomLootSpots, ZONE_SHORT_NAMES, pondokCandidates, villageKeyCandidates, villageItem1Candidates, villageItem2Candidates, villageLockedSpot, pierCandidates, pierDeckRef, rakaItemSpot, villageCampFires, addCampfireProp, rakaEndNpc, buildCenterSettlement, vSouthGroup, vMidGroup, vNorthGroup, NPCS, npcCampGroups, sharedNpcFaceTex, sharedNpcSkinMat, sharedNpcFaceMat, sharedNpcHairMat, createVillagerNPC, addLoneForestCamp, gasStationGroups, musholaZones, makeCorrugatedTinTex, makeStripedTarpTex, tinRustMat, tinGalvMat, tarpBlueMat, tarpRedMat, graveyardStoneMat, ironRustMat, industrialConcreteMat, teaHedgeMat, townWallCremaMat, townWallTealMat, createZoneBase, buildTownHouse, buildStreetLampRow, loadedSectorScripts, SECTOR_META, activeOuterSectorKey, activeOuterSectorGroup, activeOuterSectorDispose, activeSectorInteractables, disposeGroupHierarchy, unloadActiveOuterSector, sectorApi, loadOuterSector, getSectorKeyForBranch, SECTOR_BORDER_GATES, sampleGroundLocalY, sampleMinGroundLocalY, sampleVisualTerrainSurfaceY, fallenTreeObj, landslideObj, shovelPickup, chainsawPickup, CLUES, clueRingMat, clueRiskRingMat, clueBeamMat, clueRiskBeamMat, keyRingMat, makeItemLabelTex, createRealisticKeyModel, createRealisticClueModel, villageKeyItem, randomizeHorrorLoot, GHOSTS, shroudTex, pocongBaseMat, pocongRagMatBase, pocongTieMatBase, generatePocongFaceTexture, pocongFaceTexPool, pocongEyeColors, redGlowCanvas, rgCtx, rgGrad, redGlowTex, pocongPts, pocongBodyGeo, pocongTieGeos, pocongRagGeo, pocongFaceGeo, pocongEyeGeo, pocongHaloGeo, pocongMouthGeo, createPocongEntity, setPocongVariant, GHOST_BASE_TS, randomizeRoadGhosts, hunterPocong, trafficCars, createTrafficCar, DUST_COUNT, dustGeo, dustPos, dustSeeds, dustMat, dustPoints, MIST_COUNT, fogMistGeo, fogMistPos, fogMistSeeds, fogMistMat, fogMistPoints, sunRayUniforms, sunRayMat, sunRayGroup, sunShafts, SUN_RAY_COUNT, RAY_SPAN, RAY_HALF, rayPlaneGeo, rayRand, _sunDirNorm, _sunRayQuat, glbVehicleSystem, glbSharedItemAssets } from './world-geometry';
 import { RT } from './runtime';
 import {
   clearCombatZombies,
@@ -32,7 +32,7 @@ export const leatherTex = generateDashboardLeatherTexture(256);
 export const dashMat = new THREE.MeshStandardMaterial({ map: leatherTex.map, normalMap: leatherTex.normalMap, roughness: 0.78, metalness: 0.06 });
 export const trimDarkMat = new THREE.MeshStandardMaterial({ color: 0x101214, roughness: 0.50, metalness: 0.24 });
 export const brushedMetalMat = new THREE.MeshStandardMaterial({ color: 0x5c666e, roughness: 0.28, metalness: 0.85 });
-export const hoodPaintMat = new THREE.MeshPhysicalMaterial({ color: 0x162228, roughness: 0.28, metalness: 0.38, clearcoat: 0.65, clearcoatRoughness: 0.14, envMapIntensity: 0.50 });
+export const hoodPaintMat = new THREE.MeshPhysicalMaterial({ color: 0x0f161b, roughness: 0.42, metalness: 0.26, clearcoat: 0.28, clearcoatRoughness: 0.28, envMapIntensity: 0.16 });
 
 export const hoodGeo = new THREE.BoxGeometry(1.76, 0.22, 1.48, 22, 2, 14);
 {
@@ -64,7 +64,7 @@ chassisTiltGroup.add(hoodMesh);
 export const exteriorBodyGroup = new THREE.Group();
 exteriorBodyGroup.visible = false;
 chassisTiltGroup.add(exteriorBodyGroup);
-export const extHeadMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
+export const extHeadMat = new THREE.MeshBasicMaterial({ color: 0xcbd5e1 });
 {
   const buildCarProfile = (pts, width, bevelSize = 0.05) => {
     const sh = new THREE.Shape();
@@ -82,15 +82,15 @@ export const extHeadMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
   };
 
   const extGlassMat = new THREE.MeshStandardMaterial({
-    color: 0x16324a, roughness: 0.08, metalness: 0.85,
-    emissive: 0x0b2238, emissiveIntensity: 0.52, envMapIntensity: 0.65
+    color: 0x0c1b29, roughness: 0.18, metalness: 0.38,
+    emissive: 0x06121d, emissiveIntensity: 0.18, envMapIntensity: 0.18
   });
-  const extTireMat = new THREE.MeshStandardMaterial({ color: 0x16181a, roughness: 0.90 });
-  const extRimMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.85, roughness: 0.25 });
-  const extTailMat = new THREE.MeshBasicMaterial({ color: 0xb91c1c });
-  const extAmberMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
-  const extBumperMat = new THREE.MeshStandardMaterial({ color: 0x15181c, roughness: 0.72 });
-  const extChromeMat = new THREE.MeshStandardMaterial({ color: 0xd8dee6, metalness: 0.88, roughness: 0.22 });
+  const extTireMat = new THREE.MeshStandardMaterial({ color: 0x0f1113, roughness: 0.95, envMapIntensity: 0.03 });
+  const extRimMat = new THREE.MeshStandardMaterial({ color: 0x5c6470, metalness: 0.45, roughness: 0.42, envMapIntensity: 0.16 });
+  const extTailMat = new THREE.MeshBasicMaterial({ color: 0x991b1b });
+  const extAmberMat = new THREE.MeshBasicMaterial({ color: 0xb45309 });
+  const extBumperMat = new THREE.MeshStandardMaterial({ color: 0x111417, roughness: 0.78 });
+  const extChromeMat = new THREE.MeshStandardMaterial({ color: 0x6b7280, metalness: 0.48, roughness: 0.38, envMapIntensity: 0.16 });
 
   // Sculpted lower body (up to window beltline y = 0.88) + separate roof cap so ALL glass windows stay cleanly exposed!
   const lowerBodyGeo = buildCarProfile([
@@ -143,13 +143,17 @@ export const extHeadMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
   const spokeGeo = new THREE.BoxGeometry(0.27, 0.045, 0.37);
   [[-0.88, -1.32], [0.88, -1.32], [-0.88, 1.32], [0.88, 1.32]].forEach(([wx, wz]) => {
     const tire = new THREE.Mesh(tireGeo, extTireMat);
-    tire.position.set(wx, 0.35, wz); tire.castShadow = true; exteriorBodyGroup.add(tire);
+    tire.position.set(wx, 0.335, wz); tire.castShadow = true; exteriorBodyGroup.add(tire);
     const rim = new THREE.Mesh(rimGeo, extRimMat);
-    rim.position.set(wx, 0.35, wz); exteriorBodyGroup.add(rim);
+    rim.position.set(wx, 0.335, wz); exteriorBodyGroup.add(rim);
     for (let sp = 0; sp < 3; sp++) {
       const spoke = new THREE.Mesh(spokeGeo, extRimMat);
-      spoke.position.set(wx, 0.35, wz); spoke.rotation.x = (sp * Math.PI) / 3; exteriorBodyGroup.add(spoke);
+      spoke.position.set(wx, 0.335, wz); spoke.rotation.x = (sp * Math.PI) / 3; exteriorBodyGroup.add(spoke);
     }
+    const wShadow = createContactShadowMesh(0.72, 1.15, 0.88, 0.025);
+    wShadow.position.set(wx, 0.025, wz);
+    wShadow.userData.keepGroundShadow = true;
+    exteriorBodyGroup.add(wShadow);
   });
 
   // Headlights, Indicators, Taillights, Wing Mirrors & License Plates
@@ -165,7 +169,47 @@ export const extHeadMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
   }
   const plate = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.14, 0.04), new THREE.MeshBasicMaterial({ color: 0xe2e8f0 }));
   plate.position.set(0, 0.42, 2.14); exteriorBodyGroup.add(plate);
+  // Crisp dark undercarriage shadow polygon + soft ambient silhouette under chassis so car never looks pasted on lit grass
+  const shCvs = document.createElement('canvas');
+  shCvs.width = 128; shCvs.height = 256;
+  const shCtx = shCvs.getContext('2d');
+  if (shCtx) {
+    shCtx.filter = 'blur(12px)';
+    shCtx.fillStyle = 'rgba(2, 3, 5, 0.92)';
+    shCtx.fillRect(24, 30, 80, 196);
+    shCtx.filter = 'none';
+    const grd = shCtx.createRadialGradient(64, 128, 22, 64, 128, 120);
+    grd.addColorStop(0, 'rgba(2, 4, 6, 0.55)');
+    grd.addColorStop(0.65, 'rgba(2, 4, 6, 0.28)');
+    grd.addColorStop(1, 'rgba(2, 4, 6, 0)');
+    shCtx.fillStyle = grd;
+    shCtx.fillRect(0, 0, 128, 256);
+  }
+  const underTex = new THREE.CanvasTexture(shCvs);
+  underTex.encoding = THREE.sRGBEncoding;
+  const underMat = new THREE.MeshBasicMaterial({
+    map: underTex, transparent: true, opacity: 0.92,
+    depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+  });
+  const underGeo = new THREE.PlaneGeometry(2.38, 4.78);
+  underGeo.rotateX(-Math.PI / 2);
+  const underMesh = new THREE.Mesh(underGeo, underMat);
+  underMesh.position.y = 0.032;
+  underMesh.renderOrder = 2;
+  underMesh.userData.keepGroundShadow = true;
+  exteriorBodyGroup.add(underMesh);
 }
+const applyPlayerElectricCar = (tpl) => {
+  if (!tpl) return;
+  for (let i = exteriorBodyGroup.children.length - 1; i >= 0; i--) {
+    const ch = exteriorBodyGroup.children[i];
+    if (!ch.userData?.keepGroundShadow) exteriorBodyGroup.remove(ch);
+  }
+  exteriorBodyGroup.add(tpl.clone(true));
+  RT.needsPausedRender = true;
+};
+if (glbVehicleSystem.playerTemplate) applyPlayerElectricCar(glbVehicleSystem.playerTemplate);
+else glbVehicleSystem.onPlayerBodyReady = applyPlayerElectricCar;
 
 export const cockpitGroup = new THREE.Group();
 chassisTiltGroup.add(cockpitGroup);
@@ -1914,48 +1958,102 @@ povCrowbarGroup.rotation.set(0.18, -0.22, 0.12);
   const cbShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.56, 6), cbIronMat);
   cbShaft.rotation.x = -0.32;
   cbShaft.position.set(0, 0.16, -0.10);
+  cbShaft.userData.isFallbackCrowbar = true;
   povCrowbarGroup.add(cbShaft);
   const cbHook = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.014, 6, 12, Math.PI * 0.85), cbSteelMat);
   cbHook.position.set(0, 0.40, -0.22);
   cbHook.rotation.set(0.25, Math.PI * 0.5, 0.4);
+  cbHook.userData.isFallbackCrowbar = true;
   povCrowbarGroup.add(cbHook);
   const cbClaw = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.012, 0.07), cbSteelMat);
   cbClaw.position.set(0, 0.43, -0.26);
   cbClaw.rotation.x = 0.55;
+  cbClaw.userData.isFallbackCrowbar = true;
   povCrowbarGroup.add(cbClaw);
+
+  const applyPovCrowbarGlb = (tpl) => {
+    if (!tpl) return;
+    for (let i = povCrowbarGroup.children.length - 1; i >= 0; i--) {
+      if (povCrowbarGroup.children[i].userData?.isFallbackCrowbar) {
+        povCrowbarGroup.remove(povCrowbarGroup.children[i]);
+      }
+    }
+    const tiltPivot = new THREE.Group();
+    tiltPivot.position.set(0.012, 0.16, -0.07);
+    tiltPivot.rotation.set(-0.32, 0, 0);
+    const barMesh = tpl.clone(true);
+    barMesh.scale.setScalar(0.76);
+    barMesh.rotation.set(0, 0, -Math.PI * 0.5); // Gooseneck hook points forward-upward
+    tiltPivot.add(barMesh);
+    povCrowbarGroup.add(tiltPivot);
+  };
+  if (glbSharedItemAssets.crowbarTemplate) applyPovCrowbarGlb(glbSharedItemAssets.crowbarTemplate);
+  else glbSharedItemAssets.onCrowbarReady = applyPovCrowbarGlb;
 }
 povCrowbarGroup.visible = false;
 camera.add(povCrowbarGroup);
 
 export const povCarriedGroup = new THREE.Group();
-povCarriedGroup.position.set(0.18, -0.24, -0.52);
-const _carryBarrelMesh = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.12, 0.12, 0.28, 12),
+povCarriedGroup.position.set(0.21, -0.22, -0.48);
+const _carryFallbackBarrel = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.10, 0.10, 0.24, 12),
   new THREE.MeshStandardMaterial({ color: 0x4b2f24, roughness: 0.86, metalness: 0.24 })
 );
-const _carryCrateMesh = new THREE.Mesh(
-  new THREE.BoxGeometry(0.24, 0.22, 0.24),
+const _carryFallbackCrate = new THREE.Mesh(
+  new THREE.BoxGeometry(0.22, 0.18, 0.20),
   new THREE.MeshStandardMaterial({ color: 0x5c4732, roughness: 0.90 })
 );
-const _carryChairMesh = new THREE.Mesh(
-  new THREE.BoxGeometry(0.20, 0.28, 0.20),
+const _carryFallbackChair = new THREE.Mesh(
+  new THREE.BoxGeometry(0.18, 0.24, 0.18),
   new THREE.MeshStandardMaterial({ color: 0x4e3926, roughness: 0.90 })
 );
-povCarriedGroup.add(_carryBarrelMesh, _carryCrateMesh, _carryChairMesh);
+const _carryVisualRoot = new THREE.Group();
+povCarriedGroup.add(_carryVisualRoot);
 povCarriedGroup.visible = false;
 camera.add(povCarriedGroup);
 
+let _lastSyncedCarryProp = null;
 export function syncPovCarriedMesh(prop) {
   if (!prop) {
     povCarriedGroup.visible = false;
+    _lastSyncedCarryProp = null;
     return;
   }
   povCarriedGroup.visible = true;
-  const isB = prop.kind === 'barrel' || !!prop.canRoll;
-  const isCh = prop.kind === 'chair';
-  _carryBarrelMesh.visible = isB;
-  _carryChairMesh.visible = isCh;
-  _carryCrateMesh.visible = !isB && !isCh;
+  if (_lastSyncedCarryProp === prop) return;
+  _lastSyncedCarryProp = prop;
+  while (_carryVisualRoot.children.length > 0) {
+    _carryVisualRoot.remove(_carryVisualRoot.children[0]);
+  }
+  const srcVis = prop.mesh?.children?.[0];
+  if (srcVis) {
+    const cloned = srcVis.clone(true);
+    cloned.rotation.set(0, 0, 0);
+    cloned.position.set(0, 0, 0);
+    const toRemove = [];
+    cloned.traverse((ch) => {
+      if (ch.userData?.isContactShadow || ch.userData?.isCobweb) toRemove.push(ch);
+    });
+    for (let i = 0; i < toRemove.length; i++) {
+      toRemove[i].parent?.remove(toRemove[i]);
+    }
+    cloned.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(cloned);
+    const sz = box.getSize(new THREE.Vector3());
+    const ctr = box.getCenter(new THREE.Vector3());
+    const maxDim = Math.max(0.12, sz.x, sz.y, sz.z);
+    const sc = 0.21 / maxDim;
+    const wrap = new THREE.Group();
+    cloned.position.set(-ctr.x, -ctr.y, -ctr.z);
+    wrap.add(cloned);
+    wrap.scale.setScalar(sc);
+    wrap.rotation.set(0.10, -0.35, 0.04);
+    _carryVisualRoot.add(wrap);
+  } else {
+    const isB = prop.kind === 'barrel' || !!prop.canRoll;
+    const isCh = prop.kind === 'chair';
+    _carryVisualRoot.add(isB ? _carryFallbackBarrel : (isCh ? _carryFallbackChair : _carryFallbackCrate));
+  }
 }
 
 // World position of Mbah Sari's head & counter spot for facing & interaction range
@@ -2465,7 +2563,7 @@ export function exitCarToFoot() {
   }
   RT.player.x = bestEx;
   RT.player.z = bestEz;
-  const rawExitY = computeWorldTerrainHeight(RT.player.x, RT.player.z);
+  const rawExitY = sampleVisualTerrainSurfaceY(RT.player.x, RT.player.z);
   const lakeDExit = Math.hypot((RT.player.x - LAKE_CENTER_X) / 1.25, RT.player.z - LAKE_CENTER_Z);
   const swampDExit = Math.hypot((RT.player.x - SWAMP_CENTER_X) / 1.45, RT.player.z - SWAMP_CENTER_Z);
   const exitWaterSurf = lakeDExit < 134 && rawExitY < LAKE_WATER_Y + 0.1

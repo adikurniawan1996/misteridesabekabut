@@ -29,6 +29,8 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
   const colStoneBase = (mats.expStoneWellMat || mats.rockMat).clone();
   colStoneBase.color.setHex(0x2d2b28);
   colStoneBase.envMapIntensity = 0.006;
+  if (colStoneBase.map) { colStoneBase.map = colStoneBase.map.clone(); colStoneBase.map.repeat.set(5, 1.5); colStoneBase.map.needsUpdate = true; }
+  if (colStoneBase.normalMap) { colStoneBase.normalMap = colStoneBase.normalMap.clone(); colStoneBase.normalMap.repeat.set(5, 1.5); colStoneBase.normalMap.needsUpdate = true; }
   const colRoofMat = (mats.colonialRoofMat || mats.expRoofMat).clone();
   colRoofMat.color.setHex(0x4f433b);
   colRoofMat.envMapIntensity = 0.006;
@@ -70,7 +72,7 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     }
     const fl = new T.Mesh(new T.PlaneGeometry(w - 0.15, d - 0.15), floorMat);
     fl.rotation.x = -Math.PI / 2; fl.position.y = ph + 0.02; sg.add(fl);
-    const porchFl = new T.Mesh(new T.PlaneGeometry(w + 0.2, 1.75), colStoneBase);
+    const porchFl = new T.Mesh(new T.PlaneGeometry(w + 0.2, 1.75), mats.plainCementTileMat || colTileFloor);
     porchFl.rotation.x = -Math.PI / 2; porchFl.position.set(0, ph + 0.015, d * 0.5 + 0.85); sg.add(porchFl);
 
     // Exterior walls: stone skirting + weathered colonial stucco
@@ -848,6 +850,7 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
   const p3kTinMat = new T.MeshStandardMaterial({ map: p3kTex, roughness: 0.88, metalness: 0.16, envMapIntensity: 0.01 });
   const bandageMesh = new T.Group();
   bandageMesh.position.set(2.8, shopWira.ph + 0.92, -1.8);
+  bandageMesh.scale.setScalar(0.80);
   const p3kBody = new T.Mesh(new T.BoxGeometry(0.46, 0.20, 0.32), p3kTinMat);
   p3kBody.position.y = 0.10; bandageMesh.add(p3kBody);
   const p3kLid = new T.Mesh(new T.BoxGeometry(0.48, 0.04, 0.34), p3kTinMat);
@@ -864,6 +867,9 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
   const bottle = new T.Mesh(new T.CylinderGeometry(0.032, 0.035, 0.13, 10), new T.MeshStandardMaterial({ color: 0x5c2d12, roughness: 0.28 }));
   bottle.position.set(0.32, 0.065, -0.07); bandageMesh.add(bottle);
 
+  const bandageAura = api.createItemAura({ radius: 0.42, height: 1.20 });
+  bandageAura.position.set(2.8, shopWira.ph + 0.925, -1.8);
+  shopWira.sg.add(bandageAura);
   shopWira.sg.add(bandageMesh);
   shopWira.sg.updateMatrixWorld(true);
   const bwWp = new T.Vector3(2.8, shopWira.ph, -1.8).applyMatrix4(shopWira.sg.matrixWorld);
@@ -876,6 +882,7 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     onInteract: () => {
       wiraBandageTaken = true;
       bandageMesh.visible = false;
+      bandageAura.visible = false;
       const st = getStory();
       st.bandages = (st.bandages || 0) + 1;
       sound.playUnlock();
@@ -1148,8 +1155,54 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     }
   });
 
-  h.addBox(pg, -4.5, 6.2, pPlazaRot, 2.4, 1.35, 0.95, 0, mats.expWoodMat, true, 'pasar-cart-1');
-  h.addBox(pg, 6.2, 7.5, pPlazaRot, 2.4, 1.35, 0.95, 0, mats.expWoodMat, true, 'pasar-cart-2');
+  const buildWoodenMarketCart = (lx: number, lz: number, yaw: number, tag: string) => {
+    const cGrp = new T.Group();
+    const wx = ap.x + lx * cosPlz + lz * sinPlz;
+    const wz = ap.z - lx * sinPlz + lz * cosPlz;
+    const wy = api.sampleVisualTerrainSurfaceY ? api.sampleVisualTerrainSurfaceY(wx, wz) : computeWorldTerrainHeight(wx, wz);
+    cGrp.position.set(lx, wy - ap.y + 0.16, lz);
+    cGrp.rotation.y = yaw;
+    pg.add(cGrp);
+
+    // Bed floor & slatted low side walls (open low profile so player & thrown objects see & arc cleanly above!)
+    const bedFloor = new T.Mesh(new T.BoxGeometry(1.92, 0.08, 1.06), mats.expPlankMat);
+    bedFloor.position.set(0, 0.38, 0); cGrp.add(bedFloor);
+    for (const sz of [-0.50, 0.50]) {
+      const sideSlats = new T.Mesh(new T.BoxGeometry(1.92, 0.36, 0.07), mats.expWoodMat);
+      sideSlats.position.set(0, 0.58, sz); cGrp.add(sideSlats);
+    }
+    for (const sx of [-0.93, 0.93]) {
+      const endSlats = new T.Mesh(new T.BoxGeometry(0.07, 0.36, 1.06), mats.expWoodMat);
+      endSlats.position.set(sx, 0.58, 0); cGrp.add(endSlats);
+    }
+    // Dual large spoked wooden wheels + iron rims + rear handles + front rest legs
+    for (const sz of [-0.60, 0.60]) {
+      const rim = new T.Mesh(new T.TorusGeometry(0.34, 0.04, 6, 16), darkMetalMat);
+      rim.position.set(-0.18, 0.36, sz); cGrp.add(rim);
+      for (let sp = 0; sp < 4; sp++) {
+        const spoke = new T.Mesh(new T.BoxGeometry(0.64, 0.04, 0.03), mats.expWoodMat);
+        spoke.position.set(-0.18, 0.36, sz);
+        spoke.rotation.z = (sp * Math.PI) / 4;
+        cGrp.add(spoke);
+      }
+      const handle = new T.Mesh(new T.BoxGeometry(0.65, 0.06, 0.06), mats.expWoodMat);
+      handle.position.set(1.18, 0.58, sz * 0.72); cGrp.add(handle);
+    }
+    const axle = new T.Mesh(new T.CylinderGeometry(0.04, 0.04, 1.24, 8), darkMetalMat);
+    axle.rotation.x = Math.PI / 2; axle.position.set(-0.18, 0.36, 0); cGrp.add(axle);
+    for (const sz of [-0.36, 0.36]) {
+      const standLeg = new T.Mesh(new T.BoxGeometry(0.08, 0.38, 0.08), mats.expWoodMat);
+      standLeg.position.set(0.74, 0.19, sz); cGrp.add(standLeg);
+    }
+    // Small goods crate inside tray bed
+    const crateIn = new T.Mesh(new T.BoxGeometry(0.54, 0.32, 0.50), mats.woodCrateMat || mats.expPlankMat);
+    crateIn.position.set(-0.35, 0.56, 0.05); crateIn.rotation.y = 0.22; cGrp.add(crateIn);
+
+    cGrp.updateMatrixWorld(true);
+    addWorldWallCollider(cGrp, 0, 0, pPlazaRot + yaw, 0.98, 0.58, tag, wy - 0.65, wy + 0.78, true);
+  };
+  buildWoodenMarketCart(-4.5, 6.2, 0.18, 'pasar-cart-1');
+  buildWoodenMarketCart(6.2, 7.5, -0.35, 'pasar-cart-2');
   h.spawnDynamicProp(pg, -3.2, 3.8, 0, 'crate', 0.3);
   h.spawnDynamicProp(pg, 4.5, 3.2, 0, 'chair', 1.2);
   h.spawnDynamicProp(pg, 7.5, 5.0, 0, 'barrel', 0);
@@ -1217,21 +1270,17 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     h.spawnDynamicProp(tGrp, 1.7, 0.4, ph, 'barrel', 0);
 
     h.spawnTinCanCluster(tGrp, -0.8, -1.8, ph + 0.86, 3);
-    // Detailed forged gooseneck crowbar (hex steel + red-oxide shaft + curved claw + bevel chisel tip)
-    const crowG = new T.Group();
-    crowG.position.set(0.2, ph + 0.90, -1.8);
-    const bar = new T.Mesh(new T.CylinderGeometry(0.024, 0.024, 0.88, 6), h.ironBarMat);
-    bar.rotation.z = Math.PI / 2; crowG.add(bar);
-    const neck = new T.Mesh(new T.TorusGeometry(0.095, 0.022, 6, 12, Math.PI * 0.85), h.steelMat);
-    neck.position.set(0.44, 0.09, 0); neck.rotation.z = -0.35; crowG.add(neck);
-    const clawL = new T.Mesh(new T.BoxGeometry(0.09, 0.02, 0.022), h.steelMat);
-    clawL.position.set(0.37, 0.17, 0.018); clawL.rotation.z = 0.28; crowG.add(clawL);
-    const clawR = clawL.clone(); clawR.position.z = -0.018; crowG.add(clawR);
-    const chisel = new T.Mesh(new T.BoxGeometry(0.14, 0.016, 0.045), h.steelMat);
-    chisel.position.set(-0.48, -0.01, 0); chisel.rotation.z = -0.18; crowG.add(chisel);
+    // Detailed GLB forged gooseneck crowbar resting on workbench inside yellow aura
+    const crowG = api.createGlbCrowbar ? api.createGlbCrowbar() : new T.Group();
+    crowG.position.set(0.25, ph + 0.90, -1.8);
+    crowG.rotation.set(0, 0.25, 0);
+    crowG.scale.setScalar(0.96);
+    const crowAura = api.createItemAura({ radius: 0.46, height: 1.28 });
+    crowAura.position.set(0.25, ph + 0.855, -1.8);
+    tGrp.add(crowAura);
     tGrp.add(crowG);
     tGrp.updateMatrixWorld(true);
-    const cWp = new T.Vector3(0.2, ph, -1.8).applyMatrix4(tGrp.matrixWorld);
+    const cWp = new T.Vector3(0.25, ph, -1.8).applyMatrix4(tGrp.matrixWorld);
     const cosG = Math.cos(gRot), sinG = Math.sin(gRot);
     h.floorZones.push({
       wx: gx + 3.05 * sinG, wz: gz + 3.05 * cosG, cosR: cosG, sinR: sinG, hx: 1.15, hz: 0.45,
@@ -1248,6 +1297,7 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
         const st = getStory();
         st.hasCrowbar = true;
         crowG.visible = false;
+        crowAura.visible = false;
         sound.playUnlock();
         showToast('🧰 Linggis Besi diambil! Berguna untuk mencongkel pintu terkunci.');
         showSubtitle('Pengemudi', '"Linggis baja berat! Ini pasti berguna untuk membongkar pintu terkunci di Perkebunan Teh nanti."', null, 4.8);
@@ -1334,6 +1384,8 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     stoneBaseMat.color.setHex(0x3a3733);
     stoneBaseMat.roughness = 0.96;
     stoneBaseMat.envMapIntensity = 0.01;
+    if (stoneBaseMat.map) { stoneBaseMat.map = stoneBaseMat.map.clone(); stoneBaseMat.map.repeat.set(6, 1.6); stoneBaseMat.map.needsUpdate = true; }
+    if (stoneBaseMat.normalMap) { stoneBaseMat.normalMap = stoneBaseMat.normalMap.clone(); stoneBaseMat.normalMap.repeat.set(6, 1.6); stoneBaseMat.normalMap.needsUpdate = true; }
 
     const darkFloorMat = (mats.expWallDarkPlankMat || mats.expPlankMat).clone();
     darkFloorMat.color.setHex(0x463a2e);
@@ -1966,26 +2018,12 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
       mGrp.add(kr);
     }
 
-    // 3 Huge Dark Gnarled Ancient Trees Flanking Rumah Mandor (Atmospheric silhouette!)
-    if (api.geos?.forkedTrunkGeo && api.geos?.broadleafCrownGeo) {
-      const darkCanopyMat = (mats.treeCrownLeafMat || mats.pineCrownLeafMat).clone();
-      darkCanopyMat.color.setHex(0x162417);
-      const darkBark = mats.oakBarkMat.clone();
-      darkBark.color.setHex(0x3a2f26);
-      for (const [tx, tz, scT] of [[-11.2, 2.8, 1.38], [-10.6, -4.8, 1.24], [10.8, 2.6, 1.35]]) {
-        const treeWx = mx + tx * cosM + tz * sinM, treeWz = mz - tx * sinM + tz * cosM;
-        const treeLocalY = computeWorldTerrainHeight(treeWx, treeWz) - my;
-        const tGrp = new T.Group();
-        tGrp.position.set(tx, treeLocalY - 0.12, tz);
-        tGrp.scale.setScalar(scT);
-        tGrp.rotation.y = tx * 0.5 + tz * 0.3;
-        const trk = new T.Mesh(api.geos.forkedTrunkGeo, darkBark);
-        tGrp.add(trk);
-        const crn = new T.Mesh(api.geos.broadleafCrownGeo, darkCanopyMat);
-        tGrp.add(crn);
-        mGrp.add(tGrp);
-        addWorldWallCollider(mGrp, tx, tz, mRot, 0.72 * scT, 0.72 * scT, 'mandor-side-tree', -999, 999, true);
-      }
+    // 3 Huge Dark Gnarled Ancient Trees Flanking Rumah Mandor (GLB tree 1-3!)
+    for (const [tx, tz, scT] of [[-11.2, 2.8, 1.38], [-10.6, -4.8, 1.24], [10.8, 2.6, 1.35]]) {
+      const treeWx = mx + tx * cosM + tz * sinM, treeWz = mz - tx * sinM + tz * cosM;
+      const treeLocalY = computeWorldTerrainHeight(treeWx, treeWz) - my;
+      api.spawnGlbTree(mGrp, tx, treeLocalY - 0.12, tz, scT, tx * 0.5 + tz * 0.3, { barkHex: 0x5c4f44, leafHex: 0x3b4d38 });
+      addWorldWallCollider(mGrp, tx, tz, mRot, 0.72 * scT, 0.72 * scT, 'mandor-side-tree', -999, 999, true);
     }
 
     // Wild overgrown tall grass & weeds around empty foundation, sides, rear kitchen wing & base of trees
@@ -2004,15 +2042,25 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     // Also flank the entrance planter and porch corners
     mandorWeeds.push([-2.2, 8.7, 1.15], [-1.3, 9.2, 1.05], [4.5, 8.8, 1.15], [6.8, 8.6, 1.25], [8.1, 7.6, 1.20]);
     h.scatterPerimeterWeeds(mGrp, mx, mz, my, mRot, mandorWeeds);
-    if (api.geos?.shrubGeo && mats.grassTuftMat) {
-      for (const [sx, sz, ss] of [[-8.6, 5.2, 0.82], [-8.8, -4.4, 0.90], [8.6, 4.8, 0.84], [8.2, -9.8, 0.88], [-1.8, 8.9, 0.72]]) {
-        const sWx = mx + sx * cosM + sz * sinM, sWz = mz - sx * sinM + sz * cosM;
-        const sh = new T.Mesh(api.geos.shrubGeo, mats.grassTuftMat);
-        sh.position.set(sx, computeWorldTerrainHeight(sWx, sWz) - my + 0.24, sz);
-        sh.scale.setScalar(ss);
-        mGrp.add(sh);
-      }
-    }
+    const mandorShrubSpots = [[-8.6, 5.2, 0.82], [-8.8, -4.4, 0.90], [8.6, 4.8, 0.84], [8.2, -9.8, 0.88], [-1.8, 8.9, 0.72]].map(([sx, sz, ss]) => {
+      const sWx = mx + sx * cosM + sz * sinM, sWz = mz - sx * sinM + sz * cosM;
+      return {
+        x: sx,
+        y: computeWorldTerrainHeight(sWx, sWz) - my - 0.02,
+        z: sz,
+        rotY: sx * 1.3 + sz,
+        sx: ss * 1.75,
+        sy: ss * 1.55,
+        sz: ss * 1.75,
+        tint: 0.82
+      };
+    });
+    api.spawnBushInstances(mGrp, mandorShrubSpots, {
+      lowDetail: false,
+      baseTint: [0.35, 0.43, 0.29],
+      fallbackGeo: api.geos?.shrubGeo,
+      fallbackMat: mats.grassTuftMat
+    });
 
     const mSign = new T.Mesh(new T.BoxGeometry(3.2, 0.66, 0.10), h.makeSignMat('RUMAH MANDOR (EST. 1924)', '#14110e', '#78633b', '#cfc6b2', 22));
     mSign.position.set(4.2, ph + 3.05, 6.26); mGrp.add(mSign);

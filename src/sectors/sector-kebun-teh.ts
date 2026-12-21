@@ -17,6 +17,12 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
   const rackBambooMat = new T.MeshStandardMaterial({ color: 0x5c472e, roughness: 0.90, envMapIntensity: 0.03 });
   const emberGlowMat = new T.MeshBasicMaterial({ color: 0xf97316 });
 
+  const portalStoneMat = (mats.expStoneWellMat || mats.rockMat).clone();
+  portalStoneMat.color.setHex(0x4b5147);
+  portalStoneMat.envMapIntensity = 0.02;
+  if (portalStoneMat.map) { portalStoneMat.map = portalStoneMat.map.clone(); portalStoneMat.map.repeat.set(6, 1.5); portalStoneMat.map.needsUpdate = true; }
+  if (portalStoneMat.normalMap) { portalStoneMat.normalMap = portalStoneMat.normalMap.clone(); portalStoneMat.normalMap.repeat.set(6, 1.5); portalStoneMat.normalMap.needsUpdate = true; }
+
   // 1. PALANG PORTAL BESI PERKEBUNAN & POS TIMBANGAN TEH (u = 0.22)
   const fPortal = frames[Math.floor(0.22 * (frames.length - 1))];
   let portalArmPivot: THREE.Group | null = null;
@@ -28,8 +34,8 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     sectorGrp.add(portG);
 
     const postX = fPortal.halfW + 0.9;
-    h.addBox(portG, -(postX + 7.2), 0, fPortal.heading, 14.0, 0.85, 1.65, -0.3, mats.expStoneWellMat, true, 'portal-wing-l');
-    h.addBox(portG, +(postX + 7.2), 0, fPortal.heading, 14.0, 0.85, 1.65, -0.3, mats.expStoneWellMat, true, 'portal-wing-r');
+    h.addBox(portG, -(postX + 7.2), 0, fPortal.heading, 14.0, 0.85, 1.65, -0.3, portalStoneMat, true, 'portal-wing-l');
+    h.addBox(portG, +(postX + 7.2), 0, fPortal.heading, 14.0, 0.85, 1.65, -0.3, portalStoneMat, true, 'portal-wing-r');
     h.addBox(portG, -postX, 0, fPortal.heading, 0.72, 0.72, 2.6, -0.2, h.steelMat, true, 'portal-post-l');
     h.addBox(portG, postX, 0, fPortal.heading, 0.72, 0.72, 2.6, -0.2, h.steelMat, true, 'portal-post-r');
 
@@ -89,7 +95,7 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     wGrp.position.set(wx, wy, wz); wGrp.rotation.y = wRot;
     sectorGrp.add(wGrp);
     const ph = 0.32, wh = 2.95;
-    h.addBox(wGrp, 0, 0, wRot, 6.4, 5.4, ph + 1.5, ph - (ph + 1.5), mats.expStoneWellMat, false);
+    h.addBox(wGrp, 0, 0, wRot, 6.4, 5.4, ph + 1.5, ph - (ph + 1.5), portalStoneMat, false);
     const fl = new T.Mesh(new T.PlaneGeometry(6.1, 5.1), mats.expPlankMat);
     fl.rotation.x = -Math.PI / 2; fl.position.y = ph + 0.02; wGrp.add(fl);
     h.addBox(wGrp, 0, -2.6, wRot, 6.4, 0.34, wh, ph, mats.expWallLimeMat, true, 'tea-pos-b');
@@ -106,56 +112,99 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     h.floorZones.push({ wx, wz, cosR: Math.cos(wRot), sinR: Math.sin(wRot), hx: 3.2, hz: 2.7, floorY: wy + ph, darkIndoor: false });
   }
 
-  // 2. HAMPARAN KEBUN TEH BERTERAS BERKABUT — Semak daun bergerumbul mengikuti kontur lereng (u = 0.28..0.88)
-  const bushSpots: Array<{ x: number; y: number; z: number; ry: number; sx: number; sy: number; sz: number; gShade: number }> = [];
-  const iTMin = Math.floor(0.28 * (frames.length - 1));
-  const iTMax = Math.floor(0.88 * (frames.length - 1));
+  // 2. HAMPARAN KEBUN TEH BERTERAS RAPAT DI SEPANJANG JALAN (u = 0.08..0.95) — tea-1..3.glb + stems + chunk frustum culling
+  const chunks: Array<Array<{ x: number; y: number; z: number; rotY: number; sx: number; sy: number; sz: number; tint: number }>> = [[], [], [], []];
+  const iTMin = Math.floor(0.08 * (frames.length - 1));
+  const iTMax = Math.floor(0.95 * (frames.length - 1));
+  const iSpan = Math.max(1, iTMax - iTMin);
   const at = EXPLORE_ANCHORS.teaEstate;
-  for (let i = iTMin; i <= iTMax; i += 3) {
+
+  for (let i = iTMin; i <= iTMax; i++) {
     const f = frames[i];
+    const chunkIdx = Math.min(3, Math.floor(((i - iTMin) / iSpan) * 4));
+    const maxTier = (i % 2 === 0) ? 7 : 3; // 3 dense roadside hedge rows every frame (~3m), +4 upper hillside terraces every 2 frames
     for (const s of [-1, 1]) {
-      for (let tier = 0; tier < 4; tier++) {
-        const jLat = ((i * 7 + tier * 13 + (s > 0 ? 5 : 11)) % 7 - 3) * 0.16;
-        const jLon = ((i * 11 + tier * 5) % 5 - 2) * 0.22;
-        const dist = f.halfW + 6.6 + tier * 4.4 + jLat;
+      for (let tier = 0; tier < maxTier; tier++) {
+        const seed = i * 31 + tier * 17 + (s > 0 ? 3 : 9);
+        const jLat = ((seed % 7) - 3) * 0.14;
+        const jLon = (((i * 11 + tier * 5) % 5) - 2) * 0.24;
+        const dist = f.halfW + 1.95 + tier * 2.55 + jLat;
         const bx = f.x + f.rx * dist * s + f.tx * jLon;
         const bz = f.z + f.rz * dist * s + f.tz * jLon;
-        if (Math.hypot(bx - at.x, bz - at.z) < 25) continue;
-        const by = computeWorldTerrainHeight(bx, bz) - 0.04;
-        const seed = i * 31 + tier * 17 + (s > 0 ? 3 : 9);
-        const sx = 1.24 + (seed % 5) * 0.07;
-        const sy = 1.06 + ((seed * 3) % 5) * 0.075;
-        const sz = 1.28 + ((seed * 7) % 5) * 0.08;
-        bushSpots.push({
-          x: bx, y: by, z: bz,
-          ry: f.heading + ((seed % 11) - 5) * 0.14,
+        if (Math.hypot(bx - at.x, bz - at.z) < 25.5) continue;
+        if (Math.hypot(bx - fPortal.x, bz - fPortal.z) < 13.5) continue;
+        // Blend center & footprint terrain height so tea bushes anchor on slopes without sinking on mounds
+        const hc = computeWorldTerrainHeight(bx, bz);
+        const minH = Math.min(
+          hc,
+          computeWorldTerrainHeight(bx - 0.85, bz),
+          computeWorldTerrainHeight(bx + 0.85, bz),
+          computeWorldTerrainHeight(bx, bz - 0.85),
+          computeWorldTerrainHeight(bx, bz + 0.85)
+        );
+        const by = Math.max(hc - 0.10, minH * 0.5 + hc * 0.5) - 0.06;
+        const isFront = tier < 3;
+        const sx = (isFront ? 2.08 : 2.38) + (seed % 5) * 0.10;
+        const sy = (isFront ? 1.24 : 1.36) + ((seed * 3) % 5) * 0.08;
+        const sz = (isFront ? 2.08 : 2.38) + ((seed * 7) % 5) * 0.10;
+        chunks[chunkIdx].push({
+          x: bx,
+          y: by,
+          z: bz,
+          rotY: f.heading + ((seed % 11) - 5) * 0.14,
           sx, sy, sz,
-          gShade: 0.84 + (seed % 4) * 0.08
+          tint: 0.84 + (seed % 4) * 0.08
         });
-        if (tier === 0 && i % 6 === 0) addSolidObstacle(bx, bz, 0.78);
+        if (tier === 0 && i % 4 === 0) addSolidObstacle(bx, bz, 0.82);
       }
     }
   }
-  const teaBushGeo = api.geos?.shrubGeo;
+
   const teaLeafBaseMat = mats.teaCrownLeafMat || mats.treeCrownLeafMat || mats.pineCrownLeafMat || mats.grassTuftMat;
-  if (bushSpots.length > 0 && teaBushGeo && teaLeafBaseMat) {
-    const teaLeafMat = teaLeafBaseMat.clone();
-    teaLeafMat.color.setHex(0xffffff);
-    const teaInst = new T.InstancedMesh(teaBushGeo, teaLeafMat, bushSpots.length);
-    const dummy = new T.Object3D();
-    const col = new T.Color();
-    bushSpots.forEach((b, idx) => {
-      dummy.position.set(b.x, b.y, b.z);
-      dummy.rotation.set(0, b.ry, 0);
-      dummy.scale.set(b.sx, b.sy, b.sz);
-      dummy.updateMatrix();
-      teaInst.setMatrixAt(idx, dummy.matrix);
-      col.setRGB(b.gShade * 0.74, b.gShade * 1.04, b.gShade * 0.64);
-      teaInst.setColorAt(idx, col);
+  let fbTeaMat = null;
+  if (teaLeafBaseMat) {
+    fbTeaMat = teaLeafBaseMat.clone();
+    fbTeaMat.color.setHex(0xffffff);
+  }
+  for (let c = 0; c < chunks.length; c++) {
+    if (chunks[c].length === 0) continue;
+    const chunkGrp = new T.Group();
+    sectorGrp.add(chunkGrp);
+    api.spawnBushInstances(chunkGrp, chunks[c], {
+      lowDetail: true,
+      variant: 'tea',
+      contactShadow: false,
+      baseTint: [0.58, 0.84, 0.48],
+      fallbackGeo: api.geos?.shrubGeo,
+      fallbackMat: fbTeaMat
     });
-    teaInst.instanceMatrix.needsUpdate = true;
-    if (teaInst.instanceColor) teaInst.instanceColor.needsUpdate = true;
-    sectorGrp.add(teaInst);
+  }
+
+  // Sparse shade trees ("pohon pelindung kebun teh") scattered thinly across the tea terraces
+  const shadeTreeSpots: Array<{ x: number; y: number; z: number; rotY: number; sc: number; tint: number }> = [];
+  for (let i = iTMin + 6; i <= iTMax - 6; i += 10) {
+    const f = frames[i];
+    const side = ((i / 10) | 0) % 2 === 0 ? -1 : 1;
+    const seed = i * 43 + (side > 0 ? 7 : 19);
+    const dist = f.halfW + 7.2 + (seed % 11) * 1.15;
+    const tx = f.x + f.rx * dist * side + f.tx * ((seed % 5) - 2) * 0.9;
+    const tz = f.z + f.rz * dist * side + f.tz * ((seed % 5) - 2) * 0.9;
+    if (Math.hypot(tx - at.x, tz - at.z) < 28.0) continue;
+    if (Math.hypot(tx - fPortal.x, tz - fPortal.z) < 16.0) continue;
+    const ty = computeWorldTerrainHeight(tx, tz) - 0.18;
+    const sc = 0.88 + (seed % 6) * 0.06;
+    shadeTreeSpots.push({
+      x: tx,
+      y: ty,
+      z: tz,
+      rotY: ((seed * 13) % 628) * 0.01,
+      sc,
+      tint: 0.82 + (seed % 4) * 0.08
+    });
+    addSolidObstacle(tx, tz, 0.56 * sc);
+  }
+  if (shadeTreeSpots.length > 0) {
+    api.spawnTreeInstances(sectorGrp, shadeTreeSpots, { baseLeafTint: [0.80, 0.95, 0.68] });
   }
 
   // 3. KOMPLEKS GUDANG PENGERINGAN DAUN TEH 20m x 16m (DAPAT DIMASUKI)
@@ -254,8 +303,12 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
   }
 
   h.addBox(whGrp, 7.2, -6.2, tRot, 2.6, 1.0, 0.85, whP, h.timberDarkMat, true, 'tea-office-desk');
-  const ledgerBook = new T.Mesh(new T.BoxGeometry(0.62, 0.08, 0.44), new T.MeshStandardMaterial({ color: 0x4f1c1c, roughness: 0.88 }));
-  ledgerBook.position.set(7.2, whP + 0.90, -6.1); whGrp.add(ledgerBook);
+  const ledgerBook = new T.Mesh(new T.BoxGeometry(0.46, 0.06, 0.34), new T.MeshStandardMaterial({ color: 0x4f1c1c, roughness: 0.88 }));
+  ledgerBook.position.set(7.2, whP + 0.885, -6.1); whGrp.add(ledgerBook);
+  const ledgerAura = api.createItemAura({ radius: 0.40, height: 1.18 });
+  ledgerAura.position.set(7.2, whP + 0.855, -6.1);
+  if (getStory().teaWarehouseChecked) { ledgerBook.visible = false; ledgerAura.visible = false; }
+  whGrp.add(ledgerAura);
   const offPlaque = new T.Mesh(new T.BoxGeometry(2.4, 0.52, 0.08), h.makeSignMat('KANTOR KEPALA GUDANG', '#181410', '#d97706', '#fef3c7', 22));
   offPlaque.position.set(7.15, whP + 2.85, -1.28); whGrp.add(offPlaque);
 
@@ -322,6 +375,7 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
       s.cluesFound = Math.max(s.cluesFound, 1);
       s.sanity = Math.min(100, s.sanity + 25);
       ledgerBook.visible = false;
+      ledgerAura.visible = false;
       sound.playCheckpointChime();
       showToast('🏁 Stage 2 Selesai! Jalur Stage 3 (Rawa & Kuburan) Terbuka! (+25% Fokus)');
       updateStoryUI();

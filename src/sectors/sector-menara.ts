@@ -106,14 +106,20 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
   const fuseF = frames[Math.floor(0.24 * (frames.length - 1))];
   const fuseX = fuseF.x + fuseF.rx * (fuseF.halfW + 4.2);
   const fuseZ = fuseF.z + fuseF.rz * (fuseF.halfW + 4.2);
-  const fuseY = computeWorldTerrainHeight(fuseX, fuseZ) + 0.65;
+  const fuseGroundY = computeWorldTerrainHeight(fuseX, fuseZ);
+  const fuseCrate = new T.Mesh(new T.BoxGeometry(0.62, 0.44, 0.62), mats.expWoodMat);
+  fuseCrate.position.set(fuseX, fuseGroundY + 0.20, fuseZ);
+  sectorGrp.add(fuseCrate);
   const fuseMesh = new T.Mesh(
-    new T.BoxGeometry(0.45, 0.45, 0.35),
-    new T.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xd97706, emissiveIntensity: 0.75 })
+    new T.BoxGeometry(0.28, 0.24, 0.18),
+    new T.MeshStandardMaterial({ color: 0xeab308, emissive: 0xa16207, emissiveIntensity: 0.42, roughness: 0.45 })
   );
-  fuseMesh.position.set(fuseX, fuseY, fuseZ);
+  fuseMesh.position.set(fuseX, fuseGroundY + 0.54, fuseZ);
   sectorGrp.add(fuseMesh);
-  if (story.hasTowerFuse) fuseMesh.visible = false;
+  const fuseAura = api.createItemAura({ radius: 0.44, height: 1.32 });
+  fuseAura.position.set(fuseX, fuseGroundY + 0.425, fuseZ);
+  sectorGrp.add(fuseAura);
+  if (story.hasTowerFuse) { fuseMesh.visible = false; fuseAura.visible = false; }
 
   activeSectorInteractables.push(
     {
@@ -125,6 +131,7 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
         const s = getStory();
         s.hasTowerFuse = true;
         fuseMesh.visible = false;
+        fuseAura.visible = false;
         sound.playUnlock();
         showSubtitle('Pengemudi', '"Sekring Utama Menara Pandang! Sekarang bawa ke Panel Kaki Menara Pandang untuk menyalakan suar!"', null, 4.6);
         updateStoryUI();

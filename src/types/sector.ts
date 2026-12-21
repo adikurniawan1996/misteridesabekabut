@@ -165,6 +165,7 @@ export interface SectorApi {
   exploreZones: Array<Record<string, any>>;
   randomLootSpots: Array<Record<string, any>>;
   computeWorldTerrainHeight: (x: number, z: number) => number;
+  sampleVisualTerrainSurfaceY?: (x: number, z: number) => number;
   addSolidObstacle: (x: number, z: number, radius: number, sectorTag?: string | null) => void;
   registerWalkBox: (cx: number, cz: number, rotY: number, hx: number, hz: number, keyTag?: string | null, carSolid?: boolean, carOnly?: boolean, minY?: number, maxY?: number) => any;
   registerCarOnlyBox: (parent: THREE.Object3D, lx: number, lz: number, totalRotY: number, hx: number, hz: number, keyTag?: string) => any;
@@ -192,6 +193,30 @@ export interface SectorApi {
   expPt: (g: THREE.Object3D, lx: number, ly: number, lz: number) => THREE.Vector3;
   mats: Record<string, any>;
   geos?: Record<string, any>;
+  spawnBushInstances: (
+    parent: THREE.Object3D,
+    spots: Array<{ x: number; y: number; z: number; rotY?: number; sx?: number; sy?: number; sz?: number; tint?: number }>,
+    opts?: { lowDetail?: boolean; variant?: 'bush' | 'tea'; contactShadow?: boolean; baseTint?: [number, number, number]; fallbackGeo?: any; fallbackMat?: any }
+  ) => void;
+  spawnGlbTree: (
+    parent: THREE.Object3D,
+    x: number,
+    y: number,
+    z: number,
+    sc: number,
+    rotY: number,
+    opts?: { barkHex?: number; leafHex?: number }
+  ) => THREE.Group;
+  spawnTreeInstances: (
+    parent: THREE.Object3D,
+    spots: Array<{ x: number; y: number; z: number; rotY?: number; sc?: number; tint?: number }>,
+    opts?: { baseLeafTint?: [number, number, number] }
+  ) => void;
+  createGlbKey: () => THREE.Group;
+  createGlbCrowbar?: () => THREE.Group;
+  createGlbBarrel?: (kind?: 'oil' | 'metal' | 'auto', height?: number) => THREE.Group;
+  createCardboardBox?: (seed?: number) => THREE.Group;
+  createItemAura: (opts?: { radius?: number; height?: number; intensity?: number }) => THREE.Group;
   getStory: () => StoryState;
   sound: {
     playUnlock: () => void;

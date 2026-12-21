@@ -63,7 +63,7 @@ export interface BarrierBox {
 
 export function createSectorEnvHelpers(api: SectorApi) {
   const {
-    THREE: T, computeWorldTerrainHeight, addWorldWallCollider, resolveWalkBoxes,
+    THREE: T, computeWorldTerrainHeight, sampleVisualTerrainSurfaceY, addWorldWallCollider, resolveWalkBoxes,
     activeSectorInteractables, mats, sound, showToast, setIndoorHooks, setIndoorDarkness
   } = api;
 
@@ -146,6 +146,7 @@ export function createSectorEnvHelpers(api: SectorApi) {
     m.position.set(x, y, z);
     m.rotation.set(rotX, rotY, 0);
     m.scale.setScalar(scale);
+    m.userData.isCobweb = true;
     parent.add(m);
     return m;
   };
@@ -201,11 +202,11 @@ export function createSectorEnvHelpers(api: SectorApi) {
     parent.add(cs);
   };
 
-  const chairSeatGeo = new T.BoxGeometry(0.48, 0.06, 0.48);
-  const chairBackGeo = new T.BoxGeometry(0.48, 0.42, 0.06);
-  const chairLegGeo = new T.BoxGeometry(0.05, 0.44, 0.05);
-  const crateGeo = new T.BoxGeometry(0.84, 0.72, 0.84);
-  const barrelGeo = new T.CylinderGeometry(0.28, 0.28, 0.68, 12);
+  const chairSeatGeo = new T.BoxGeometry(0.46, 0.055, 0.46);
+  const chairBackGeo = new T.BoxGeometry(0.46, 0.40, 0.055);
+  const chairLegGeo = new T.BoxGeometry(0.048, 0.42, 0.048);
+  const crateGeo = new T.BoxGeometry(0.54, 0.46, 0.54);
+  const barrelGeo = new T.CylinderGeometry(0.21, 0.21, 0.50, 12);
 
   /**
    * Scatters lightweight instanced wild grass clumps around empty house yards / wall foundations.
@@ -218,29 +219,29 @@ export function createSectorEnvHelpers(api: SectorApi) {
     parentRotY: number,
     spots: Array<[number, number, number]>
   ) => {
-    const geos = api.geos;
-    if (!geos?.grassTuftGeo || !mats.grassTuftMat || spots.length === 0) return;
-    const im = new T.InstancedMesh(geos.grassTuftGeo, mats.grassTuftMat, spots.length);
-    const dummy = new T.Object3D();
-    const c = new T.Color();
+    if (!spots || spots.length === 0) return;
     const cosR = Math.cos(parentRotY), sinR = Math.sin(parentRotY);
-    for (let i = 0; i < spots.length; i++) {
-      const [lx, lz, sc] = spots[i];
+    const bushSpots = spots.map(([lx, lz, sc], i) => {
       const wx = parentWx + lx * cosR + lz * sinR;
       const wz = parentWz - lx * sinR + lz * cosR;
       const groundOffset = computeWorldTerrainHeight(wx, wz) - parentBaseY;
-      dummy.position.set(lx, groundOffset - 0.04, lz);
-      dummy.rotation.set(0, ((i * 2.39996) % (Math.PI * 2)), 0);
-      dummy.scale.set(sc * (0.9 + (i % 3) * 0.16), sc * (0.85 + (i % 4) * 0.18), sc * (0.9 + ((i + 1) % 3) * 0.15));
-      dummy.updateMatrix();
-      im.setMatrixAt(i, dummy.matrix);
-      const shade = 0.42 + (i % 4) * 0.08;
-      c.setRGB(shade * 0.68, shade, shade * 0.56);
-      im.setColorAt(i, c);
-    }
-    im.instanceMatrix.needsUpdate = true;
-    if (im.instanceColor) im.instanceColor.needsUpdate = true;
-    parent.add(im);
+      return {
+        x: lx,
+        y: groundOffset - 0.04,
+        z: lz,
+        rotY: (i * 2.39996) % (Math.PI * 2),
+        sx: sc * 0.72 * (0.9 + (i % 3) * 0.14),
+        sy: sc * 0.54 * (0.85 + (i % 4) * 0.15),
+        sz: sc * 0.72 * (0.9 + ((i + 1) % 3) * 0.14),
+        tint: 0.72 + (i % 4) * 0.10
+      };
+    });
+    api.spawnBushInstances(parent, bushSpots, {
+      lowDetail: true,
+      baseTint: [0.36, 0.44, 0.30],
+      fallbackGeo: api.geos?.grassTuftGeo,
+      fallbackMat: mats.grassTuftMat
+    });
   };
 
   const sampleFootprintMaxY = (wx: number, wz: number, rotY: number, hx: number, hz: number): number => {
@@ -274,7 +275,17 @@ export function createSectorEnvHelpers(api: SectorApi) {
     m.castShadow = !isMobileDevice && bh >= 0.12 && Math.max(bw, bd) < 28;
     m.receiveShadow = true;
     parent.add(m);
-    if (solid) addWorldWallCollider(parent, lx, lz, rotY, bw * 0.5, bd * 0.5, tag, minY, maxY, skipCircleObstacles);
+    if (solid) {
+      let effMinY = minY;
+      let effMaxY = maxY;
+      if (minY === -999 || maxY === 999) {
+        parent.updateMatrixWorld(true);
+        const wbPosY = new T.Vector3(lx, yBase, lz).applyMatrix4(parent.matrixWorld).y;
+        if (effMinY === -999) effMinY = wbPosY - 0.85;
+        if (effMaxY === 999) effMaxY = wbPosY + Math.max(0.25, bh);
+      }
+      addWorldWallCollider(parent, lx, lz, rotY, bw * 0.5, bd * 0.5, tag, effMinY, effMaxY, skipCircleObstacles);
+    }
     return m;
   };
 
@@ -295,42 +306,64 @@ export function createSectorEnvHelpers(api: SectorApi) {
       }
       const rung = new T.Mesh(new T.BoxGeometry(0.38, 0.035, 0.035), mats.expWoodMat);
       rung.position.set(0, 0.16, 0.19); piv.add(rung);
-      halfR = 0.38;
+      halfR = 0.34;
     } else if (kind === 'crate') {
       const isCardboard = Math.abs(Math.round(lx * 3 + lz * 5)) % 2 === 0;
-      const cMat = isCardboard ? (mats.cardboardBoxMat || mats.expWallDarkPlankMat) : (mats.woodCrateMat || mats.expWallDarkPlankMat);
-      const c = new T.Mesh(crateGeo, cMat); c.position.y = 0.36; piv.add(c);
       if (isCardboard) {
-        const tape = new T.Mesh(new T.BoxGeometry(0.85, 0.015, 0.14), plasterDarkMat);
-        tape.position.y = 0.725; piv.add(tape);
+        const cbSeed = Math.abs(Math.round(lx * 13 + lz * 17));
+        if (api.createCardboardBox) {
+          piv.add(api.createCardboardBox(cbSeed));
+        } else {
+          const fb = new T.Mesh(new T.BoxGeometry(0.58, 0.38, 0.40), mats.cardboardBoxMat || mats.expWallDarkPlankMat);
+          fb.position.y = 0.19;
+          piv.add(fb);
+        }
+        halfR = 0.36;
       } else {
-        const lid = new T.Mesh(new T.BoxGeometry(0.88, 0.04, 0.88), timberDarkMat);
-        lid.position.y = 0.71; piv.add(lid);
+        const cMat = mats.woodCrateMat || mats.expWallDarkPlankMat;
+        const c = new T.Mesh(crateGeo, cMat); c.position.y = 0.23; piv.add(c);
+        const lid = new T.Mesh(new T.BoxGeometry(0.57, 0.035, 0.57), timberDarkMat);
+        lid.position.y = 0.46; piv.add(lid);
+        halfR = 0.36;
       }
-      halfR = 0.52;
       if (Math.abs(Math.round(lx * 7 + lz * 11)) % 2 === 0) {
-        addCobweb(piv, 0.22, 0.62, 0.36, 0.45, 0.42, 0.35);
+        addCobweb(piv, 0.14, 0.36, 0.22, 0.28, 0.26, 0.22);
       }
     } else {
-      const br = new T.Mesh(barrelGeo, mats.tinRustMat); br.position.y = 0.34; piv.add(br);
-      for (const ry of [0.16, 0.52]) {
-        const hoop = new T.Mesh(new T.TorusGeometry(0.285, 0.022, 6, 12), steelMat);
-        hoop.rotation.x = Math.PI / 2; hoop.position.y = ry; piv.add(hoop);
+      const kindStr = Math.abs(Math.round(lx + lz)) % 2 === 0 ? 'oil' : 'metal';
+      if (api.createGlbBarrel) {
+        piv.add(api.createGlbBarrel(kindStr, 0.54));
+      } else {
+        const br = new T.Mesh(barrelGeo, mats.tinRustMat); br.position.y = 0.25; piv.add(br);
+        for (const ry of [0.12, 0.38]) {
+          const hoop = new T.Mesh(new T.TorusGeometry(0.215, 0.018, 6, 12), steelMat);
+          hoop.rotation.x = Math.PI / 2; hoop.position.y = ry; piv.add(hoop);
+        }
+        const cap = new T.Mesh(new T.CylinderGeometry(0.04, 0.04, 0.035, 8), steelMat);
+        cap.position.set(0.08, 0.51, 0.04); piv.add(cap);
       }
-      const cap = new T.Mesh(new T.CylinderGeometry(0.05, 0.05, 0.04, 8), steelMat);
-      cap.position.set(0.11, 0.69, 0.06); piv.add(cap);
-      halfR = 0.36; canRoll = true;
+      halfR = 0.30; canRoll = true;
       if (Math.abs(Math.round(lx * 5 + lz * 3)) % 2 === 0) {
-        addCobweb(piv, 0.16, 0.58, 0.20, 0.3, 0.36, 0.4);
+        addCobweb(piv, 0.12, 0.42, 0.15, 0.22, 0.26, 0.28);
       }
     }
     pGrp.add(piv);
     enableHierarchyShadows(piv, isMobileDevice);
-    const csW = kind === 'crate' ? 1.08 : (kind === 'barrel' ? 0.78 : 0.68);
+    const csW = kind === 'crate' ? 0.72 : (kind === 'barrel' ? 0.58 : 0.62);
     pGrp.add(createContactShadowMesh(csW, csW, 0.68, 0.015));
     parent.add(pGrp);
     parent.updateMatrixWorld(true);
     const wp = new T.Vector3(lx, baseY, lz).applyMatrix4(parent.matrixWorld);
+    // Snap outdoor ground-placed props flush onto the visual terrain triangle so they never sink into grass!
+    if (baseY <= 0.06) {
+      const groundH = sampleVisualTerrainSurfaceY
+        ? sampleVisualTerrainSurfaceY(wp.x, wp.z)
+        : computeWorldTerrainHeight(wp.x, wp.z);
+      if (wp.y < groundH + 0.02) {
+        pGrp.position.y += (groundH + 0.02) - wp.y;
+        wp.y = groundH + 0.02;
+      }
+    }
     const propObj: DynamicProp = {
       kind, pickedUp: false,
       wx: wp.x, wz: wp.z, baseY: wp.y, halfR, rotY: yaw,

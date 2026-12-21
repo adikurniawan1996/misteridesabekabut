@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { showFatalError } from './textures';
 import { CIRCUIT_WAYPOINTS, routeCurve, ROUTE_LENGTH_M, ROAD_SAMPLES, roadFrames, LAKE_CENTER_X, LAKE_CENTER_Z, LAKE_WATER_Y, ZONES, CHECKPOINTS, getZoneAtT, smoothstep01, wrapAngle, GRID_MIN, GRID_MAX, GRID_CELL, GRID_DIM, roadGrid, naturalRollingH, HUB_CEN_X, HUB_CEN_Z, HUB_CEN_Y, HUB_NORTH_X, HUB_NORTH_Z, HUB_NORTH_Y, SWAMP_CENTER_X, SWAMP_CENTER_Z, SWAMP_WATER_Y, branchPoint, mainPtAtT, BRANCH_SPECS, BRANCH_ROADS, allBranchFrames, queryNearestRoad, WARUNG_FRAME, WARUNG_POS, isNearWarungArea, makeExploreAnchor, makeBranchAnchor, EXPLORE_ANCHORS, EXPLORE_ANCHOR_LIST, campHendraAnchor, LONE_CAMPS, GAS_STATIONS, MUSHOLA_LIST, distToSegmentXZ, isNearExploreZone, computeWorldTerrainHeight, SoundEngine, canvas, renderer, maxAniso, HD_TEX, HD_LEAF, scene, camera, skyUniforms, skyMat, skyDome, hemiLight, sunLight, dCam, warmLightSources, pooledWarmLights, setActiveSectorBuildTag, registerWarmLight, clearWarmLightsByTag, pmremGenerator, updateEnvironmentMap, TIME_PRESETS } from './world-data-audio';
-import { asphaltTex, roadMat, meadowTex, terrainMat, oakBarkTex, oakBarkMat, pineBarkTex, pineBarkMat, birchBarkTex, birchBarkMat, rockTex, rockMat, cliffWallMat, oakLeafTex, oakLeafMat, treeCrownLeafMat, pineLeafTex, pineLeafMat, pineCrownLeafMat, grassTuftTex, grassTuftMat, woodFenceMat, railSteelMat, waterNormal1, worldGroup, bridgeGroup, swampGroup, tunnelGroup, CLIFF_LAT, CLIFF_H, evalCliffSurface, appendGeometry, createForkedTrunkGeo, _shellZ, _shellOut, _shellQuat, addCuppedLeafSpray, buildVolumetricCrownGeo, createBroadleafCrownGeo, createPineCrownGeo, createBirchTrunkGeo, createBirchCrownGeo, createUmbrellaTrunkGeo, createUmbrellaCrownGeo, createShrubGeo, createBoulderGeo, createGrassTuftGeo, forkedTrunkGeo, broadleafCrownGeo, pineTrunkGeo, pineCrownGeo, birchTrunkGeo, birchCrownGeo, umbrellaTrunkGeo, umbrellaCrownGeo, shrubGeo, boulderGeoA, boulderGeoB, grassTuftGeo, fencePostGeo, fenceRailGeo, guardBeamGeo, NUM_SECTORS, NUM_BRANCH_SECTORS, TOTAL_SECTORS, sectors, sectorBuckets, sectorCenters, sectorBounds, updateSectorVisibility, solidObstacles, OBS_CELL, OBS_MIN, OBS_MAX, OBS_DIM, obsGrid, addSolidObstacle, clearSolidObstaclesByTag, resolveCircleObstacles, spawnInstanced, propRand, isInsideLake, isInsideSwamp, isInTunnelClearance, tryAddTree, addMixedTree, addShrub, addGroundedGrass, addRockCluster, isOuterBuiltCorridor, mossyBrickTex, gapuraStoneMat, gapuraTrimMat, gapuraMossMat, gapuraVineMat, gapuraLanternMat, gpPlinthGeo, gpPedestalGeo, gpColGeo, gpCollarGeo, gpCorbelTopGeo, gpTier1Geo, gpTier2Geo, gpFinialGeo, gpBracketGeo, gpKalaGeo, gpLanternHousingGeo, gpLanternCoreGeo, gpMossPadGeo, gpVinePlaneGeo, addGapuraRootTube, timberGapuraMat, dockLanternMat, GAPURA_CONFIGS, createGapuraSignTexture, addGapuraSignPlaque, checkpointArches, createMbahFaceTexture, createLurikClothTexture, mbahChestMesh, mbahHeadGroup, warungGroup, exploreZones, HIDING_SPOTS, NOISE_TRAPS, walkBoxes, villageDoorObj, colonialHouses, colonialDoors, colonialProps, rakaHazardMats, dirtTex, featherAlphaTex, bambooTex, plankTex, roofTileTex, expWoodMat, expRoofMat, expRoofSlateMat, expRoofThatchMat, expDirtMat, expWallMat, expWallLimeMat, expPlankMat, expWallDarkPlankMat, expStoneWellMat, expPuddleMat, registerWalkBox, resolveWalkBoxes, addWorldWallCollider, addDirtTrailToAnchor, buildVillageHouse, addHidingBush, addNoiseTrap, addVillageFenceLine, expPt, randomLootSpots, ZONE_SHORT_NAMES, pondokCandidates, villageKeyCandidates, villageItem1Candidates, villageItem2Candidates, villageLockedSpot, pierCandidates, pierDeckRef, mooredBoats, rakaItemSpot, villageCampFires, addCampfireProp, rakaEndNpc, buildCenterSettlement, vSouthGroup, vMidGroup, vNorthGroup, NPCS, npcCampGroups, sharedNpcFaceTex, sharedNpcSkinMat, sharedNpcFaceMat, sharedNpcHairMat, createVillagerNPC, addLoneForestCamp, gasStationGroups, musholaZones, makeCorrugatedTinTex, makeStripedTarpTex, tinRustMat, tinGalvMat, tarpBlueMat, tarpRedMat, graveyardStoneMat, ironRustMat, industrialConcreteMat, teaHedgeMat, townWallCremaMat, townWallTealMat, createZoneBase, buildTownHouse, buildStreetLampRow, loadedSectorScripts, SECTOR_META, activeOuterSectorKey, activeOuterSectorGroup, activeOuterSectorDispose, activeSectorInteractables, disposeGroupHierarchy, unloadActiveOuterSector, sectorApi, loadOuterSector, getSectorKeyForBranch, SECTOR_BORDER_GATES, sampleGroundLocalY, sampleMinGroundLocalY, fallenTreeObj, landslideObj, shovelPickup, chainsawPickup, CLUES, clueRingMat, clueRiskRingMat, clueBeamMat, clueRiskBeamMat, keyRingMat, makeItemLabelTex, createRealisticKeyModel, createRealisticClueModel, villageKeyItem, randomizeHorrorLoot, GHOSTS, shroudTex, pocongBaseMat, pocongRagMatBase, pocongTieMatBase, generatePocongFaceTexture, pocongFaceTexPool, pocongEyeColors, redGlowCanvas, rgCtx, rgGrad, redGlowTex, pocongPts, pocongBodyGeo, pocongTieGeos, pocongRagGeo, pocongFaceGeo, pocongEyeGeo, pocongHaloGeo, pocongMouthGeo, createPocongEntity, setPocongVariant, GHOST_BASE_TS, randomizeRoadGhosts, hunterPocong, trafficCars, createTrafficCar, DUST_COUNT, dustGeo, dustPos, dustSeeds, dustMat, dustPoints, waterWakeGroup, waterWakeRings, waterWakeBow, SPLASH_COUNT, splashGeo, splashPos, splashVel, splashLife, waterSplashPoints, MIST_COUNT, fogMistGeo, fogMistPos, fogMistSeeds, fogMistMat, fogMistPoints, sunRayUniforms, sunRayMat, sunRayGroup, sunShafts, SUN_RAY_COUNT, RAY_SPAN, RAY_HALF, rayPlaneGeo, rayRand, _sunDirNorm, _sunRayQuat } from './world-geometry';
+import { asphaltTex, roadMat, meadowTex, terrainMat, oakBarkTex, oakBarkMat, pineBarkTex, pineBarkMat, birchBarkTex, birchBarkMat, rockTex, rockMat, cliffWallMat, oakLeafTex, oakLeafMat, treeCrownLeafMat, pineLeafTex, pineLeafMat, pineCrownLeafMat, grassTuftTex, grassTuftMat, woodFenceMat, railSteelMat, waterNormal1, worldGroup, bridgeGroup, swampGroup, tunnelGroup, CLIFF_LAT, CLIFF_H, evalCliffSurface, appendGeometry, createForkedTrunkGeo, _shellZ, _shellOut, _shellQuat, addCuppedLeafSpray, buildVolumetricCrownGeo, createBroadleafCrownGeo, createPineCrownGeo, createBirchTrunkGeo, createBirchCrownGeo, createUmbrellaTrunkGeo, createUmbrellaCrownGeo, createShrubGeo, createBoulderGeo, createGrassTuftGeo, forkedTrunkGeo, broadleafCrownGeo, pineTrunkGeo, pineCrownGeo, birchTrunkGeo, birchCrownGeo, umbrellaTrunkGeo, umbrellaCrownGeo, shrubGeo, boulderGeoA, boulderGeoB, grassTuftGeo, fencePostGeo, fenceRailGeo, guardBeamGeo, NUM_SECTORS, NUM_BRANCH_SECTORS, TOTAL_SECTORS, sectors, sectorBuckets, sectorCenters, sectorBounds, updateSectorVisibility, setUseGlbTrees, glbTreeReady, solidObstacles, OBS_CELL, OBS_MIN, OBS_MAX, OBS_DIM, obsGrid, addSolidObstacle, clearSolidObstaclesByTag, resolveCircleObstacles, spawnInstanced, propRand, isInsideLake, isInsideSwamp, isInTunnelClearance, tryAddTree, addMixedTree, addShrub, addGroundedGrass, addRockCluster, isOuterBuiltCorridor, mossyBrickTex, gapuraStoneMat, gapuraTrimMat, gapuraMossMat, gapuraVineMat, gapuraLanternMat, gpPlinthGeo, gpPedestalGeo, gpColGeo, gpCollarGeo, gpCorbelTopGeo, gpTier1Geo, gpTier2Geo, gpFinialGeo, gpBracketGeo, gpKalaGeo, gpLanternHousingGeo, gpLanternCoreGeo, gpMossPadGeo, gpVinePlaneGeo, addGapuraRootTube, timberGapuraMat, dockLanternMat, GAPURA_CONFIGS, createGapuraSignTexture, addGapuraSignPlaque, checkpointArches, createMbahFaceTexture, createLurikClothTexture, mbahChestMesh, mbahHeadGroup, warungGroup, exploreZones, HIDING_SPOTS, NOISE_TRAPS, walkBoxes, villageDoorObj, colonialHouses, colonialDoors, colonialProps, rakaHazardMats, dirtTex, featherAlphaTex, bambooTex, plankTex, roofTileTex, expWoodMat, expRoofMat, expRoofSlateMat, expRoofThatchMat, expDirtMat, expWallMat, expWallLimeMat, expPlankMat, expWallDarkPlankMat, expStoneWellMat, expPuddleMat, registerWalkBox, resolveWalkBoxes, addWorldWallCollider, addDirtTrailToAnchor, buildVillageHouse, addHidingBush, addNoiseTrap, addVillageFenceLine, expPt, randomLootSpots, ZONE_SHORT_NAMES, pondokCandidates, villageKeyCandidates, villageItem1Candidates, villageItem2Candidates, villageLockedSpot, pierCandidates, pierDeckRef, mooredBoats, rakaItemSpot, villageCampFires, addCampfireProp, rakaEndNpc, buildCenterSettlement, vSouthGroup, vMidGroup, vNorthGroup, NPCS, npcCampGroups, sharedNpcFaceTex, sharedNpcSkinMat, sharedNpcFaceMat, sharedNpcHairMat, createVillagerNPC, addLoneForestCamp, gasStationGroups, musholaZones, makeCorrugatedTinTex, makeStripedTarpTex, tinRustMat, tinGalvMat, tarpBlueMat, tarpRedMat, graveyardStoneMat, ironRustMat, industrialConcreteMat, teaHedgeMat, townWallCremaMat, townWallTealMat, createZoneBase, buildTownHouse, buildStreetLampRow, loadedSectorScripts, SECTOR_META, activeOuterSectorKey, activeOuterSectorGroup, activeOuterSectorDispose, activeSectorInteractables, disposeGroupHierarchy, unloadActiveOuterSector, sectorApi, loadOuterSector, getSectorKeyForBranch, SECTOR_BORDER_GATES, sampleGroundLocalY, sampleMinGroundLocalY, sampleVisualTerrainSurfaceY, fallenTreeObj, landslideObj, shovelPickup, chainsawPickup, CLUES, clueRingMat, clueRiskRingMat, clueBeamMat, clueRiskBeamMat, keyRingMat, makeItemLabelTex, createRealisticKeyModel, createRealisticClueModel, villageKeyItem, randomizeHorrorLoot, GHOSTS, shroudTex, pocongBaseMat, pocongRagMatBase, pocongTieMatBase, generatePocongFaceTexture, pocongFaceTexPool, pocongEyeColors, redGlowCanvas, rgCtx, rgGrad, redGlowTex, pocongPts, pocongBodyGeo, pocongTieGeos, pocongRagGeo, pocongFaceGeo, pocongEyeGeo, pocongHaloGeo, pocongMouthGeo, createPocongEntity, setPocongVariant, GHOST_BASE_TS, randomizeRoadGhosts, hunterPocong, trafficCars, createTrafficCar, DUST_COUNT, dustGeo, dustPos, dustSeeds, dustMat, dustPoints, waterWakeGroup, waterWakeRings, waterWakeBow, SPLASH_COUNT, splashGeo, splashPos, splashVel, splashLife, waterSplashPoints, MIST_COUNT, fogMistGeo, fogMistPos, fogMistSeeds, fogMistMat, fogMistPoints, sunRayUniforms, sunRayMat, sunRayGroup, sunShafts, SUN_RAY_COUNT, RAY_SPAN, RAY_HALF, rayPlaneGeo, rayRand, _sunDirNorm, _sunRayQuat } from './world-geometry';
 import { carGroup, chassisTiltGroup, leatherTex, dashMat, trimDarkMat, brushedMetalMat, hoodPaintMat, hoodGeo, hoodMesh, exteriorBodyGroup, extHeadMat, cockpitGroup, DRIVER_X, dashBody, cowlPanel, dashBolster, dashAccent, gaugeCanvas, gCtx, gaugeTex, clusterFrame, gaugeScreen, drawDashboardGauges, navCanvas, navCtx, navTex, navBezel, navScreen, drawCockpitNavScreen, steeringWheelGroup, topMarker, hub, hubEmblem, spokeLeft, spokeRight, spokeBottom, createAlignedPillar, roofHeader, rearMirror, createSideMirror, WINDSHIELD_TILT, windshield, wiperMat, wiperPivotL, wiperBladeL, wiperPivotR, wiperBladeR, headLightL, headLightR, HEADLIGHT_INTENSITIES, HEADLIGHT_DISTANCES, flashlightSpot, flashlightBounce, flashlightTarget, povFlashlightGroup, povCrowbarGroup, povCarriedGroup, syncPovCarriedMesh, applyQualityMode, applyHeadlights, RAIN_COUNT, rainGeo, rainPos, rainSeeds, rainAlphaAttr, rainUniforms, rainMat, rainLines, updateSunRayMood, setRain, applyTimePreset, miniCanvas, miniCtx, fullCanvas, fullCtx, mapModal, WORLD_CX, WORLD_CZ, WORLD_W, WORLD_H, FULL_MAP_PAD, selectedBiomeId, hoveredBiomeId, mapZoom, mapPanX, mapPanZ, isDraggingMap, mapDragMoved, mapDragStartX, mapDragStartY, getMapViewport, worldToMap, isTInZone, drawMapLabel, findClosestRoadFrameAny, mapHoverFrame, getMapHoverFrameFromEvent, drawRouteMap, drawMiniMap, drawFullMap, syncBiomeTabHighlightUI, setDevTeleportEnabled, zoneListEl, modeModal, docModal, inventoryModal, closeDocumentModal, toggleInventoryModal, triggerSompralViolation, queueStoryBeats, startHorrorPrologue, WARUNG_LORE, HORROR_MONOLOGUES, heldBottleGroup, bShell, bNeck, bCap, bottleLiquidMesh, _mbahWorldPos, showSubtitle, hideSubtitle, getWarungMainChoices, showWarungMenuLine, startWarungDialogue, closeWarungDialogue, getDynamicClueHintText, describeDirectionFromNpc, showNpcWayfindingMenu, getNpcDialogChoices, startNpcDialogue, syncTouchLayoutForFoot, triggerPocongAmbush, deactivateHunterPocong, exitCarToFoot, enterCarFromFoot, getAvailableAction, executeAction, updateStoryUI, openEndingModal, finishEndingCutscene, triggerEnding, resetHorrorCampaign, setGhostOpacity, setStoryMode, requestLandscapeFullscreen, checkOrientationHint, updatePauseState, toggleFullMap, toggleModeModal } from './cockpit-map-ui';
 import { RT } from './runtime';
 import { STAGE_BARRICADES, isStageBarricadeLocked, updateStageBarricades, SHACK_DAMAGE_LIST } from './world-geometry';
@@ -135,6 +135,18 @@ window.addEventListener('keydown', (e) => {
   const introEl = document.getElementById('intro-cinematic');
   if (introEl && introEl.classList.contains('intro-active')) return;
   const code = e.code; RT.keys[code] = true;
+  if (code === 'F8') {
+    e.preventDefault();
+    if (!glbTreeReady) {
+      showToast('⏳ Aset tree.glb masih dimuat...');
+      return;
+    }
+    const next = !RT.useGlbTrees;
+    RT.useGlbTrees = next;
+    setUseGlbTrees(next);
+    showToast(next ? '🌲 Pohon GLB (tree.glb) AKTIF — tekan F8 untuk bandingkan' : '🌳 Pohon Prosedural Awal AKTIF — tekan F8 untuk GLB');
+    return;
+  }
   if (code === 'F9' || ((e.ctrlKey || e.metaKey) && e.shiftKey && code === 'KeyD')) {
     e.preventDefault();
     setDevTeleportEnabled(!RT.devTeleportEnabled);
@@ -1086,7 +1098,7 @@ export function stepWalkingPhysics(dt) {
     RT.player.hideLabel = foundSpot ? foundSpot.label : '';
   }
 
-  let groundY = computeWorldTerrainHeight(RT.player.x, RT.player.z);
+  let groundY = sampleVisualTerrainSurfaceY(RT.player.x, RT.player.z, RT.player.y);
   let targetColDark = 0;
   if (typeof colonialHouses !== 'undefined' && colonialHouses.length > 0) {
     for (let ci = 0; ci < colonialHouses.length; ci++) {
@@ -1484,6 +1496,30 @@ export function updateHunterPocong(dt) {
 
 export function updateTrafficCars(dt) {
   const pfX = -Math.sin(RT.car.heading), pfZ = -Math.cos(RT.car.heading);
+  const viewX = RT.player.onFoot ? RT.player.x : RT.car.x;
+  const viewZ = RT.player.onFoot ? RT.player.z : RT.car.z;
+
+  const sampleSmoothRoad = (frames, exactIdx, isClosed) => {
+    const n = frames.length;
+    const clamped = isClosed ? (((exactIdx % n) + n) % n) : Math.max(0, Math.min(n - 1, exactIdx));
+    const i0 = Math.floor(clamped) % n;
+    const i1 = isClosed ? (i0 + 1) % n : Math.min(n - 1, i0 + 1);
+    const frac = clamped - Math.floor(clamped);
+    const a = frames[i0], b = frames[i1];
+    const dHeading = wrapAngle(b.heading - a.heading);
+    return {
+      x: a.x + (b.x - a.x) * frac,
+      y: a.y + (b.y - a.y) * frac,
+      z: a.z + (b.z - a.z) * frac,
+      rx: a.rx + (b.rx - a.rx) * frac,
+      rz: a.rz + (b.rz - a.rz) * frac,
+      ty: a.ty + (b.ty - a.ty) * frac,
+      halfW: a.halfW + (b.halfW - a.halfW) * frac,
+      cliffBlend: (a.cliffBlend || 0) + ((b.cliffBlend || 0) - (a.cliffBlend || 0)) * frac,
+      heading: a.heading + dHeading * frac
+    };
+  };
+
   for (let i = 0; i < trafficCars.length; i++) {
     const tc = trafficCars[i];
     if (tc.hitCooldown > 0) tc.hitCooldown = Math.max(0, tc.hitCooldown - dt);
@@ -1510,22 +1546,6 @@ export function updateTrafficCars(dt) {
       tc.speed += (tc.baseSpeedMps - tc.speed) * Math.min(1, dt * 1.8);
     }
 
-    let tf;
-    if (typeof tc.branchIdx === 'number' && BRANCH_ROADS[tc.branchIdx]) {
-      const br = BRANCH_ROADS[tc.branchIdx];
-      tc.branchU += tc.branchDir * ((tc.speed * dt) / (br.length || 1200));
-      if (tc.branchU >= 0.98) { tc.branchU = 0.98; tc.branchDir = -1; }
-      else if (tc.branchU <= 0.02) { tc.branchU = 0.02; tc.branchDir = 1; }
-      tf = br.frames[Math.min(br.frames.length - 1, Math.max(0, Math.floor(tc.branchU * (br.frames.length - 1))))];
-      const tcLane = Math.min(1.85, tf.halfW * 0.42) * tc.branchDir;
-      const maxOff = 3.0;
-      tc.offLat = Math.max(-maxOff, Math.min(maxOff, tc.offLat));
-      tc.x = tf.x + tf.rx * (tcLane + tc.offLat);
-      tc.z = tf.z + tf.rz * (tcLane + tc.offLat);
-      tc.heading = tf.heading + (tc.branchDir < 0 ? Math.PI : 0);
-    } else {
-      tc.t = (tc.t - (tc.speed * dt) / ROUTE_LENGTH_M + 1) % 1;
-    }
     tc.offLat += tc.offLatVel * dt;
     tc.offLatVel *= Math.exp(-dt * 5.5);
     if (tc.stunTimer <= 0) tc.offLat += (0 - tc.offLat) * Math.min(1, dt * 1.6);
@@ -1533,13 +1553,25 @@ export function updateTrafficCars(dt) {
     tc.pitchKick *= Math.exp(-dt * 7.0);
     tc.yawKick *= Math.exp(-dt * 4.5);
 
-    if (!tf) tf = roadFrames[Math.floor(tc.t * ROAD_SAMPLES) % ROAD_SAMPLES];
+    let tf;
+    if (typeof tc.branchIdx === 'number' && BRANCH_ROADS[tc.branchIdx]) {
+      const br = BRANCH_ROADS[tc.branchIdx];
+      tc.branchU += tc.branchDir * ((tc.speed * dt) / (br.length || 1200));
+      if (tc.branchU >= 0.98) { tc.branchU = 0.98; tc.branchDir = -1; }
+      else if (tc.branchU <= 0.02) { tc.branchU = 0.02; tc.branchDir = 1; }
+      tf = sampleSmoothRoad(br.frames, tc.branchU * (br.frames.length - 1), false);
+      tc.heading = tf.heading + (tc.branchDir < 0 ? Math.PI : 0);
+    } else {
+      tc.t = (tc.t - (tc.speed * dt) / ROUTE_LENGTH_M + 1) % 1;
+      tf = sampleSmoothRoad(roadFrames, tc.t * ROAD_SAMPLES, true);
+      tc.heading = tf.heading + Math.PI;
+    }
+
     const tcLane = Math.min(1.85, tf.halfW * 0.42) * (tc.branchDir || 1);
     const maxOff = tf.cliffBlend > 0.2 ? Math.max(0.6, tf.halfW - Math.abs(tcLane) - 0.85) : 3.0;
     tc.offLat = Math.max(-maxOff, Math.min(maxOff, tc.offLat));
     tc.x = tf.x + tf.rx * (tcLane + tc.offLat);
     tc.z = tf.z + tf.rz * (tcLane + tc.offLat);
-    if (typeof tc.branchIdx !== 'number') tc.heading = tf.heading + Math.PI;
     const tfX = -Math.sin(tc.heading), tfZ = -Math.cos(tc.heading);
 
     // If player is on foot, gently veer around the parked car if close
@@ -1586,10 +1618,12 @@ export function updateTrafficCars(dt) {
       const pushTLat = (-bestNx * tf.rx) + (-bestNz * tf.rz);
       tc.t = (tc.t - (pushTFwd * bestOverlap * (RT.player.onFoot ? 1.0 : 0.48)) / ROUTE_LENGTH_M + 1) % 1;
       tc.offLat = Math.max(-3.0, Math.min(3.0, tc.offLat + pushTLat * bestOverlap * (RT.player.onFoot ? 1.0 : 0.48)));
-      const tf2 = roadFrames[Math.floor(tc.t * ROAD_SAMPLES) % ROAD_SAMPLES];
-      const tf2Lane = Math.min(1.85, tf2.halfW * 0.42);
-      tc.x = tf2.x + tf2.rx * (tf2Lane + tc.offLat);
-      tc.z = tf2.z + tf2.rz * (tf2Lane + tc.offLat);
+      tf = (typeof tc.branchIdx === 'number' && BRANCH_ROADS[tc.branchIdx])
+        ? sampleSmoothRoad(BRANCH_ROADS[tc.branchIdx].frames, tc.branchU * (BRANCH_ROADS[tc.branchIdx].frames.length - 1), false)
+        : sampleSmoothRoad(roadFrames, tc.t * ROAD_SAMPLES, true);
+      const tf2Lane = Math.min(1.85, tf.halfW * 0.42) * (tc.branchDir || 1);
+      tc.x = tf.x + tf.rx * (tf2Lane + tc.offLat);
+      tc.z = tf.z + tf.rz * (tf2Lane + tc.offLat);
 
       const pvx = RT.player.onFoot ? 0 : (pfX * RT.car.speed + RT.car.knockVx);
       const pvz = RT.player.onFoot ? 0 : (pfZ * RT.car.speed + RT.car.knockVz);
@@ -1626,12 +1660,18 @@ export function updateTrafficCars(dt) {
       }
     }
 
-    tc.mesh.position.set(tc.x, tf.y + 0.02, tc.z);
-    tc.mesh.rotation.set(tc.pitchKick, tc.heading + tc.yawKick, 0);
+    const dCamDistSq = (tc.x - viewX) * (tc.x - viewX) + (tc.z - viewZ) * (tc.z - viewZ);
+    tc.mesh.visible = dCamDistSq <= 220 * 220;
+    if (!tc.mesh.visible) continue;
+
+    const slopeDir = typeof tc.branchIdx === 'number' ? (tc.branchDir < 0 ? -tf.ty : tf.ty) : -tf.ty;
+    tc.mesh.position.set(tc.x, tf.y + 0.025, tc.z);
+    tc.mesh.rotation.order = 'YXZ';
+    tc.mesh.rotation.set(tc.pitchKick + slopeDir * 0.85, tc.heading + tc.yawKick, 0);
     if (tc.mesh.userData && tc.mesh.userData.wheels) {
-      const wheelRotDelta = (tc.speed * dt) / 0.36;
+      const wheelRotDelta = ((tc.speed * dt) / 0.35) * (tc.mesh.userData.wheelSpinSign ?? -1);
       const wl = tc.mesh.userData.wheels;
-      for (let w = 0; w < wl.length; w++) wl[w].rotation.x -= wheelRotDelta;
+      for (let w = 0; w < wl.length; w++) wl[w].rotation.x += wheelRotDelta;
     }
   }
 }
@@ -2309,15 +2349,20 @@ export function stepPhysics(dt) {
 
   if (RT.story.mode === 'horror' && dt > 0) {
     if (!RT.story.finished) RT.story.totalSeconds += dt;
-    // Smoothly rotate & float realistic 3D collectible models and key
+    // Smoothly rotate & float realistic 3D collectible models and key inside yellow aura
+    if (!chainsawPickup.collected && chainsawPickup.spinGroup) {
+      chainsawPickup.spinGroup.position.y = 0.40 + Math.sin(clockTime * 2.4) * 0.045;
+      chainsawPickup.spinGroup.rotation.y = clockTime * 0.85;
+    }
     if (!villageKeyItem.collected && villageKeyItem.spinGroup) {
-      villageKeyItem.spinGroup.position.y = 0.44 + Math.sin(clockTime * 3.0) * 0.08;
+      villageKeyItem.spinGroup.position.y = 0.36 + Math.sin(clockTime * 3.0) * 0.05;
       villageKeyItem.spinGroup.rotation.y = clockTime * 1.35;
     }
     for (let i = 0; i < CLUES.length; i++) {
       const cl = CLUES[i];
       if (!cl.collected && cl.spinGroup) {
-        cl.spinGroup.position.y = 0.46 + Math.sin(clockTime * 2.6 + i) * 0.08;
+        const baseHoverY = cl.spinGroup.userData?.isTallStandingItem ? 0.14 : 0.36;
+        cl.spinGroup.position.y = baseHoverY + Math.sin(clockTime * 2.6 + i) * 0.045;
         cl.spinGroup.rotation.y = clockTime * 0.95 + i * 0.6;
       }
     }
@@ -2424,42 +2469,55 @@ export function stepPhysics(dt) {
   }
 
   if (!RT.player.onFoot) {
-    // 5-point ground height sampling (center + 4 wheel axles) so tires NEVER sink below sloped grass or road verges!
+    // Sample visual road, shoulder ribbon (inY +0.015..outY -0.42) & terrain height identically under all 4 wheels
+    const sampleCarGroundY = (wx: number, wz: number) => {
+      const hTerr = sampleVisualTerrainSurfaceY(wx, wz, RT.car.y);
+      const nq = queryNearestRoad(wx, wz);
+      if (nq?.frame && !nq.frame.isBridge && !nq.frame.isSwampBridge) {
+        const qf = nq.frame;
+        const d = nq.dist;
+        if (d <= qf.halfW) return qf.y + 0.04;
+        if (d < qf.halfW + 6.4) {
+          const latSign = (wx - qf.x) * qf.rx + (wz - qf.z) * qf.rz;
+          if (latSign < 0 && qf.cliffBlend > 0.05) return hTerr;
+          const tRib = Math.max(0, Math.min(1, (d - (qf.halfW - 0.12)) / 6.52));
+          const ribY = (qf.y + 0.015) * (1 - tRib) + (qf.y - 0.42) * tRib;
+          return Math.max(hTerr, ribY);
+        }
+      }
+      return hTerr;
+    };
+
     const pfXCar = -Math.sin(RT.car.heading), pfZCar = -Math.cos(RT.car.heading);
     const prXCar = Math.cos(RT.car.heading), prZCar = -Math.sin(RT.car.heading);
-    let terrainAtCar = computeWorldTerrainHeight(RT.car.x, RT.car.z);
-    let maxWheelY = terrainAtCar;
-    let sumWheelY = terrainAtCar;
+    const terrainCenter = sampleCarGroundY(RT.car.x, RT.car.z);
+    let terrainAtCar = terrainCenter;
+    let slopePitch = 0;
+    let slopeRoll = 0;
     if (RT.car.offRoad) {
-      const wheelSamples = [
-        [-0.88, 1.32], [0.88, 1.32], [-0.88, -1.32], [0.88, -1.32]
-      ];
-      for (let wi = 0; wi < wheelSamples.length; wi++) {
-        const wLat = wheelSamples[wi][0], wFwd = wheelSamples[wi][1];
-        const wy = computeWorldTerrainHeight(
-          RT.car.x + prXCar * wLat + pfXCar * wFwd,
-          RT.car.z + prZCar * wLat + pfZCar * wFwd
-        );
-        if (wy > maxWheelY) maxWheelY = wy;
-        sumWheelY += wy;
-      }
-      terrainAtCar = maxWheelY * 0.55 + (sumWheelY / 5) * 0.45;
+      const wFL = sampleCarGroundY(RT.car.x - prXCar * 0.88 + pfXCar * 1.32, RT.car.z - prZCar * 0.88 + pfZCar * 1.32);
+      const wFR = sampleCarGroundY(RT.car.x + prXCar * 0.88 + pfXCar * 1.32, RT.car.z + prZCar * 0.88 + pfZCar * 1.32);
+      const wRL = sampleCarGroundY(RT.car.x - prXCar * 0.88 - pfXCar * 1.32, RT.car.z - prZCar * 0.88 - pfZCar * 1.32);
+      const wRR = sampleCarGroundY(RT.car.x + prXCar * 0.88 - pfXCar * 1.32, RT.car.z + prZCar * 0.88 - pfZCar * 1.32);
+      const avg4 = (wFL + wFR + wRL + wRR) * 0.25;
+      terrainAtCar = Math.max(avg4, terrainCenter - 0.08);
+      const frontAvg = (wFL + wFR) * 0.5;
+      const rearAvg = (wRL + wRR) * 0.5;
+      const leftAvg = (wFL + wRL) * 0.5;
+      const rightAvg = (wFR + wRR) * 0.5;
+      slopePitch = Math.max(-0.42, Math.min(0.42, Math.atan2(frontAvg - rearAvg, 2.64)));
+      slopeRoll = Math.max(-0.42, Math.min(0.42, Math.atan2(rightAvg - leftAvg, 1.76)));
     }
-
-    const vergeT = RT.car.offRoad && !nf.isBridge && !nf.isSwampBridge && roadDistCar < nf.halfW + 6.4
-      ? Math.max(0, Math.min(1, (roadDistCar - nf.halfW) / 6.4))
-      : -1;
-    const ribbonY = vergeT >= 0 ? ((nf.y + 0.02) * (1 - vergeT) + (nf.y - 0.16) * vergeT) : terrainAtCar;
-    const surfaceY = vergeT >= 0 ? Math.max(ribbonY, terrainAtCar + 0.12) : (RT.car.offRoad ? terrainAtCar + 0.14 : nf.y);
+    const rawTerrCenter = computeWorldTerrainHeight(RT.car.x, RT.car.z);
 
     // Shallow water fording (car visibly wades & drives into water first!) vs Deep Water delayed red-flash respawn
     const lakeDistNow = Math.hypot((RT.car.x - LAKE_CENTER_X) / 1.25, RT.car.z - LAKE_CENTER_Z);
     const swampDistNow = Math.hypot((RT.car.x - SWAMP_CENTER_X) / 1.45, RT.car.z - SWAMP_CENTER_Z);
     const ridingBridgeDeck = nf.isBridge && roadDistCar < 5.1 && RT.car.y >= nf.y - 1.2;
-    const nearLakeWater = !ridingBridgeDeck && lakeDistNow < 134 && terrainAtCar < LAKE_WATER_Y + 0.35;
-    const nearSwampWater = !ridingBridgeDeck && !nf.isSwampBridge && swampDistNow < 162 && terrainAtCar < SWAMP_WATER_Y + 0.35;
+    const nearLakeWater = !ridingBridgeDeck && lakeDistNow < 134 && rawTerrCenter < LAKE_WATER_Y + 0.35;
+    const nearSwampWater = !ridingBridgeDeck && !nf.isSwampBridge && swampDistNow < 162 && rawTerrCenter < SWAMP_WATER_Y + 0.35;
     const waterSurface = nearLakeWater ? LAKE_WATER_Y : SWAMP_WATER_Y;
-    const waterDepth = nearLakeWater ? Math.max(0, LAKE_WATER_Y - terrainAtCar) : (nearSwampWater ? Math.max(0, SWAMP_WATER_Y - terrainAtCar) : 0);
+    const waterDepth = nearLakeWater ? Math.max(0, LAKE_WATER_Y - rawTerrCenter) : (nearSwampWater ? Math.max(0, SWAMP_WATER_Y - rawTerrCenter) : 0);
     const prevInWater = !!RT.car.inWater;
     RT.car.inWater = (nearLakeWater || nearSwampWater) && waterDepth > 0.05;
 
@@ -2475,7 +2533,7 @@ export function stepPhysics(dt) {
 
     const deepSinkProgress = Math.min(1, (RT.car.deepWaterTimer || 0) / 3.0);
     const wadeSink = RT.car.inWater ? Math.min(0.46, waterDepth * 0.22) + deepSinkProgress * 0.80 : 0;
-    const waterFloorY = RT.car.inWater ? Math.max(terrainAtCar + 0.10, waterSurface - wadeSink) : (RT.car.offRoad ? surfaceY + 0.11 : nf.y + 0.06);
+    const waterFloorY = RT.car.inWater ? Math.max(rawTerrCenter + 0.06, waterSurface - wadeSink) : (RT.car.offRoad ? terrainAtCar : nf.y + 0.03);
     RT.car.y += (waterFloorY - RT.car.y) * Math.min(1, dt * 14);
 
     if (RT.car.inWater && !prevInWater && !inDeepCenter) {
@@ -2499,8 +2557,9 @@ export function stepPhysics(dt) {
     const bumpWave = isBumpyVerge
       ? (Math.sin(RT.car.x * 1.45 + RT.car.z * 0.95) * 0.55 + Math.cos(RT.car.z * 2.15 - RT.car.x * 0.85) * 0.45) * Math.min(1, speedAbs / 6.5)
       : 0;
-    const targetPitch = (accel * 0.0022) + nf.ty * 0.9 + RT.car.pitchKick + bumpWave * 0.022;
-    const targetRoll = RT.car.steer * Math.min(1, speedAbs / 18) * 0.05 + (isBumpyVerge ? Math.sin(RT.car.vibPhase * 0.65) * 0.024 * Math.min(1, speedAbs / 8) : 0);
+    const baseSlopePitch = RT.car.offRoad ? slopePitch : nf.ty * 0.9;
+    const targetPitch = (accel * 0.0022) + baseSlopePitch + RT.car.pitchKick + bumpWave * 0.022;
+    const targetRoll = (RT.car.offRoad ? slopeRoll : 0) + RT.car.steer * Math.min(1, speedAbs / 18) * 0.05 + (isBumpyVerge ? Math.sin(RT.car.vibPhase * 0.65) * 0.024 * Math.min(1, speedAbs / 8) : 0);
     RT.car.pitch += (targetPitch - RT.car.pitch) * Math.min(1, dt * 8);
     RT.car.roll += (targetRoll - RT.car.roll) * Math.min(1, dt * 9);
     RT.car.vibPhase += dt * (12 + speedAbs * (isBumpyVerge ? 3.2 : 2.4));

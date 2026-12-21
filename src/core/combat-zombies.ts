@@ -4,7 +4,8 @@ import { camera, computeWorldTerrainHeight, queryNearestRoad, scene, skyUniforms
 import {
   colonialProps,
   resolveCircleObstacles,
-  resolveWalkBoxes
+  resolveWalkBoxes,
+  sampleVisualTerrainSurfaceY
 } from './world-geometry';
 import { createZombieRig } from '../assets/enemies/registry';
 import { attachWoundDecal } from '../assets/enemies/zombie-wounds';
@@ -38,6 +39,8 @@ interface ZombieEntity extends ZombieVisualRig {
   groanTimer: number;
   bangCarTimer: number;
   lastCarWarnAt: number;
+  slideDir: number;
+  slideTimer: number;
 }
 
 interface ThrownProjectile {
@@ -274,23 +277,7 @@ function updateZombieGroundShadow(zmb: ZombieEntity, baseG: number) {
 }
 
 function resolveGroundY(x: number, z: number, refY: number): number {
-  let gy = computeWorldTerrainHeight(x, z);
-  for (const [ox, oz] of [[0.24, 0], [-0.24, 0], [0, 0.24], [0, -0.24]]) {
-    gy = Math.max(gy, computeWorldTerrainHeight(x + ox, z + oz) - 0.03);
-  }
-  const near: any = queryNearestRoad(x, z);
-  if (near.frame) {
-    const f: any = near.frame;
-    const hw = f.halfW || 4.0;
-    if (near.dist <= hw) {
-      const crownT = 1 - Math.min(1, near.dist / hw);
-      gy = Math.max(gy, f.y + 0.032 + crownT * 0.036);
-    } else if (!f.isBridge && !f.isSwampBridge && near.dist <= hw + 6.4) {
-      const shoulderT = (near.dist - hw) / 6.4;
-      const shoulderY = (f.y + 0.018) * (1 - shoulderT) + (f.y - 0.42) * shoulderT;
-      gy = Math.max(gy, shoulderY);
-    }
-  }
+  let gy = sampleVisualTerrainSurfaceY(x, z);
   if (RT.activeSectorFloorFn) {
     const sy = RT.activeSectorFloorFn(x, z, refY + 0.35);
     if (sy !== null && sy !== undefined && Number.isFinite(sy)) gy = Math.max(gy, sy);
@@ -329,7 +316,9 @@ export function spawnZombie(x: number, z: number, heading = 0, opts: ZombieSpawn
     attackCooldown: 0.5,
     groanTimer: 0.6,
     bangCarTimer: 0.35,
-    lastCarWarnAt: 0
+    lastCarWarnAt: 0,
+    slideDir: Math.random() < 0.5 ? 1 : -1,
+    slideTimer: 0
   };
   activeZombies.push(ent);
   return ent;
@@ -466,14 +455,23 @@ function resetPropTipUpright(p: any) {
   }
 }
 
+function setPropShadowVisible(p: any, vis: boolean) {
+  if (!p?.mesh) return;
+  for (let i = 0; i < p.mesh.children.length; i++) {
+    const ch = p.mesh.children[i];
+    if (ch?.userData?.isContactShadow) ch.visible = vis;
+  }
+}
+
 function settlePropAtWorld(p: any, wx: number, gy: number, wz: number, vx = 0, vz = 0) {
-  const landY = gy + 0.03;
+  const landY = gy + 0.02;
   p.wx = wx;
   p.wz = wz;
   p.vx = vx * 0.14;
   p.vz = vz * 0.14;
   p.pickedUp = false;
   resetPropTipUpright(p);
+  setPropShadowVisible(p, true);
   if (p.mesh) {
     placePropMeshAtWorld(p, wx, landY, wz);
     if (p.startWx !== undefined) {
@@ -493,7 +491,12 @@ export function pickupEnvironmentProp(prop: any): boolean {
   prop.pickedUp = true;
   prop.vx = 0; prop.vz = 0; prop.vRot = 0;
   resetPropTipUpright(prop);
-  if (prop.mesh) prop.mesh.visible = false;
+  if (prop.mesh) {
+    prop.mesh.traverse((ch: any) => {
+      if (ch.userData?.isCobweb) ch.visible = false;
+    });
+    prop.mesh.visible = false;
+  }
   RT.carriedProp = prop;
   RT.sound?.playUnlock?.();
   RT.hooks.showToast(`📦 Mengangkat ${getPropDisplayName(prop)} — Klik Kiri untuk lempar!`);
@@ -530,11 +533,12 @@ export function throwCarriedProp(): boolean {
   const fz = -Math.cos(yaw) * cp;
 
   const startX = camera.position.x + fx * 0.85;
-  const startY = camera.position.y - 0.12 + fy * 0.5;
+  const startY = camera.position.y - 0.14 + fy * 0.5;
   const startZ = camera.position.z + fz * 0.85;
-  const speed = 15.5;
+  const speed = 20.5;
 
   if (p.mesh) {
+    setPropShadowVisible(p, false);
     p.mesh.visible = true;
     placePropMeshAtWorld(p, startX, startY, startZ);
   }
@@ -544,7 +548,7 @@ export function throwCarriedProp(): boolean {
   thrownProjectiles.push({
     prop: p,
     vx: fx * speed,
-    vy: fy * speed + 2.8,
+    vy: fy * speed + 3.8,
     vz: fz * speed,
     wx: startX,
     wy: startY,
@@ -552,7 +556,7 @@ export function throwCarriedProp(): boolean {
     spinX: 6.5,
     spinZ: 4.2,
     hitZombie: false,
-    life: 2.6
+    life: 2.8
   });
   return true;
 }
@@ -655,16 +659,16 @@ export function updateCombatZombies(dt: number, clockTime: number) {
     if (RT.carriedProp) {
       ensureThrowPreview();
       if (throwArcGroup && throwArcLine && throwTargetRing && throwArcMat && throwRingMat) {
-        const speed = 15.5;
+        const speed = 20.5;
         let px = camera.position.x + fx * 0.85;
-        let py = camera.position.y - 0.12 + fy * 0.5;
+        let py = camera.position.y - 0.14 + fy * 0.5;
         let pz = camera.position.z + fz * 0.85;
-        let pvx = fx * speed, pvy = fy * speed + 2.8, pvz = fz * speed;
+        let pvx = fx * speed, pvy = fy * speed + 3.8, pvz = fz * speed;
         const posAttr = throwArcLine.geometry.getAttribute('position') as THREE.BufferAttribute;
         let endIdx = ARC_STEPS;
         let hitZ = false;
         let ringY = py;
-        const stepDt = 0.048;
+        const stepDt = 0.052;
 
         posAttr.setXYZ(0, px, py, pz);
         for (let s = 1; s <= ARC_STEPS; s++) {
@@ -921,9 +925,9 @@ export function updateCombatZombies(dt: number, clockTime: number) {
       continue;
     }
 
-    zmb.limpPhase += dt * 4.8 * zmb.speedMult;
+    zmb.limpPhase += dt * 5.8 * zmb.speedMult;
     const gaitPush = 0.72 + Math.max(0, Math.sin(zmb.limpPhase)) * 0.52;
-    const speedBurst = 2.45 * gaitPush * zmb.speedMult;
+    const speedBurst = 3.25 * gaitPush * zmb.speedMult;
     if (dist > 0.1) {
       const dx = (tgtX - zmb.x) / dist;
       const dz = (tgtZ - zmb.z) / dist;
@@ -931,16 +935,37 @@ export function updateCombatZombies(dt: number, clockTime: number) {
       zmb.yaw = targetYaw;
       zmb.group.rotation.y = targetYaw;
 
+      if (zmb.slideTimer > 0) zmb.slideTimer = Math.max(0, zmb.slideTimer - dt);
       const nx = zmb.x + dx * speedBurst * dt;
       const nz = zmb.z + dz * speedBurst * dt;
       const [rx, rz] = resolveZombieStaticAndProps(nx, nz, zmb.y, 0.40);
-      if (Math.hypot(rx - zmb.x, rz - zmb.z) < speedBurst * dt * 0.25 && dist > 1.8) {
-        const s1 = resolveZombieStaticAndProps(zmb.x - dz * speedBurst * dt, zmb.z + dx * speedBurst * dt, zmb.y, 0.40);
-        const s2 = resolveZombieStaticAndProps(zmb.x + dz * speedBurst * dt, zmb.z - dx * speedBurst * dt, zmb.y, 0.40);
-        if (Math.hypot(tgtX - s1[0], tgtZ - s1[1]) < Math.hypot(tgtX - s2[0], tgtZ - s2[1])) {
-          zmb.x = s1[0]; zmb.z = s1[1];
+      const forwardMoved = Math.hypot(rx - zmb.x, rz - zmb.z);
+      if (forwardMoved < speedBurst * dt * 0.35 && dist > 1.35) {
+        if (zmb.slideTimer <= 0) {
+          // Pick best lateral detour around wide carts/stalls/cars using 1.4m lookahead
+          const pL = resolveZombieStaticAndProps(zmb.x - dz * 1.4, zmb.z + dx * 1.4, zmb.y, 0.40);
+          const pR = resolveZombieStaticAndProps(zmb.x + dz * 1.4, zmb.z - dx * 1.4, zmb.y, 0.40);
+          const moveL = Math.hypot(pL[0] - zmb.x, pL[1] - zmb.z);
+          const moveR = Math.hypot(pR[0] - zmb.x, pR[1] - zmb.z);
+          const scoreL = moveL < 0.55 ? 999 : Math.hypot(tgtX - pL[0], tgtZ - pL[1]);
+          const scoreR = moveR < 0.55 ? 999 : Math.hypot(tgtX - pR[0], tgtZ - pR[1]);
+          zmb.slideDir = scoreL <= scoreR ? 1 : -1;
+          zmb.slideTimer = 0.90;
+        }
+        const latX = -dz * zmb.slideDir, latZ = dx * zmb.slideDir;
+        const stepLat = speedBurst * dt * 0.92;
+        const stepFwd = speedBurst * dt * 0.22;
+        const [sx, sz] = resolveZombieStaticAndProps(
+          zmb.x + latX * stepLat + dx * stepFwd,
+          zmb.z + latZ * stepLat + dz * stepFwd,
+          zmb.y,
+          0.40
+        );
+        if (Math.hypot(sx - zmb.x, sz - zmb.z) < speedBurst * dt * 0.16) {
+          zmb.slideDir *= -1;
+          zmb.slideTimer = 0.65;
         } else {
-          zmb.x = s2[0]; zmb.z = s2[1];
+          zmb.x = sx; zmb.z = sz;
         }
       } else {
         zmb.x = rx; zmb.z = rz;

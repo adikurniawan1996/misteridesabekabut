@@ -466,11 +466,15 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     grp.position.set(lx, baseY, lz);
     grp.rotation.y = yaw;
     const piv = new T.Group();
-    const shell = new T.Mesh(barrelGeo, drumRustMat);
-    shell.position.y = 0.49; piv.add(shell);
-    for (const ry of [0.18, 0.50, 0.84]) {
-      const r = new T.Mesh(barrelRimGeo, boilerSteelMat);
-      r.rotation.x = Math.PI / 2; r.position.y = ry; piv.add(r);
+    if (api.createGlbBarrel) {
+      piv.add(api.createGlbBarrel(preTipped ? 'metal' : 'oil', 0.94));
+    } else {
+      const shell = new T.Mesh(barrelGeo, drumRustMat);
+      shell.position.y = 0.49; piv.add(shell);
+      for (const ry of [0.18, 0.50, 0.84]) {
+        const r = new T.Mesh(barrelRimGeo, boilerSteelMat);
+        r.rotation.x = Math.PI / 2; r.position.y = ry; piv.add(r);
+      }
     }
     grp.add(piv); g.add(grp);
     const tip = preTipped ? Math.PI * 0.5 : 0;
@@ -489,19 +493,25 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     grp.rotation.y = yaw;
     const piv = new T.Group();
     const isCardboard = Math.abs(Math.round(lx + lz)) % 2 === 0;
-    const cMat = isCardboard ? (mats.cardboardBoxMat || crateWoodMat) : (mats.woodCrateMat || crateWoodMat);
-    const bx = new T.Mesh(crateGeo, cMat);
-    bx.scale.set(scale, scale, scale);
-    bx.position.y = 0.48 * scale;
-    piv.add(bx);
-    if (!isCardboard) {
-      const cap = new T.Mesh(new T.BoxGeometry(1.14 * scale, 0.05 * scale, 1.14 * scale), factoryTrimMat);
-      cap.position.y = 0.94 * scale;
-      piv.add(cap);
+    if (isCardboard && api.createCardboardBox) {
+      const cb = api.createCardboardBox(Math.abs(Math.round(lx * 7 + lz * 11)));
+      cb.scale.setScalar(scale);
+      piv.add(cb);
+    } else {
+      const cMat = isCardboard ? (mats.cardboardBoxMat || crateWoodMat) : (mats.woodCrateMat || crateWoodMat);
+      const bx = new T.Mesh(crateGeo, cMat);
+      bx.scale.set(scale, scale, scale);
+      bx.position.y = 0.48 * scale;
+      piv.add(bx);
+      if (!isCardboard) {
+        const cap = new T.Mesh(new T.BoxGeometry(1.14 * scale, 0.05 * scale, 1.14 * scale), factoryTrimMat);
+        cap.position.y = 0.94 * scale;
+        piv.add(cap);
+      }
     }
     grp.add(piv); g.add(grp);
     props.push({
-      lx, lz, baseY, halfR: 0.62 * scale, rotY: yaw,
+      lx, lz, baseY, halfR: (isCardboard ? 0.36 : 0.54) * scale, rotY: yaw,
       vx: 0, vz: 0, vRot: 0, tipAngle: 0, tipTarget: 0, tipSpeed: 0, tipDir: 1,
       rollAngle: 0, canRoll: false, clattered: false, mesh: grp
     });
@@ -524,44 +534,51 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
   // 4. OVERGROWN ABANDONED COURTYARD WEEDS, SHRUBS & GROUNDED STONES
   // =========================================================================
   const objTmp = new T.Object3D();
-  if (geos && geos.grassTuftGeo) {
-    const grassN = 150;
-    const gInst = new T.InstancedMesh(geos.grassTuftGeo, factoryWeedMat, grassN);
-    for (let i = 0; i < grassN; i++) {
-      const sideEdge = i < 70;
-      const gx = sideEdge ? ((i % 2 === 0 ? -24.5 : 24.5) + (pr(i * 19) - 0.5) * 6.5) : (-25.0 + pr(i * 31) * 52.0);
-      const gz = sideEdge ? (-15.0 + pr(i * 41) * 44.0) : (10.8 + pr(i * 47) * 21.0);
-      const sc = 0.72 + pr(i * 23) * 0.95;
-      objTmp.position.set(gx, 0.12, gz);
-      objTmp.rotation.set(0, pr(i * 61) * Math.PI * 2, 0);
-      objTmp.scale.set(sc, sc * 1.05, sc);
-      objTmp.updateMatrix();
-      gInst.setMatrixAt(i, objTmp.matrix);
-    }
-    gInst.instanceMatrix.needsUpdate = true;
-    g.add(gInst);
+  const facWeedSpots: any[] = [];
+  const grassN = 150;
+  for (let i = 0; i < grassN; i++) {
+    const sideEdge = i < 70;
+    const gx = sideEdge ? ((i % 2 === 0 ? -24.5 : 24.5) + (pr(i * 19) - 0.5) * 6.5) : (-25.0 + pr(i * 31) * 52.0);
+    const gz = sideEdge ? (-15.0 + pr(i * 41) * 44.0) : (10.8 + pr(i * 47) * 21.0);
+    const sc = 0.72 + pr(i * 23) * 0.95;
+    facWeedSpots.push({
+      x: gx, y: 0.11, z: gz,
+      rotY: pr(i * 61) * Math.PI * 2,
+      sx: sc * 0.72, sy: sc * 0.56, sz: sc * 0.72,
+      tint: 0.75 + pr(i * 13) * 0.25
+    });
   }
-  if (geos && geos.shrubGeo) {
-    const shN = 20;
-    const shInst = new T.InstancedMesh(geos.shrubGeo, factoryShrubMat, shN);
-    for (let i = 0; i < shN; i++) {
-      const sx = -24.0 + pr(i * 29 + 3) * 50.0;
-      const sz = 12.0 + pr(i * 53 + 7) * 18.5;
-      const sc = 0.65 + pr(i * 13) * 0.65;
-      objTmp.position.set(sx, 0.12, sz);
-      objTmp.rotation.set(0, pr(i * 17) * Math.PI, 0);
-      objTmp.scale.set(sc, sc * 0.85, sc);
-      objTmp.updateMatrix();
-      shInst.setMatrixAt(i, objTmp.matrix);
-    }
-    shInst.instanceMatrix.needsUpdate = true;
-    g.add(shInst);
+  api.spawnBushInstances(g, facWeedSpots, {
+    lowDetail: true,
+    baseTint: [0.28, 0.34, 0.23],
+    fallbackGeo: geos?.grassTuftGeo,
+    fallbackMat: factoryWeedMat
+  });
+
+  const facShrubSpots: any[] = [];
+  const shN = 20;
+  for (let i = 0; i < shN; i++) {
+    const sx = -24.0 + pr(i * 29 + 3) * 50.0;
+    const sz = 12.0 + pr(i * 53 + 7) * 18.5;
+    const sc = 0.65 + pr(i * 13) * 0.65;
+    facShrubSpots.push({
+      x: sx, y: 0.11, z: sz,
+      rotY: pr(i * 17) * Math.PI,
+      sx: sc * 1.85, sy: sc * 1.60, sz: sc * 1.85,
+      tint: 0.78 + pr(i * 31) * 0.24
+    });
   }
-  const stoneInst = new T.InstancedMesh(new T.DodecahedronGeometry(0.20, 0), factoryStoneMat, 24);
+  api.spawnBushInstances(g, facShrubSpots, {
+    lowDetail: false,
+    baseTint: [0.25, 0.31, 0.21],
+    fallbackGeo: geos?.shrubGeo,
+    fallbackMat: factoryShrubMat
+  });
+  const stoneInst = new T.InstancedMesh(new T.DodecahedronGeometry(0.16, 1), factoryStoneMat, 24);
   for (let i = 0; i < 24; i++) {
     const sx = -23.0 + pr(i * 43 + 5) * 48.0;
     const sz = 11.0 + pr(i * 67 + 2) * 19.5;
-    objTmp.position.set(sx, 0.14, sz);
+    objTmp.position.set(sx, 0.16, sz);
     objTmp.scale.set(0.8 + pr(i) * 0.6, 0.45 + pr(i * 7) * 0.3, 0.7 + pr(i * 3) * 0.55);
     objTmp.rotation.set(pr(i) * 0.4, pr(i * 11) * Math.PI, pr(i * 5) * 0.4);
     objTmp.updateMatrix();
@@ -766,13 +783,23 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     tipText: '"Cari Kartu Akses Mandor di dekat Depot Kontainer Utara (u ~ 76%), lalu buka Loker Arsip di Kantor Mandor pabrik utama!"'
   });
 
-  const cardF = frames[Math.floor(0.75 * (frames.length - 1))];
-  const cardX = cardF.x + cardF.rx * (cardF.halfW + 6.8), cardZ = cardF.z + cardF.rz * (cardF.halfW + 6.8);
-  const cardY = computeWorldTerrainHeight(cardX, cardZ) + 0.65;
-  const cardMesh = new T.Mesh(new T.BoxGeometry(0.36, 0.05, 0.24), new T.MeshBasicMaterial({ color: 0x38bdf8 }));
-  cardMesh.position.set(cardX, cardY, cardZ);
+  const cardF = frames[Math.floor(0.76 * (frames.length - 1))];
+  const cardX = cardF.x + cardF.rx * (cardF.halfW + 4.4), cardZ = cardF.z + cardF.rz * (cardF.halfW + 4.4);
+  const cardGroundY = computeWorldTerrainHeight(cardX, cardZ);
+  const cardCrate = new T.Mesh(new T.BoxGeometry(0.68, 0.46, 0.68), mats.expWoodMat);
+  cardCrate.position.set(cardX, cardGroundY + 0.21, cardZ);
+  sectorGrp.add(cardCrate);
+  const cardMesh = new T.Mesh(
+    new T.BoxGeometry(0.28, 0.025, 0.18),
+    new T.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0369a1, emissiveIntensity: 0.35, roughness: 0.4 })
+  );
+  cardMesh.position.set(cardX, cardGroundY + 0.46, cardZ);
+  cardMesh.rotation.y = 0.45;
   sectorGrp.add(cardMesh);
-  if (story.hasFactoryCard) cardMesh.visible = false;
+  const cardAura = api.createItemAura({ radius: 0.44, height: 1.32 });
+  cardAura.position.set(cardX, cardGroundY + 0.445, cardZ);
+  sectorGrp.add(cardAura);
+  if (story.hasFactoryCard) { cardMesh.visible = false; cardAura.visible = false; }
 
   activeSectorInteractables.push(
     {
@@ -784,6 +811,7 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
         const s = getStory();
         s.hasFactoryCard = true;
         cardMesh.visible = false;
+        cardAura.visible = false;
         sound.playUnlock();
         showSubtitle('Pengemudi', '"Kartu Akses Mandor! Sekarang buka Loker Arsip di Kantor Mandor dalam Pabrik Tua 1928!"', null, 4.6);
         updateStoryUI();

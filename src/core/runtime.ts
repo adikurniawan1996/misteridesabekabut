@@ -64,6 +64,7 @@ export const RT: {
   rainHeavy: boolean;
   devManualTimeOverride: boolean;
   devTeleportEnabled: boolean;
+  useGlbTrees: boolean;
   subtitleTimer: number;
   activeDialogueChoices: any;
   storyQueue: any[];
@@ -118,6 +119,7 @@ export const RT: {
   rainHeavy: false,
   devManualTimeOverride: false,
   devTeleportEnabled: false,
+  useGlbTrees: true,
   subtitleTimer: 0,
   activeDialogueChoices: null,
   storyQueue: [],
