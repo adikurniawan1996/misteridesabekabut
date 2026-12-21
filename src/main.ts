@@ -1,3 +1,5 @@
+import { RT, requestAppFullscreen } from './core/runtime';
+
 async function revealStartOverlay(fade = true): Promise<void> {
   const overlay = document.getElementById('overlay');
   if (!overlay) return;
@@ -95,7 +97,63 @@ function createLoaderController() {
 
 const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
 
+function installEarlyFullscreenController(): void {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  const onFsChange = () => {
+    if (document.fullscreenElement || (document as any).webkitFullscreenElement) {
+      RT.hasEnteredFullscreen = true;
+    }
+  };
+  document.addEventListener('fullscreenchange', onFsChange);
+  document.addEventListener('webkitfullscreenchange', onFsChange);
+
+  const onEarlyGesture = (e: Event) => {
+    if (RT.hasEnteredFullscreen) return;
+    if (e.type === 'keydown') {
+      const code = (e as KeyboardEvent).code;
+      if (code === 'Escape' || code === 'F11') return;
+    }
+    void requestAppFullscreen(true);
+  };
+
+  window.addEventListener('pointerdown', onEarlyGesture, { capture: true, passive: true });
+  window.addEventListener('click', onEarlyGesture, { capture: true, passive: true });
+  window.addEventListener('keydown', onEarlyGesture, { capture: true });
+}
+
 async function bootApp(): Promise<void> {
+  if (typeof document !== 'undefined' && document.body?.classList) {
+    document.body.classList.toggle('is-mobile', !!RT.isMobileDevice);
+  }
+  if (RT.isMobileDevice && typeof document !== 'undefined') {
+    const skipIntroBtn = document.getElementById('intro-skip-btn');
+    if (skipIntroBtn) skipIntroBtn.textContent = 'Lewati Intro ▸';
+    const getUpBtn = document.getElementById('btn-get-up');
+    if (getUpBtn) getUpBtn.textContent = '🦴 Bangkit Lagi';
+    const kdSub = document.querySelector('#knockdown-overlay .kd-sub');
+    if (kdSub) kdSub.textContent = 'Geser layar untuk melihat posisi hantu sebelum bangkit dan lari!';
+    const closeMapBtn = document.getElementById('btn-close-map');
+    if (closeMapBtn) closeMapBtn.textContent = 'Tutup Peta';
+    const closeInvBtn = document.getElementById('btn-inv-close');
+    if (closeInvBtn) closeInvBtn.textContent = 'Tutup ✕';
+    const closePuzBtn = document.getElementById('btn-puzzle-close');
+    if (closePuzBtn) closePuzBtn.textContent = 'Tutup';
+    const closeDocBtn = document.getElementById('btn-doc-close');
+    if (closeDocBtn) closeDocBtn.textContent = 'Selesai Membaca';
+    const docSaved = document.querySelector('.doc-saved-pill');
+    if (docSaved) docSaved.textContent = '🎒 Otomatis tersimpan ke Tas';
+    const mapHint = document.getElementById('map-dev-hint');
+    if (mapHint) mapHint.innerHTML = 'Pakai tombol <strong>Perbesar / Perkecil</strong>, seret untuk geser, atau tap bioma untuk menyorot. Panah cyan-emas = <strong>Posisi Kamu</strong>.';
+    const btnMap = document.getElementById('btn-map');
+    if (btnMap) btnMap.innerHTML = '🗺️ PETA';
+    const btnInv = document.getElementById('btn-inventory');
+    if (btnInv) btnInv.innerHTML = '🎒 TAS';
+    const btnMenu = document.getElementById('btn-menu');
+    if (btnMenu) btnMenu.innerHTML = '⚙️ MENU';
+  }
+  installEarlyFullscreenController();
+  void requestAppFullscreen(true);
+
   const loader = createLoaderController();
   loader.show(10, 'Memuat modul sinematik & grafis 3D...', 56, true);
   await nextFrame();
@@ -115,7 +173,7 @@ async function bootApp(): Promise<void> {
   hideIntroCurtain(true);
   await nextFrame();
 
-  const [{ initPhysicsAndLoop }, { RT }] = await Promise.all([
+  const [{ initPhysicsAndLoop }] = await Promise.all([
     import('./core/physics-loop'),
     import('./core/runtime')
   ]);
@@ -125,6 +183,11 @@ async function bootApp(): Promise<void> {
   loader.hideAfterComplete();
 
   await revealStartOverlay(true);
+  if (!RT.isMobileDevice && !RT.manualQualityChosen && (RT.qualityMode === 'low' || RT.qualityMode === 'medium')) {
+    const fpsText = RT.perfDetect?.introAvgFps > 0 ? `${Math.round(RT.perfDetect.introAvgFps)} FPS` : 'GPU hemat daya';
+    const tierName = RT.qualityMode === 'low' ? 'Low (Prosedural)' : 'Medium (Prosedural)';
+    RT.hooks.showToast(`⚡ Performa (${fpsText}) — Grafik ${tierName} aktif otomatis`);
+  }
 
   const replayBtn = document.getElementById('btn-replay-intro');
   if (replayBtn) {

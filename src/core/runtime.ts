@@ -52,13 +52,134 @@ export interface EngineHooks {
 
 const noop = (): any => undefined;
 
+export interface PerfDetectInfo {
+  introAvgFps: number;
+  sampledFrames: number;
+  gpuRenderer: string;
+  isLowEndGpu: boolean;
+  tier: 'high' | 'low' | null;
+  source: string;
+}
+
+export function detectMobileDevice(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  const uaMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile/i.test(ua);
+  const coarse = typeof window !== 'undefined' && typeof window.matchMedia === 'function' && (
+    window.matchMedia('(pointer: coarse)').matches ||
+    window.matchMedia('(any-pointer: coarse)').matches
+  );
+  const finePointer = typeof window !== 'undefined' && typeof window.matchMedia === 'function' &&
+    window.matchMedia('(pointer: fine)').matches;
+  const hasTouch = (navigator.maxTouchPoints || 0) > 0 || (typeof window !== 'undefined' && 'ontouchstart' in window);
+  const narrowTouch = hasTouch && typeof window !== 'undefined' && window.innerWidth > 0 && window.innerWidth <= 960;
+  const minScreen = typeof screen !== 'undefined' ? Math.min(screen.width || 1280, screen.height || 720) : 1280;
+  const forceParam = typeof window !== 'undefined' && window.location?.search?.includes('mobile=1');
+  if (forceParam || uaMobile || narrowTouch) return true;
+  if (coarse && !finePointer) return true;
+  return (navigator.maxTouchPoints || 0) > 1 && !finePointer && minScreen <= 980;
+}
+
+export function probeWebGLPerf(gl: any): { gpuRenderer: string; isLowEndGpu: boolean } {
+  let gpuRenderer = '';
+  try {
+    if (gl && typeof gl.getExtension === 'function') {
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      if (ext) gpuRenderer = String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || '');
+      if (!gpuRenderer && typeof gl.RENDERER !== 'undefined') gpuRenderer = String(gl.getParameter(gl.RENDERER) || '');
+    }
+  } catch (_) {}
+  const lowGpuRegex = /swiftshader|llvmpipe|softpipe|software|microsoft basic render|mesa.*soft|gma |hd graphics 2000|hd graphics 3000|hd graphics 4000|hd graphics 4400|hd graphics 4600|uhd graphics 600|uhd graphics 605|celeron|pentium|mali-4|adreno 3|powervr/i;
+  const lowCpu = typeof navigator !== 'undefined' && (navigator.hardwareConcurrency || 0) > 0 && (navigator.hardwareConcurrency || 4) <= 2;
+  const isLowEndGpu = lowGpuRegex.test(gpuRenderer) || (lowCpu && !/rtx|gtx|radeon rx|arc |apple m/i.test(gpuRenderer));
+  return { gpuRenderer, isLowEndGpu };
+}
+
+export type QualityMode = 'low' | 'medium' | 'high' | 'ultra';
+const QUALITY_STORAGE_KEY = 'fdb_quality_v1';
+
+export function isValidQualityMode(val: unknown): val is QualityMode {
+  return val === 'low' || val === 'medium' || val === 'high' || val === 'ultra';
+}
+
+export function readSavedQualityMode(): QualityMode | null {
+  try {
+    if (typeof localStorage === 'undefined') return null;
+    const raw = localStorage.getItem(QUALITY_STORAGE_KEY);
+    return isValidQualityMode(raw) ? raw : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+export function saveQualityMode(mode: QualityMode): void {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(QUALITY_STORAGE_KEY, mode);
+    }
+  } catch (_) {}
+}
+
+export function resolveInitialQualityMode(isLowEndGpu = false): QualityMode {
+  const saved = readSavedQualityMode();
+  if (saved) return saved;
+  if (RT.isMobileDevice) return 'low';
+  if (RT.perfDetect?.tier === 'low' || isLowEndGpu) return 'low';
+  if (RT.perfDetect?.introAvgFps > 0 && RT.perfDetect.introAvgFps < 46) return 'medium';
+  return 'ultra';
+}
+
+export function getModelUrl(path: string, forceLow?: boolean): string {
+  const isTreePath = path.startsWith('./assets/models/trees/');
+  const isLanternPath = path === './assets/models/items/lantern.glb';
+  let useLow = false;
+  if (typeof forceLow === 'boolean') {
+    useLow = forceLow;
+  } else if (isTreePath) {
+    // Low/Medium use procedural trees; High uses models-low/trees/; Ultra High uses full models/trees/
+    useLow = RT.qualityMode !== 'ultra';
+  } else if (isLanternPath) {
+    useLow = !!(RT.isMobileDevice || RT.qualityMode === 'low' || RT.qualityMode === 'medium' || RT.perfDetect?.tier === 'low');
+  }
+  if (!useLow) return path;
+  // Only trees (topology-preserving branch/quad reduction) and untextured lantern.glb use models-low/
+  // so UV-mapped vehicles and props stay 100% undistorted.
+  if (isTreePath || isLanternPath) {
+    return path.replace('./assets/models/', './assets/models-low/');
+  }
+  return path;
+}
+
+export async function requestAppFullscreen(lockMobileLandscape = true): Promise<void> {
+  if (typeof document === 'undefined') return;
+  try {
+    const docEl: any = document.documentElement;
+    if (docEl && !document.fullscreenElement && !(document as any).webkitFullscreenElement) {
+      if (typeof docEl.requestFullscreen === 'function') {
+        await docEl.requestFullscreen({ navigationUI: 'hide' } as any).catch(() => docEl.requestFullscreen());
+      } else if (typeof docEl.webkitRequestFullscreen === 'function') {
+        docEl.webkitRequestFullscreen();
+      }
+    }
+  } catch (_) {}
+  if (lockMobileLandscape && RT.isMobileDevice && typeof screen !== 'undefined') {
+    try {
+      const ori: any = (screen as any).orientation;
+      if (ori && typeof ori.lock === 'function') await ori.lock('landscape');
+    } catch (_) {}
+  }
+}
+
 export const RT: {
   isMobileDevice: boolean;
+  perfDetect: PerfDetectInfo;
+  hasEnteredFullscreen: boolean;
   timeIdx: number;
   activeSectorBuildTag: string | null;
   currentEnvRT: any;
   lastActiveSector: any;
-  qualityMode: string;
+  qualityMode: QualityMode;
+  manualQualityChosen: boolean;
   lightsMode: number;
   rainEnabled: boolean;
   rainHeavy: boolean;
@@ -108,12 +229,15 @@ export const RT: {
     clear: () => void;
   };
 } = {
-  isMobileDevice: false,
+  isMobileDevice: detectMobileDevice(),
+  perfDetect: { introAvgFps: 0, sampledFrames: 0, gpuRenderer: '', isLowEndGpu: false, tier: null, source: '' },
+  hasEnteredFullscreen: false,
   timeIdx: 0,
   activeSectorBuildTag: null,
   currentEnvRT: null,
   lastActiveSector: null,
   qualityMode: 'high',
+  manualQualityChosen: false,
   lightsMode: 0,
   rainEnabled: false,
   rainHeavy: false,

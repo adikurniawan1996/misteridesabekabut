@@ -145,8 +145,8 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
   const ironBarMat = mats.ironRustMat || new T.MeshStandardMaterial({ color: 0x2a2420, roughness: 0.85, metalness: 0.6 });
   const factoryWeedMat = (mats.grassTuftMat ? mats.grassTuftMat.clone() : new T.MeshStandardMaterial({ color: 0x252d1a }));
   factoryWeedMat.color.setHex(0x28321c); factoryWeedMat.roughness = 0.99; factoryWeedMat.envMapIntensity = 0.005;
-  const factoryShrubMat = (mats.pineCrownLeafMat ? mats.pineCrownLeafMat.clone() : new T.MeshStandardMaterial({ color: 0x1b2316 }));
-  factoryShrubMat.color.setHex(0x1b2317); factoryShrubMat.roughness = 0.99; factoryShrubMat.envMapIntensity = 0.005;
+  const factoryShrubMat = (mats.treeCrownLeafMat ? mats.treeCrownLeafMat.clone() : new T.MeshStandardMaterial({ color: 0x6f8262 }));
+  factoryShrubMat.color.setHex(0xa8b89a); factoryShrubMat.roughness = 0.96; factoryShrubMat.envMapIntensity = 0.015;
   const factoryStoneMat = (mats.rockMat ? mats.rockMat.clone() : new T.MeshStandardMaterial({ color: 0x1a1c17 }));
   factoryStoneMat.color.setHex(0x1d201a); factoryStoneMat.roughness = 0.98; factoryStoneMat.envMapIntensity = 0.02;
 

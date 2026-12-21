@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { tuneFoliageMaterial } from './textures';
+import { RT, getModelUrl, probeWebGLPerf, requestAppFullscreen } from './runtime';
 
 export interface IntroCinematicOptions {
   keepBlackCurtainOnResolve?: boolean;
@@ -1042,7 +1043,7 @@ export function playIntroCinematic(options: IntroCinematicOptions = {}): Promise
     try {
       renderer = new THREE.WebGLRenderer({
         canvas,
-        antialias: true,
+        antialias: !RT.isMobileDevice,
         powerPreference: 'high-performance'
       });
     } catch {
@@ -1051,7 +1052,10 @@ export function playIntroCinematic(options: IntroCinematicOptions = {}): Promise
       resolve();
       return;
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
+    const gpuProbe = probeWebGLPerf(renderer.getContext());
+    const useLowIntroAssets = !!(RT.isMobileDevice || gpuProbe.isLowEndGpu);
+    const introDprCap = RT.isMobileDevice ? 1.20 : (gpuProbe.isLowEndGpu ? 1.0 : 1.25);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, introDprCap));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1656,7 +1660,7 @@ export function playIntroCinematic(options: IntroCinematicOptions = {}): Promise
     const loadGlbLanternIntoGate = () =>
       new Promise<void>((resLoad) => {
         gltfLoader.load(
-          './assets/models/items/lantern.glb',
+          getModelUrl('./assets/models/items/lantern.glb', useLowIntroAssets),
           (gltf) => {
             if (finished) { resLoad(); return; }
             gltf.scene.updateMatrixWorld(true);
@@ -1705,14 +1709,14 @@ export function playIntroCinematic(options: IntroCinematicOptions = {}): Promise
     const pickedTraffic = trafficChoices[Math.floor(Math.random() * trafficChoices.length)];
 
     const preloadPromise = Promise.allSettled([
-      loadGlbVehicleInto(heroCar, './assets/models/vehicles/electric-car.glb', 4.46),
-      loadGlbVehicleInto(oncomingCar, pickedTraffic[0], pickedTraffic[1]),
+      loadGlbVehicleInto(heroCar, getModelUrl('./assets/models/vehicles/electric-car.glb', useLowIntroAssets), 4.46),
+      loadGlbVehicleInto(oncomingCar, getModelUrl(pickedTraffic[0], useLowIntroAssets), pickedTraffic[1]),
       loadGlbLanternIntoGate(),
       Promise.all([
-        loadGlbFoliage('./assets/models/trees/tree.glb', 13.5, 18, 5, 1.48, 0x62785b),
-        loadGlbFoliage('./assets/models/trees/tree-2.glb', 14.5, 18, 5, 1.48, 0x5c7256),
-        loadGlbFoliage('./assets/models/trees/pine-1.glb', 15.0, 18, 4, 1.42, 0x4b6352),
-        loadGlbFoliage('./assets/models/trees/bush-1.glb', 1.05, 8, 6, 1.56, 0x586b4e)
+        loadGlbFoliage(getModelUrl('./assets/models/trees/tree.glb', useLowIntroAssets), 13.5, useLowIntroAssets ? 99 : 18, useLowIntroAssets ? 2 : 5, useLowIntroAssets ? 1.12 : 1.48, 0x62785b),
+        loadGlbFoliage(getModelUrl('./assets/models/trees/tree-2.glb', useLowIntroAssets), 14.5, useLowIntroAssets ? 99 : 18, useLowIntroAssets ? 2 : 5, useLowIntroAssets ? 1.12 : 1.48, 0x5c7256),
+        loadGlbFoliage(getModelUrl('./assets/models/trees/pine-1.glb', useLowIntroAssets), 15.0, useLowIntroAssets ? 99 : 18, useLowIntroAssets ? 2 : 4, useLowIntroAssets ? 1.12 : 1.42, 0x4b6352),
+        loadGlbFoliage(getModelUrl('./assets/models/trees/bush-1.glb', useLowIntroAssets), 1.05, useLowIntroAssets ? 99 : 8, useLowIntroAssets ? 2 : 6, useLowIntroAssets ? 1.14 : 1.56, 0x586b4e)
       ]).then(([t1, t2, p1, b1]) => {
         if (finished) return;
         const treeEntries = [t1, t2, p1];
@@ -1751,6 +1755,9 @@ export function playIntroCinematic(options: IntroCinematicOptions = {}): Promise
     }, (TOTAL_DURATION + 4.5) * 1000);
 
     let startTime = performance.now();
+    let perfFrameNo = 0;
+    let perfSampleCount = 0;
+    let perfSampleSumMs = 0;
 
     const cleanupAndResolve = () => {
       if (finished) return;
@@ -1763,6 +1770,17 @@ export function playIntroCinematic(options: IntroCinematicOptions = {}): Promise
       if (audioBtn) audioBtn.removeEventListener('click', onAudioClick);
       wrap.removeEventListener('click', onFirstGesture);
       soundBed.stop();
+
+      const introAvgFps = perfSampleCount >= 4 ? (1000 / Math.max(4, perfSampleSumMs / perfSampleCount)) : 0;
+      const detectedLow = RT.isMobileDevice || gpuProbe.isLowEndGpu || (perfSampleCount >= 8 && introAvgFps < 38);
+      RT.perfDetect = {
+        introAvgFps,
+        sampledFrames: perfSampleCount,
+        gpuRenderer: gpuProbe.gpuRenderer,
+        isLowEndGpu: gpuProbe.isLowEndGpu,
+        tier: (perfSampleCount >= 8 || gpuProbe.isLowEndGpu || RT.isMobileDevice) ? (detectedLow ? 'low' : 'high') : null,
+        source: perfSampleCount >= 8 ? 'intro-fps' : (gpuProbe.isLowEndGpu ? 'gpu-probe' : 'pending')
+      };
 
       for (const res of disposables) {
         try {
@@ -1789,10 +1807,12 @@ export function playIntroCinematic(options: IntroCinematicOptions = {}): Promise
 
     const onSkipClick = (e: Event) => {
       e.stopPropagation();
+      void requestAppFullscreen(true);
       triggerSkipFade();
     };
     const onAudioClick = (e: Event) => {
       e.stopPropagation();
+      void requestAppFullscreen(true);
       if (!soundBed.enabled) {
         soundBed.tryStart();
         soundBed.setMuted(false);
@@ -1802,12 +1822,14 @@ export function playIntroCinematic(options: IntroCinematicOptions = {}): Promise
       syncAudioLabel();
     };
     const onFirstGesture = () => {
+      void requestAppFullscreen(true);
       if (!soundBed.enabled) {
         soundBed.tryStart();
         syncAudioLabel();
       }
     };
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code !== 'Escape' && e.code !== 'F11') void requestAppFullscreen(true);
       if (e.code === 'Space' || e.code === 'Enter' || e.code === 'Escape') {
         e.preventDefault();
         triggerSkipFade();
@@ -1816,7 +1838,7 @@ export function playIntroCinematic(options: IntroCinematicOptions = {}): Promise
     const onResize = () => {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, introDprCap));
       renderer.setSize(window.innerWidth, window.innerHeight);
     };
 
@@ -1831,7 +1853,12 @@ export function playIntroCinematic(options: IntroCinematicOptions = {}): Promise
     const step = (now: number) => {
       if (finished) return;
       rafId = requestAnimationFrame(step);
-      const dt = Math.min(0.05, Math.max(0.001, (now - prevNow) / 1000));
+      const rawMs = now - prevNow;
+      if (perfFrameNo++ > 4 && rawMs > 2 && rawMs < 220) {
+        perfSampleSumMs += rawMs;
+        perfSampleCount++;
+      }
+      const dt = Math.min(0.05, Math.max(0.001, rawMs / 1000));
       prevNow = now;
       const elapsed = Math.max(0, (now - startTime) / 1000);
 

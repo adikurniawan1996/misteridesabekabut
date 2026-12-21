@@ -51,21 +51,23 @@
         <div class="hud-card" id="story-hud">
           <div class="story-header-row">
             <div class="story-obj" id="story-obj-text">☕ Misi: Mampir ke Warung Mbah Sari di hutan</div>
-            <button type="button" class="mission-toggle-btn" id="btn-toggle-mission">Misi ▾</button>
+            <button type="button" class="mission-toggle-btn" id="btn-toggle-mission">☰ Daftar</button>
           </div>
-          <div class="story-bars">
-            <div class="story-bar-wrap" title="Ketahanan Fisik (HP)"><span>❤️</span><div class="story-track"><div class="story-fill hp" id="bar-hp"></div></div></div>
-            <div class="story-bar-wrap" title="Bensin Mobil"><span>⛽</span><div class="story-track"><div class="story-fill fuel" id="bar-fuel"></div></div></div>
-            <div class="story-bar-wrap" title="Fokus / Kewarasan"><span>🧠</span><div class="story-track"><div class="story-fill sanity" id="bar-sanity"></div></div></div>
-            <span id="story-clues-badge" style="color:#38bdf8; font-weight:700;">S1</span>
+          <div class="story-status-box">
+            <div class="story-bars">
+              <div class="story-bar-wrap" title="Ketahanan Fisik (HP)"><span>❤️</span><div class="story-track"><div class="story-fill hp" id="bar-hp"></div></div></div>
+              <div class="story-bar-wrap story-fuel-wrap" title="Bensin Mobil"><span>⛽</span><div class="story-track"><div class="story-fill fuel" id="bar-fuel"></div></div></div>
+              <div class="story-bar-wrap story-stamina-wrap" title="Stamina Lari"><span>🏃</span><div class="story-track"><div class="story-fill stamina" id="bar-stamina-top"></div></div></div>
+              <div class="story-bar-wrap" title="Fokus / Kewarasan"><span>🧠</span><div class="story-track"><div class="story-fill sanity" id="bar-sanity"></div></div></div>
+              <span id="story-clues-badge" style="color:#38bdf8; font-weight:700;">S1</span>
+            </div>
+            <div id="foot-hud-row">
+              <div class="story-bar-wrap foot-stamina-inline"><span>🏃</span><div class="story-track"><div class="story-fill stamina" id="bar-stamina"></div></div></div>
+              <span id="stealth-badge" class="stealth-pill">Terlihat</span>
+              <span id="gear-inv-badge" style="color:#cbd5e1; font-weight:700; white-space:nowrap;"></span>
+              <span id="foot-gear-badge" style="color:#fde68a; font-weight:700; white-space:nowrap;">🔦Off</span>
+            </div>
           </div>
-          <div id="foot-hud-row">
-            <div class="story-bar-wrap"><span>🏃</span><div class="story-track"><div class="story-fill stamina" id="bar-stamina"></div></div></div>
-            <span id="stealth-badge" class="stealth-pill">Terlihat</span>
-            <span id="gear-inv-badge" style="color:#cbd5e1; font-weight:700; white-space:nowrap;"></span>
-            <span id="foot-gear-badge" style="color:#fde68a; font-weight:700; white-space:nowrap;">🔦Off</span>
-          </div>
-          <div class="mission-list" id="mission-list"></div>
         </div>
 
         <div class="hud-card minimap-card" id="minimap-card" title="Klik peta atau tekan Tab untuk membuka peta besar">
@@ -81,6 +83,9 @@
       <div class="toolbar">
         <button class="pill-btn" id="btn-map" title="Buka Peta Rute (Tab)">
           🗺️ Peta <span class="kbd">Tab</span>
+        </button>
+        <button class="pill-btn" id="btn-mission-menu" title="Buka Daftar Misi">
+          📋 Misi
         </button>
         <button class="pill-btn" id="btn-inventory" title="Buka Tas Benda &amp; Berkas (I)">
           🎒 Tas <span class="kbd">I</span>
@@ -322,9 +327,13 @@
       </p>
 
       <div class="mode-grid">
+        <button class="mode-option" data-mode="touch-analog" id="opt-touch-analog">
+          <strong>Analog Stick 360° (HP)</strong>
+          <span>Analog melingkar kiri bawah + geser layar tengok + tombol aksi kanan.</span>
+        </button>
         <button class="mode-option" data-mode="touch-btn" id="opt-touch-btn">
           <strong>Tombol Sentuh (HP)</strong>
-          <span>Tombol kiri/kanan + pedal Gas &amp; Rem di layar (otomatis di HP).</span>
+          <span>Tombol kiri/kanan + pedal Gas &amp; Rem di layar.</span>
         </button>
         <button class="mode-option" data-mode="touch-wheel" id="opt-touch-wheel">
           <strong>Setir Geser (HP)</strong>
@@ -351,7 +360,23 @@
         <div class="key-row"><span>Kamera / Ke Checkpoint</span><span><span class="kbd">C</span> / <span class="kbd">R</span></span></div>
       </div>
 
-      <button class="start-btn" id="btn-start">Mulai Perjalanan</button>
+      <div class="overlay-quality-row">
+        <div class="overlay-quality-hdr">
+          <span>⚡ Kualitas Grafik</span>
+          <small id="overlay-quality-note">Otomatis sesuai performa perangkat</small>
+        </div>
+        <div class="overlay-quality-pills" id="overlay-quality-pills">
+          <button type="button" class="q-pill" data-quality="low"><strong>Low</strong><span>Prosedural • FPS Maks</span></button>
+          <button type="button" class="q-pill" data-quality="medium"><strong>Medium</strong><span>Prosedural + Kabut</span></button>
+          <button type="button" class="q-pill" data-quality="high"><strong>High</strong><span>GLB Ringan + Bayangan</span></button>
+          <button type="button" class="q-pill" data-quality="ultra"><strong>Ultra High</strong><span>GLB Penuh • Maksimal</span></button>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="start-btn" id="btn-start" style="flex:1 1 200px;">Mulai Perjalanan</button>
+        <button type="button" class="pill-btn" id="btn-overlay-options" style="padding:12px 16px; border-radius:12px; font-size:13.5px; font-weight:700;">🎛️ Mode &amp; Opsi</button>
+      </div>
       <div class="credit-line">
         100% Prosedural via Three.js (MIT) — ringan 60 FPS &amp; langsung jalan tanpa server.
       </div>
@@ -360,6 +385,10 @@
 
   <!-- On-Screen Touch Controls (Mobile / Tablet / Touch Modes) -->
   <div id="touch-controls">
+    <div id="touch-analog-pad" aria-label="Analog Gerak">
+      <div class="touch-analog-ring"></div>
+      <div id="touch-analog-knob"></div>
+    </div>
     <div class="touch-cluster" id="touch-steer-pad">
       <button class="touch-btn touch-steer-btn" id="touch-left" aria-label="Belok Kiri">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
@@ -379,27 +408,41 @@
         📱 Miringkan HP
       </div>
     </div>
-    <div class="touch-cluster">
-      <button class="touch-btn touch-action-e" id="touch-action-e" aria-label="Interaksi E">
-        <span style="font-size:14px;">E</span>
+    <div class="touch-cluster" id="touch-right-cluster">
+      <button class="touch-btn touch-action-e" id="touch-action-e" aria-label="Interaksi Aksi">
+        <span style="font-size:15px;">✋</span>
         <span id="lbl-touch-e">AKSI</span>
       </button>
-      <button class="touch-btn touch-foot-btn" id="touch-flashlight" aria-label="Senter">
-        <span>🔦</span><span>SENTER</span>
+      <button class="touch-btn touch-foot-btn touch-attack-btn" id="touch-attack" aria-label="Serang atau Lempar">
+        <span class="touch-svg-ico" id="ico-touch-attack">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/></svg>
+        </span>
+        <span id="lbl-touch-attack">SERANG</span>
       </button>
-      <button class="touch-btn touch-foot-btn" id="touch-crouch" aria-label="Jongkok Sembunyi">
-        <span>🤫</span><span>SEMBUNYI</span>
+      <button class="touch-btn touch-foot-btn touch-flashlight-btn" id="touch-flashlight" aria-label="Senter">
+        <span class="touch-svg-ico">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z"/><line x1="6" y1="6" x2="18" y2="6"/><line x1="12" y1="12" x2="12" y2="12"/></svg>
+        </span>
+        <span>SENTER</span>
       </button>
-      <button class="touch-btn touch-foot-btn" id="touch-sprint" aria-label="Lari Cepat">
-        <span>🏃</span><span>LARI</span>
+      <button class="touch-btn touch-foot-btn touch-crouch-btn" id="touch-crouch" aria-label="Jongkok Sembunyi">
+        <span class="touch-svg-ico">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="5" r="2.2"/><path d="M9 11l4-2 3 4-3 2v5"/><path d="M10 14l-3 5"/></svg>
+        </span>
+        <span>SEMBUNYI</span>
       </button>
-      <button class="touch-btn touch-pedal-drift" id="touch-drift">DRIFT</button>
+      <button class="touch-btn touch-foot-btn touch-sprint-btn" id="touch-sprint" aria-label="Lari Cepat">
+        <span class="touch-svg-ico">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="4.5" r="2"/><path d="M8 10l4-2 3 3-3 4 4 5"/><path d="M6 17l3-3"/><path d="M16 9l3-1"/></svg>
+        </span>
+        <span>LARI</span>
+      </button>
       <button class="touch-btn touch-pedal-brake" id="touch-brake">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
         <span id="lbl-touch-brake">REM</span>
       </button>
       <button class="touch-btn touch-pedal-gas" id="touch-gas">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
         <span id="lbl-touch-gas">GAS</span>
       </button>
     </div>
@@ -410,46 +453,54 @@
     <div class="mode-panel">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
         <div>
-          <div class="badge-tag" style="margin-bottom:4px;">Menu Pilihan Mode</div>
-          <h2 style="margin:0; font-size:18px;">Kemudi, Waktu &amp; Fitur</h2>
+          <div class="badge-tag" style="margin-bottom:4px;" id="mode-modal-badge">Pengaturan Grafik</div>
+          <h2 id="mode-modal-title" style="margin:0; font-size:18px;">Kualitas Grafik &amp; Performa</h2>
         </div>
         <button class="pill-btn" id="btn-close-mode" style="padding:8px 14px;">Tutup ✕</button>
       </div>
 
-      <div class="mode-section-title">Mode Permainan</div>
-      <div class="mode-tiles" id="mode-story-tiles">
-        <button class="mode-tile" data-story="horror">
-          <strong>👻 Petualangan Horor (Stage 1–7)</strong>
-          <span>Telusuri hilangnya Raka dari Pasar Malam, Rumah Mandor, Kebun Teh hingga Sekolah Tua.</span>
-        </button>
-        <button class="mode-tile" data-story="free">
-          <strong>🚗 Santai / Jelajah Bebas</strong>
-          <span>Berkendara bebas tanpa misi horor atau bensin.</span>
-        </button>
+      <div class="mode-dev-only">
+        <div class="mode-section-title">Mode Permainan</div>
+        <div class="mode-tiles" id="mode-story-tiles">
+          <button class="mode-tile" data-story="horror">
+            <strong>👻 Petualangan Horor (Stage 1–7)</strong>
+            <span>Telusuri hilangnya Raka dari Pasar Malam, Rumah Mandor, Kebun Teh hingga Sekolah Tua.</span>
+          </button>
+          <button class="mode-tile" data-story="free">
+            <strong>🚗 Santai / Jelajah Bebas</strong>
+            <span>Berkendara bebas tanpa misi horor atau bensin.</span>
+          </button>
+        </div>
       </div>
 
-      <div class="mode-section-title">Mode Kemudi</div>
-      <div class="mode-tiles" id="mode-drive-tiles">
-        <button class="mode-tile" data-ctrl="touch-btn">
-          <strong>Tombol Sentuh (HP)</strong>
-          <span>Tombol Kiri/Kanan + pedal Gas/Rem di layar.</span>
-        </button>
-        <button class="mode-tile" data-ctrl="touch-wheel">
-          <strong>Setir Geser (HP)</strong>
-          <span>Geser setir sentuh + pedal Gas/Rem.</span>
-        </button>
-        <button class="mode-tile" data-ctrl="gyro">
-          <strong>Miringkan HP (Gyro)</strong>
-          <span>Belok dengan memiringkan HP horizontal.</span>
-        </button>
-        <button class="mode-tile" data-ctrl="keyboard">
-          <strong>Keyboard + Look</strong>
-          <span>WASD / Panah + seret layar untuk tengok.</span>
-        </button>
-        <button class="mode-tile" data-ctrl="mouse">
-          <strong>Stir Mouse</strong>
-          <span>Gerak mouse untuk setir (Desktop).</span>
-        </button>
+      <div class="mode-dev-only" id="mode-drive-section">
+        <div class="mode-section-title" id="mode-drive-title">Mode Kemudi</div>
+        <div class="mode-tiles" id="mode-drive-tiles">
+          <button class="mode-tile" data-ctrl="touch-analog">
+            <strong>Analog Stick 360° (HP)</strong>
+            <span>Analog melingkar di kiri bawah + geser layar untuk tengok.</span>
+          </button>
+          <button class="mode-tile" data-ctrl="touch-btn">
+            <strong>Tombol Sentuh (HP)</strong>
+            <span>Tombol Kiri/Kanan + pedal Gas/Rem di layar.</span>
+          </button>
+          <button class="mode-tile" data-ctrl="touch-wheel">
+            <strong>Setir Geser (HP)</strong>
+            <span>Geser setir sentuh + pedal Gas/Rem.</span>
+          </button>
+          <button class="mode-tile" data-ctrl="gyro">
+            <strong>Miringkan HP (Gyro)</strong>
+            <span>Belok dengan memiringkan HP horizontal.</span>
+          </button>
+          <button class="mode-tile" data-ctrl="keyboard">
+            <strong>Keyboard + Look</strong>
+            <span>WASD / Panah + seret layar untuk tengok.</span>
+          </button>
+          <button class="mode-tile" data-ctrl="mouse">
+            <strong>Stir Mouse</strong>
+            <span>Gerak mouse untuk setir (Desktop).</span>
+          </button>
+        </div>
       </div>
 
       <div id="dev-time-controls" style="display:none;">
@@ -463,17 +514,26 @@
         </div>
       </div>
 
-      <div class="mode-section-title">Fitur &amp; Aksi Cepat</div>
-      <div class="mode-tiles">
-        <button class="mode-tile" id="tile-rain"><strong>🌧️ Hujan &amp; Wiper</strong><span id="tile-rain-val">Mati</span></button>
-        <button class="mode-tile" id="tile-lights"><strong>💡 Lampu Depan</strong><span id="tile-lights-val">Mati</span></button>
-        <button class="mode-tile" id="tile-cam"><strong>🎥 Kamera</strong><span id="tile-cam-val">Kokpit POV</span></button>
-        <button class="mode-tile" id="tile-cruise"><strong>🚘 Cruise Control</strong><span id="tile-cruise-val">Mati</span></button>
-        <button class="mode-tile" id="tile-audio"><strong>🔊 Suara Mesin</strong><span id="tile-audio-val">Aktif</span></button>
-        <button class="mode-tile" id="tile-quality"><strong>⚡ Kualitas Grafik</strong><span id="tile-quality-val">Standar</span></button>
-        <button class="mode-tile" id="tile-landscape"><strong>📱 Layar Penuh Horizontal</strong><span>Kunci landscape di HP</span></button>
-        <button class="mode-tile" id="tile-horn"><strong>📢 Klakson</strong><span>Bunyikan klakson mobil</span></button>
-        <button class="mode-tile" id="tile-reset"><strong>🏁 Ke Checkpoint</strong><span>Kembali ke checkpoint terakhir</span></button>
+      <div class="mode-section-title">Kualitas Grafik &amp; Performa</div>
+      <div class="mode-tiles" id="mode-quality-tiles">
+        <button class="mode-tile" data-quality="low"><strong>🪶 Low</strong><span>Pohon Prosedural ringan • tanpa bayangan (FPS maks)</span></button>
+        <button class="mode-tile" data-quality="medium"><strong>⚙️ Medium</strong><span>Pohon Prosedural + partikel kabut halus</span></button>
+        <button class="mode-tile" data-quality="high"><strong>🌲 High</strong><span>Pohon GLB teroptimasi + bayangan &amp; sinar</span></button>
+        <button class="mode-tile" data-quality="ultra"><strong>✨ Ultra High</strong><span>Semua detail GLB asli, kabut &amp; jarak pandang penuh</span></button>
+      </div>
+
+      <div class="mode-dev-only">
+        <div class="mode-section-title">Fitur &amp; Aksi Cepat</div>
+        <div class="mode-tiles">
+          <button class="mode-tile" id="tile-rain"><strong>🌧️ Hujan &amp; Wiper</strong><span id="tile-rain-val">Mati</span></button>
+          <button class="mode-tile" id="tile-lights"><strong>💡 Lampu Depan</strong><span id="tile-lights-val">Mati</span></button>
+          <button class="mode-tile" id="tile-cam"><strong>🎥 Kamera</strong><span id="tile-cam-val">Kokpit POV</span></button>
+          <button class="mode-tile" id="tile-cruise"><strong>🚘 Cruise Control</strong><span id="tile-cruise-val">Mati</span></button>
+          <button class="mode-tile" id="tile-audio"><strong>🔊 Suara Mesin</strong><span id="tile-audio-val">Aktif</span></button>
+          <button class="mode-tile" id="tile-landscape"><strong>📱 Layar Penuh Horizontal</strong><span>Kunci landscape di HP</span></button>
+          <button class="mode-tile" id="tile-horn"><strong>📢 Klakson</strong><span>Bunyikan klakson mobil</span></button>
+          <button class="mode-tile" id="tile-reset"><strong>🏁 Ke Checkpoint</strong><span>Kembali ke checkpoint terakhir</span></button>
+        </div>
       </div>
     </div>
   </div>
@@ -523,6 +583,20 @@
   </div>
 
   <script type="module" src="/src/main.ts"></script>
+
+  <!-- Dedicated Clean Mission Checklist Modal -->
+  <div id="mission-modal">
+    <div class="mode-panel" style="max-width:460px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
+        <div>
+          <div class="badge-tag" style="margin-bottom:4px;">Progres Petualangan</div>
+          <h2 style="margin:0; font-size:18px;">📋 Daftar Misi Aktif</h2>
+        </div>
+        <button class="pill-btn" id="btn-close-mission" style="padding:8px 14px;">Tutup ✕</button>
+      </div>
+      <div class="mission-list" id="mission-list"></div>
+    </div>
+  </div>
 
   <!-- Cinematic Sector Gapura Transition Overlay -->
   <div id="sector-transition-overlay">

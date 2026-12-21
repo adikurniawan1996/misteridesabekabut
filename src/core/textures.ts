@@ -1,5 +1,6 @@
 // @ts-nocheck
 import * as THREE from 'three';
+import { RT } from './runtime';
 
 export function showFatalError(msg) {
   const box = document.getElementById('webgl-error');
@@ -13,8 +14,7 @@ if (typeof THREE === 'undefined') {
   throw new Error('Three.js tidak ditemukan.');
 }
 
-export const isMobileDevice = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
-  (navigator.maxTouchPoints > 1 && Math.min(screen.width, screen.height) <= 920);
+export const isMobileDevice = RT.isMobileDevice;
 
 // =========================================================================
 // 1. SMOOTH NOISE & PROCEDURAL PBR TEXTURES

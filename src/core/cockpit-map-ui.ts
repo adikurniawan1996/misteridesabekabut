@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { showFatalError, isMobileDevice, mulberry32, hash2D, smoothNoise2D, fbm2D, createNormalFromHeight, createTextureFromArray, generateSmoothAsphaltTextures, generateSmoothMeadowTextures, generateSmoothBarkTextures, generateBirchBarkTextures, generateRockTextures, generateMossyBrickTextures, generateShroudTextures, generateDirtGroundTextures, generateFeatheredAlphaTex, generateBambooWeaveTextures, generateWoodPlankTextures, generateRoofTileTextures, generateMusholaTextureSet, generateSwampWaterTexture, generateLeafSprayTexture, tuneFoliageMaterial, generateGrassTuftTexture, generateWaterNormalMap, generateDashboardLeatherTexture, generateSoftParticleTexture, createContactShadowMesh } from './textures';
 import { CIRCUIT_WAYPOINTS, routeCurve, ROUTE_LENGTH_M, ROAD_SAMPLES, roadFrames, LAKE_CENTER_X, LAKE_CENTER_Z, LAKE_WATER_Y, ZONES, CHECKPOINTS, getZoneAtT, smoothstep01, wrapAngle, GRID_MIN, GRID_MAX, GRID_CELL, GRID_DIM, roadGrid, naturalRollingH, HUB_CEN_X, HUB_CEN_Z, HUB_CEN_Y, HUB_NORTH_X, HUB_NORTH_Z, HUB_NORTH_Y, SWAMP_CENTER_X, SWAMP_CENTER_Z, SWAMP_WATER_Y, branchPoint, mainPtAtT, BRANCH_SPECS, BRANCH_ROADS, allBranchFrames, queryNearestRoad, WARUNG_FRAME, WARUNG_POS, isNearWarungArea, makeExploreAnchor, makeBranchAnchor, EXPLORE_ANCHORS, EXPLORE_ANCHOR_LIST, campHendraAnchor, LONE_CAMPS, GAS_STATIONS, MUSHOLA_LIST, distToSegmentXZ, isNearExploreZone, computeWorldTerrainHeight, SoundEngine, canvas, renderer, maxAniso, HD_TEX, HD_LEAF, scene, camera, skyUniforms, skyMat, skyDome, hemiLight, sunLight, dCam, warmLightSources, pooledWarmLights, setActiveSectorBuildTag, registerWarmLight, clearWarmLightsByTag, pmremGenerator, updateEnvironmentMap, TIME_PRESETS } from './world-data-audio';
 import { asphaltTex, roadMat, branchRoadMat, meadowTex, terrainMat, oakBarkTex, oakBarkMat, pineBarkTex, pineBarkMat, birchBarkTex, birchBarkMat, rockTex, rockMat, cliffWallMat, oakLeafTex, oakLeafMat, treeCrownLeafMat, pineLeafTex, pineLeafMat, pineCrownLeafMat, grassTuftTex, grassTuftMat, woodFenceMat, railSteelMat, waterNormal1, worldGroup, bridgeGroup, swampGroup, tunnelGroup, CLIFF_LAT, CLIFF_H, evalCliffSurface, appendGeometry, createForkedTrunkGeo, _shellZ, _shellOut, _shellQuat, addCuppedLeafSpray, buildVolumetricCrownGeo, createBroadleafCrownGeo, createPineCrownGeo, createBirchTrunkGeo, createBirchCrownGeo, createUmbrellaTrunkGeo, createUmbrellaCrownGeo, createShrubGeo, createBoulderGeo, createGrassTuftGeo, forkedTrunkGeo, broadleafCrownGeo, pineTrunkGeo, pineCrownGeo, birchTrunkGeo, birchCrownGeo, umbrellaTrunkGeo, umbrellaCrownGeo, shrubGeo, boulderGeoA, boulderGeoB, grassTuftGeo, fencePostGeo, fenceRailGeo, guardBeamGeo, NUM_SECTORS, NUM_BRANCH_SECTORS, TOTAL_SECTORS, sectors, sectorBuckets, sectorCenters, sectorBounds, updateSectorVisibility, solidObstacles, OBS_CELL, OBS_MIN, OBS_MAX, OBS_DIM, obsGrid, addSolidObstacle, clearSolidObstaclesByTag, resolveCircleObstacles, spawnInstanced, propRand, isInsideLake, isInsideSwamp, isInTunnelClearance, tryAddTree, addMixedTree, addShrub, addGroundedGrass, addRockCluster, isOuterBuiltCorridor, mossyBrickTex, gapuraStoneMat, gapuraTrimMat, gapuraMossMat, gapuraVineMat, gapuraLanternMat, gpPlinthGeo, gpPedestalGeo, gpColGeo, gpCollarGeo, gpCorbelTopGeo, gpTier1Geo, gpTier2Geo, gpFinialGeo, gpBracketGeo, gpKalaGeo, gpLanternHousingGeo, gpLanternCoreGeo, gpMossPadGeo, gpVinePlaneGeo, addGapuraRootTube, timberGapuraMat, dockLanternMat, GAPURA_CONFIGS, createGapuraSignTexture, addGapuraSignPlaque, checkpointArches, createMbahFaceTexture, createLurikClothTexture, mbahChestMesh, mbahHeadGroup, warungGroup, exploreZones, HIDING_SPOTS, NOISE_TRAPS, walkBoxes, colonialHouses, colonialDoors, colonialProps, villageDoorObj, rakaHazardMats, dirtTex, featherAlphaTex, bambooTex, plankTex, roofTileTex, expWoodMat, expRoofMat, expRoofSlateMat, expRoofThatchMat, expDirtMat, expWallMat, expWallLimeMat, expPlankMat, expWallDarkPlankMat, expStoneWellMat, expPuddleMat, registerWalkBox, resolveWalkBoxes, addWorldWallCollider, addDirtTrailToAnchor, buildVillageHouse, addHidingBush, addNoiseTrap, addVillageFenceLine, expPt, randomLootSpots, ZONE_SHORT_NAMES, pondokCandidates, villageKeyCandidates, villageItem1Candidates, villageItem2Candidates, villageLockedSpot, pierCandidates, pierDeckRef, rakaItemSpot, villageCampFires, addCampfireProp, rakaEndNpc, buildCenterSettlement, vSouthGroup, vMidGroup, vNorthGroup, NPCS, npcCampGroups, sharedNpcFaceTex, sharedNpcSkinMat, sharedNpcFaceMat, sharedNpcHairMat, createVillagerNPC, addLoneForestCamp, gasStationGroups, musholaZones, makeCorrugatedTinTex, makeStripedTarpTex, tinRustMat, tinGalvMat, tarpBlueMat, tarpRedMat, graveyardStoneMat, ironRustMat, industrialConcreteMat, teaHedgeMat, townWallCremaMat, townWallTealMat, createZoneBase, buildTownHouse, buildStreetLampRow, loadedSectorScripts, SECTOR_META, activeOuterSectorKey, activeOuterSectorGroup, activeOuterSectorDispose, activeSectorInteractables, disposeGroupHierarchy, unloadActiveOuterSector, sectorApi, loadOuterSector, getSectorKeyForBranch, SECTOR_BORDER_GATES, sampleGroundLocalY, sampleMinGroundLocalY, sampleVisualTerrainSurfaceY, fallenTreeObj, landslideObj, shovelPickup, chainsawPickup, CLUES, clueRingMat, clueRiskRingMat, clueBeamMat, clueRiskBeamMat, keyRingMat, makeItemLabelTex, createRealisticKeyModel, createRealisticClueModel, villageKeyItem, randomizeHorrorLoot, GHOSTS, shroudTex, pocongBaseMat, pocongRagMatBase, pocongTieMatBase, generatePocongFaceTexture, pocongFaceTexPool, pocongEyeColors, redGlowCanvas, rgCtx, rgGrad, redGlowTex, pocongPts, pocongBodyGeo, pocongTieGeos, pocongRagGeo, pocongFaceGeo, pocongEyeGeo, pocongHaloGeo, pocongMouthGeo, createPocongEntity, setPocongVariant, GHOST_BASE_TS, randomizeRoadGhosts, hunterPocong, trafficCars, createTrafficCar, DUST_COUNT, dustGeo, dustPos, dustSeeds, dustMat, dustPoints, MIST_COUNT, fogMistGeo, fogMistPos, fogMistSeeds, fogMistMat, fogMistPoints, sunRayUniforms, sunRayMat, sunRayGroup, sunShafts, SUN_RAY_COUNT, RAY_SPAN, RAY_HALF, rayPlaneGeo, rayRand, _sunDirNorm, _sunRayQuat, glbVehicleSystem, glbSharedItemAssets } from './world-geometry';
-import { RT } from './runtime';
+import { RT, requestAppFullscreen, isValidQualityMode, saveQualityMode, QualityMode } from './runtime';
+import { setUseGlbTrees } from './world-geometry';
 import {
   clearCombatZombies,
   dropCarriedProp,
@@ -409,15 +410,43 @@ flashlightSpot.shadow.camera.fov = 52;
 flashlightSpot.shadow.bias = -0.0007;
 flashlightSpot.shadow.normalBias = 0.025;
 
-RT.qualityMode = RT.isMobileDevice ? 'low' : 'high';
-export function applyQualityMode(qMode) {
-  RT.qualityMode = qMode;
-  const isLow = qMode === 'low';
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isLow ? 1.0 : 1.35));
-  renderer.shadowMap.enabled = !isLow;
-  sunLight.castShadow = !isLow;
-  if (isLow) flashlightSpot.castShadow = false;
-  camera.far = isLow ? 420 : 620;
+export const QUALITY_LABELS: Record<QualityMode, string> = {
+  low: 'Low (Prosedural Ringan)',
+  medium: 'Medium (Prosedural + Kabut)',
+  high: 'High (GLB Ringan)',
+  ultra: 'Ultra High (GLB Penuh)'
+};
+
+export function applyQualityMode(qMode: any, isUserChoice = false) {
+  const mode: QualityMode = isValidQualityMode(qMode) ? qMode : 'low';
+  RT.qualityMode = mode;
+  if (isUserChoice) {
+    RT.manualQualityChosen = true;
+    saveQualityMode(mode);
+  }
+  const isLow = mode === 'low';
+  const isMed = mode === 'medium';
+  const isHigh = mode === 'high';
+  const isUltra = mode === 'ultra';
+  setUseGlbTrees(isHigh || isUltra);
+
+  const dprCap = RT.isMobileDevice
+    ? (isLow ? 0.90 : (isUltra ? 1.15 : 1.0))
+    : (isLow ? 0.85 : (isUltra ? 1.25 : 1.0));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+
+  const shadowsOn = !RT.isMobileDevice && (isHigh || isUltra);
+  renderer.shadowMap.enabled = shadowsOn;
+  renderer.shadowMap.autoUpdate = shadowsOn;
+  sunLight.castShadow = shadowsOn && sunLight.intensity >= 0.45;
+  flashlightSpot.castShadow = false;
+  if (RT.currentEnvRT) scene.environment = RT.currentEnvRT.texture;
+  if (typeof dustPoints !== 'undefined' && dustPoints) dustPoints.visible = !isLow;
+  if (typeof fogMistPoints !== 'undefined' && fogMistPoints) fogMistPoints.visible = !isLow;
+  if (typeof sunRayGroup !== 'undefined' && sunRayGroup && (isLow || isMed)) sunRayGroup.visible = false;
+  if (typeof skyDome !== 'undefined' && skyDome) skyDome.scale.setScalar(isLow ? 0.72 : (isMed ? 0.85 : 1.0));
+  camera.far = isLow ? 460 : (isMed ? 540 : (isHigh ? 620 : 640));
   camera.updateProjectionMatrix();
   RT.lastActiveSector = -1; // Force sector culling radius refresh
   if (typeof RT.needsPausedRender !== 'undefined') RT.needsPausedRender = true;
@@ -1236,7 +1265,10 @@ export function getNextMissionMapTarget() {
   return { x: EXPLORE_ANCHORS.sekolahTua.x, z: EXPLORE_ANCHORS.sekolahTua.z, label: 'Sekolah Tua 1938 (Arsip TU)' };
 }
 
-export function drawMiniMap() { drawRouteMap(miniCtx, miniCanvas.width, miniCanvas.height, 16, false); }
+export function drawMiniMap() {
+  if (!miniCanvas || miniCanvas.offsetParent === null) return;
+  drawRouteMap(miniCtx, miniCanvas.width, miniCanvas.height, 16, false);
+}
 export function drawFullMap() {
   syncBiomeTabHighlightUI();
   drawRouteMap(fullCtx, fullCanvas.width, fullCanvas.height, FULL_MAP_PAD, true);
@@ -1272,6 +1304,10 @@ export function setDevTeleportEnabled(enabled) {
   if (btnTimeEl) btnTimeEl.style.display = RT.devTeleportEnabled ? '' : 'none';
   const devTimeEl = document.getElementById('dev-time-controls');
   if (devTimeEl) devTimeEl.style.display = RT.devTeleportEnabled ? 'block' : 'none';
+  const modeBadgeEl = document.getElementById('mode-modal-badge');
+  if (modeBadgeEl) modeBadgeEl.textContent = RT.devTeleportEnabled ? 'Menu Pilihan Mode (Dev)' : 'Pengaturan Grafik';
+  const modeTitleEl = document.getElementById('mode-modal-title');
+  if (modeTitleEl) modeTitleEl.textContent = RT.devTeleportEnabled ? 'Kemudi, Waktu & Fitur' : 'Kualitas Grafik & Performa';
   fullCanvas.style.cursor = RT.devTeleportEnabled ? 'crosshair' : 'default';
   miniCanvas.style.cursor = RT.devTeleportEnabled ? 'crosshair' : 'pointer';
   const tipEl = document.getElementById('minimap-tip');
@@ -1373,6 +1409,110 @@ window.addEventListener('mouseup', () => {
     fullCanvas.style.cursor = RT.devTeleportEnabled ? 'crosshair' : 'grab';
   }
 });
+
+// Touch Pan (1 finger) & Pinch-to-Zoom (2 fingers) + Double-Tap Zoom on Mobile Map
+let mapTouchMode = 'none';
+let mapTouchLastX = 0;
+let mapTouchLastY = 0;
+let mapPinchLastDist = 0;
+let mapPinchLastMidX = 0;
+let mapPinchLastMidY = 0;
+let mapLastTapAt = 0;
+let mapTouchMoved = false;
+
+fullCanvas.addEventListener('touchstart', (e) => {
+  if (!e.touches || e.touches.length === 0) return;
+  e.preventDefault();
+  mapTouchMoved = false;
+  if (e.touches.length === 1) {
+    mapTouchMode = 'pan';
+    mapTouchLastX = e.touches[0].clientX;
+    mapTouchLastY = e.touches[0].clientY;
+  } else {
+    mapTouchMode = 'pinch';
+    const t0 = e.touches[0], t1 = e.touches[1];
+    mapPinchLastDist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY) || 1;
+    mapPinchLastMidX = (t0.clientX + t1.clientX) * 0.5;
+    mapPinchLastMidY = (t0.clientY + t1.clientY) * 0.5;
+  }
+}, { passive: false });
+
+fullCanvas.addEventListener('touchmove', (e) => {
+  if (!e.touches || e.touches.length === 0) return;
+  e.preventDefault();
+  const rect = fullCanvas.getBoundingClientRect();
+  const pxToCanvas = fullCanvas.width / (rect.width || fullCanvas.width);
+  if (e.touches.length === 1 && mapTouchMode === 'pan') {
+    const dx = e.touches[0].clientX - mapTouchLastX;
+    const dy = e.touches[0].clientY - mapTouchLastY;
+    if (Math.hypot(dx, dy) > 4) mapTouchMoved = true;
+    mapTouchLastX = e.touches[0].clientX;
+    mapTouchLastY = e.touches[0].clientY;
+    const vp = getMapViewport(fullCanvas.width, fullCanvas.height, FULL_MAP_PAD, true);
+    mapPanX = Math.max(-1200, Math.min(1200, mapPanX - (dx * pxToCanvas) / vp.scale));
+    mapPanZ = Math.max(-1200, Math.min(1200, mapPanZ - (dy * pxToCanvas) / vp.scale));
+    if (mapModal.classList.contains('open')) drawFullMap();
+  } else if (e.touches.length >= 2) {
+    mapTouchMode = 'pinch';
+    mapTouchMoved = true;
+    const t0 = e.touches[0], t1 = e.touches[1];
+    const dist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY) || 1;
+    const midX = (t0.clientX + t1.clientX) * 0.5;
+    const midY = (t0.clientY + t1.clientY) * 0.5;
+    const cx = ((midX - rect.left) / (rect.width || fullCanvas.width)) * fullCanvas.width;
+    const cy = ((midY - rect.top) / (rect.height || fullCanvas.height)) * fullCanvas.height;
+    const vpOld = getMapViewport(fullCanvas.width, fullCanvas.height, FULL_MAP_PAD, true);
+    const wx = (cx - vpOld.ox) / vpOld.scale;
+    const wz = (cy - vpOld.oy) / vpOld.scale;
+    if (mapPinchLastDist > 0) {
+      const factor = dist / mapPinchLastDist;
+      mapZoom = Math.max(0.85, Math.min(5.5, mapZoom * factor));
+    }
+    const vpNew = getMapViewport(fullCanvas.width, fullCanvas.height, FULL_MAP_PAD, true);
+    const panDx = midX - mapPinchLastMidX;
+    const panDy = midY - mapPinchLastMidY;
+    const newWxCenter = wx - (cx - fullCanvas.width * 0.5) / vpNew.scale - (panDx * pxToCanvas) / vpNew.scale;
+    const newWzCenter = wz - (cy - fullCanvas.height * 0.5) / vpNew.scale - (panDy * pxToCanvas) / vpNew.scale;
+    mapPanX = Math.max(-1200, Math.min(1200, newWxCenter - WORLD_CX));
+    mapPanZ = Math.max(-1200, Math.min(1200, newWzCenter - WORLD_CZ));
+    mapPinchLastDist = dist;
+    mapPinchLastMidX = midX;
+    mapPinchLastMidY = midY;
+    updateMapZoomBadge();
+    if (mapModal.classList.contains('open')) drawFullMap();
+  }
+}, { passive: false });
+
+fullCanvas.addEventListener('touchend', (e) => {
+  if (e.touches && e.touches.length === 1) {
+    mapTouchMode = 'pan';
+    mapTouchLastX = e.touches[0].clientX;
+    mapTouchLastY = e.touches[0].clientY;
+    return;
+  }
+  if (!e.touches || e.touches.length === 0) {
+    if (!mapTouchMoved && e.changedTouches && e.changedTouches.length === 1) {
+      const now = performance.now();
+      if (now - mapLastTapAt < 290) {
+        const t = e.changedTouches[0];
+        const rect = fullCanvas.getBoundingClientRect();
+        const cx = ((t.clientX - rect.left) / (rect.width || fullCanvas.width)) * fullCanvas.width;
+        const cy = ((t.clientY - rect.top) / (rect.height || fullCanvas.height)) * fullCanvas.height;
+        const vpOld = getMapViewport(fullCanvas.width, fullCanvas.height, FULL_MAP_PAD, true);
+        mapPanX = Math.max(-1200, Math.min(1200, (cx - vpOld.ox) / vpOld.scale - WORLD_CX));
+        mapPanZ = Math.max(-1200, Math.min(1200, (cy - vpOld.oy) / vpOld.scale - WORLD_CZ));
+        mapZoom = mapZoom > 3.2 ? DEFAULT_FULL_MAP_ZOOM : Math.min(5.5, Math.max(2.0, mapZoom * 1.65));
+        updateMapZoomBadge();
+        if (mapModal.classList.contains('open')) drawFullMap();
+        mapLastTapAt = 0;
+      } else {
+        mapLastTapAt = now;
+      }
+    }
+    mapTouchMode = 'none';
+    mapPinchLastDist = 0;
+  }
+}, { passive: false });
 document.getElementById('btn-map-zoom-in').addEventListener('click', () => {
   mapZoom = Math.min(5.5, mapZoom * 1.28); updateMapZoomBadge(); if (mapModal.classList.contains('open')) drawFullMap();
 });
@@ -2065,6 +2205,20 @@ else _mbahWorldPos.set(WARUNG_POS.x, WARUNG_POS.y + 1.4, WARUNG_POS.z);
 RT.subtitleTimer = 0;
 RT.activeDialogueChoices = null;
 
+export function formatMobileUiText(str, isChoice = false) {
+  if (!str || !RT.isMobileDevice) return str;
+  let out = String(str);
+  if (isChoice) out = out.replace(/^(?:[E1-9]\.\s*)/, '');
+  out = out
+    .replace(/\btekan\s+\[E\]/gi, 'tap tombol Aksi')
+    .replace(/\[Klik Kiri\]/gi, 'tombol Serang')
+    .replace(/\[Spasi\s*\/\s*E\]/gi, '')
+    .replace(/\s*\[E\]/g, '')
+    .replace(/\s*\[Tab\]/g, '')
+    .replace(/\s*\(Spasi\)/gi, '');
+  return out.trim();
+}
+
 export function showSubtitle(speaker, text, choices = null, duration = 4.6) {
   const box = document.getElementById('subtitle-box');
   const spkEl = document.getElementById('sub-speaker');
@@ -2072,7 +2226,7 @@ export function showSubtitle(speaker, text, choices = null, duration = 4.6) {
   const chEl = document.getElementById('sub-choices');
   spkEl.textContent = speaker;
   spkEl.classList.toggle('driver', speaker === 'Pengemudi');
-  txtEl.textContent = text;
+  txtEl.textContent = formatMobileUiText(text, false);
   chEl.innerHTML = '';
   RT.activeDialogueChoices = choices;
   if (choices && choices.length > 0) {
@@ -2081,7 +2235,7 @@ export function showSubtitle(speaker, text, choices = null, duration = 4.6) {
     choices.forEach((ch, idx) => {
       const btn = document.createElement('button');
       btn.className = 'sub-choice-btn' + (ch.isLeave ? ' leave' : '');
-      btn.textContent = ch.label;
+      btn.textContent = formatMobileUiText(ch.label, true);
       btn.addEventListener('click', (ev) => {
         ev.stopPropagation();
         RT.sound.init();
@@ -2172,6 +2326,7 @@ export function startWarungDialogue() {
   RT.player.inDialogue = true;
   RT.player.talkingTarget = { x: _mbahWorldPos.x, z: _mbahWorldPos.z };
   RT.touchState.left = false; RT.touchState.right = false; RT.touchState.gas = false; RT.touchState.brake = false; RT.touchState.sprint = false;
+  RT.touchState.analogX = 0; RT.touchState.analogY = 0; RT.touchState.analogActive = false; RT.touchState.analogPointerId = null;
   updateStoryUI();
   if ((RT.story.unlockedStage || 1) >= 7 && RT.story.schoolArchiveRead && !RT.story.finished) {
     showSubtitle('Mbah Sari', '"Kamu sudah membawa semua berkas & kebenaran tentang Raka hingga Sekolah 1938... Mau beristirahat sekarang dan akhiri perjalanan?"', [
@@ -2422,6 +2577,7 @@ export function startNpcDialogue(npc) {
   RT.player.inDialogue = true;
   RT.player.talkingTarget = { x: npc.x, z: npc.z };
   RT.touchState.left = false; RT.touchState.right = false; RT.touchState.gas = false; RT.touchState.brake = false; RT.touchState.sprint = false;
+  RT.touchState.analogX = 0; RT.touchState.analogY = 0; RT.touchState.analogActive = false; RT.touchState.analogPointerId = null;
   if (npc.id === 'pakDarma' && !RT.story.metElder) {
     RT.story.metElder = true;
     updateStoryUI();
@@ -2461,17 +2617,41 @@ export function syncTouchLayoutForFoot() {
   const hintEl = document.getElementById('hud-controls-hint');
   if (hintEl) hintEl.innerHTML = onFoot ? WALKING_HINT_HTML : DRIVING_HINT_HTML;
 
-  const isTouchMode = RT.controlMode === 'touch-btn' || RT.controlMode === 'touch-wheel' || RT.controlMode === 'gyro';
+  const isTouchMode = RT.controlMode === 'touch-analog' || RT.controlMode === 'touch-btn' || RT.controlMode === 'touch-wheel' || RT.controlMode === 'gyro';
   if (!isTouchMode) return;
-  document.getElementById('touch-steer-pad').style.display = (RT.player.onFoot || RT.controlMode === 'touch-btn') ? 'flex' : 'none';
+  const rTouchEl = document.getElementById('touch-right-cluster');
+  if (rTouchEl) {
+    rTouchEl.classList.toggle('on-foot-arc', !!(RT.isMobileDevice && RT.player.onFoot));
+    rTouchEl.classList.toggle('on-drive-arc', !!(RT.isMobileDevice && !RT.player.onFoot));
+  }
+  const isAnalog = RT.controlMode === 'touch-analog';
+  const analogPadEl = document.getElementById('touch-analog-pad');
+  if (analogPadEl) analogPadEl.classList.toggle('active', isAnalog);
+  document.getElementById('touch-steer-pad').style.display = (!isAnalog && (RT.player.onFoot || RT.controlMode === 'touch-btn')) ? 'flex' : 'none';
   document.getElementById('touch-wheel-pad').classList.toggle('active', !RT.player.onFoot && RT.controlMode === 'touch-wheel');
   document.getElementById('touch-gyro-badge').style.display = (!RT.player.onFoot && RT.controlMode === 'gyro') ? 'flex' : 'none';
-  const driftBtn = document.getElementById('touch-drift');
-  if (driftBtn) driftBtn.style.display = RT.player.onFoot ? 'none' : 'inline-flex';
-  ['touch-flashlight', 'touch-crouch', 'touch-sprint'].forEach((id) => {
+  const gasBtn = document.getElementById('touch-gas');
+  const brkBtn = document.getElementById('touch-brake');
+  if (gasBtn) gasBtn.style.display = (RT.player.onFoot && isAnalog) ? 'none' : 'flex';
+  if (brkBtn) brkBtn.style.display = (RT.player.onFoot && isAnalog) ? 'none' : 'flex';
+  ['touch-attack', 'touch-flashlight', 'touch-crouch', 'touch-sprint'].forEach((id) => {
     const el = document.getElementById(id);
     if (el) el.classList.toggle('show', RT.player.onFoot);
   });
+  const atkIco = document.getElementById('ico-touch-attack');
+  const atkLbl = document.getElementById('lbl-touch-attack');
+  if (atkIco && atkLbl) {
+    if (RT.carriedProp) {
+      atkIco.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="M3.3 7l8.7 5 8.7-5"/><path d="M12 22V12"/></svg>';
+      atkLbl.textContent = 'LEMPAR';
+    } else if (RT.story?.hasCrowbar) {
+      atkIco.innerHTML = '<svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/></svg>';
+      atkLbl.textContent = 'PUKUL';
+    } else {
+      atkIco.innerHTML = '<svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/></svg>';
+      atkLbl.textContent = 'SERANG';
+    }
+  }
   const flBtn = document.getElementById('touch-flashlight');
   if (flBtn) flBtn.classList.toggle('on', RT.player.flashlightOn);
   const crBtn = document.getElementById('touch-crouch');
@@ -2928,10 +3108,13 @@ export function updateStoryUI() {
   if (barHp) barHp.style.width = `${Math.max(0, Math.min(100, RT.story.hp ?? 100))}%`;
   const barFuel = document.getElementById('bar-fuel');
   if (barFuel) barFuel.style.width = `${Math.max(0, Math.min(100, RT.story.fuel))}%`;
+  const barStTop = document.getElementById('bar-stamina-top');
+  if (barStTop) barStTop.style.width = `${Math.max(0, Math.min(100, RT.player.stamina ?? 100))}%`;
   const barSanity = document.getElementById('bar-sanity');
   if (barSanity) barSanity.style.width = `${Math.max(0, Math.min(100, RT.story.sanity))}%`;
   const cluesBadge = document.getElementById('story-clues-badge');
   if (cluesBadge) cluesBadge.textContent = `S${RT.story.unlockedStage || 1}`;
+  if (sh) sh.classList.toggle('is-on-foot', !!RT.player.onFoot);
 
   if (fh) {
     fh.classList.toggle('show', RT.player.onFoot);
@@ -2947,15 +3130,28 @@ export function updateStoryUI() {
       const gib = document.getElementById('gear-inv-badge');
       if (gib) {
         const parts = [];
-        if (RT.story.hasCrowbar) parts.push('🧰Linggis');
-        if (RT.story.bandages > 0) parts.push(`🩹${RT.story.bandages}`);
-        if (RT.story.stage1HasPortalKey && !RT.story.stage1PortalOpened) parts.push('🔑Portal');
-        const docCnt = Array.isArray(RT.story.collectedDocs) ? RT.story.collectedDocs.length : 0;
-        if (docCnt > 0) parts.push(`📄${docCnt}`);
-        gib.textContent = parts.join(' ');
+        if (RT.isMobileDevice) {
+          const keysCnt = (villageKeyItem.collected ? 1 : 0) + (RT.story.stage1HasPortalKey ? 1 : 0) + (RT.story.hasSchoolKey ? 1 : 0);
+          if (keysCnt > 0 || RT.story.stage1HasPanelKeys) parts.push(`🔑 x${Math.max(1, keysCnt)}`);
+          parts.push(`🔦 ${RT.player.flashlightOn ? 'On' : 'Off'}`);
+          const docCnt = Array.isArray(RT.story.collectedDocs) ? RT.story.collectedDocs.length : 0;
+          const totalClues = Math.max(1, RT.story.cluesFound || 0);
+          parts.push(`🎒 ${docCnt}/${Math.max(docCnt, totalClues)}`);
+        } else {
+          if (RT.story.hasCrowbar) parts.push('🧰Linggis');
+          if (RT.story.bandages > 0) parts.push(`🩹${RT.story.bandages}`);
+          if (RT.story.stage1HasPortalKey && !RT.story.stage1PortalOpened) parts.push('🔑Portal');
+          const docCnt = Array.isArray(RT.story.collectedDocs) ? RT.story.collectedDocs.length : 0;
+          if (docCnt > 0) parts.push(`📄${docCnt}`);
+        }
+        gib.textContent = parts.join('   ');
       }
       const fgb = document.getElementById('foot-gear-badge');
-      if (fgb) fgb.textContent = `🔦${RT.player.flashlightOn ? 'On' : 'Off'}${villageKeyItem.collected ? ' 🔑' : ''}${RT.story.hasChainsaw && !RT.story.treeCleared ? ' 🪚' : ''}${RT.story.hasShovel && !RT.story.landslideCleared ? ' ⛏️' : ''}${RT.player.carryingFullBottle ? ' ⛽Botol' : (RT.player.carryingEmptyBottle ? ' 🧴Botol' : '')}`;
+      if (fgb) {
+        fgb.textContent = RT.isMobileDevice
+          ? `${RT.story.hasCrowbar ? '🔧' : ''}${RT.story.hasChainsaw && !RT.story.treeCleared ? ' 🪚' : ''}${RT.story.hasShovel && !RT.story.landslideCleared ? ' ⛏️' : ''}${RT.player.carryingFullBottle ? ' ⛽Botol' : (RT.player.carryingEmptyBottle ? ' 🧴Botol' : '')}`.trim()
+          : `🔦${RT.player.flashlightOn ? 'On' : 'Off'}${villageKeyItem.collected ? ' 🔑' : ''}${RT.story.hasChainsaw && !RT.story.treeCleared ? ' 🪚' : ''}${RT.story.hasShovel && !RT.story.landslideCleared ? ' ⛏️' : ''}${RT.player.carryingFullBottle ? ' ⛽Botol' : (RT.player.carryingEmptyBottle ? ' 🧴Botol' : '')}`;
+      }
     }
   }
 
@@ -3036,7 +3232,8 @@ export function updateStoryUI() {
   else if (stageFocusKey === 'pasar' && !RT.story.visitedWarung) {
     obj = '☕ Mampir Warung Mbah Sari dulu, lalu masuk Gapura Pasar Malam!';
   }
-  document.getElementById('story-obj-text').textContent = obj;
+  const cleanObj = formatMobileUiText(obj, false);
+  document.getElementById('story-obj-text').textContent = RT.isMobileDevice ? `📌 MISI: ${cleanObj}` : cleanObj;
 
   const buildStageSteps = (key) => {
     if (key === 'pasar') {
@@ -3100,7 +3297,7 @@ export function updateStoryUI() {
       mlEl.innerHTML = steps.map((s) => {
         const cls = s.done ? 'done' : (s.active ? 'active' : '');
         const icon = s.done ? '✅' : (s.active ? '➤' : '⬜');
-        return `<div class="mission-item ${cls}"><span>${icon}</span><span>${s.label}</span><span class="mission-tag">${s.tag}</span></div>`;
+        return `<div class="mission-item ${cls}"><span>${icon}</span><span>${formatMobileUiText(s.label, false)}</span><span class="mission-tag">${s.tag}</span></div>`;
       }).join('');
     }
   }
@@ -3267,14 +3464,7 @@ export function setStoryMode(mode) {
 }
 
 export async function requestLandscapeFullscreen() {
-  try {
-    const el = document.documentElement;
-    if (!document.fullscreenElement && el.requestFullscreen) await el.requestFullscreen();
-    else if (!document.webkitFullscreenElement && el.webkitRequestFullscreen) el.webkitRequestFullscreen();
-  } catch (_) {}
-  try {
-    if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape');
-  } catch (_) {}
+  await requestAppFullscreen(true);
 }
 
 export function checkOrientationHint() {
@@ -3288,8 +3478,9 @@ export function checkOrientationHint() {
 
 export function updatePauseState() {
   const endModal = document.getElementById('ending-modal');
+  const missionModal = document.getElementById('mission-modal');
   const introEl = document.getElementById('intro-cinematic');
-  RT.isPaused = mapModal.classList.contains('open') || modeModal.classList.contains('open') || (puzzleModal && puzzleModal.classList.contains('open')) || (docModal && docModal.classList.contains('open')) || (inventoryModal && inventoryModal.classList.contains('open')) || (endModal && endModal.classList.contains('open')) || Boolean(introEl && introEl.classList.contains('intro-active')) || !document.getElementById('overlay').classList.contains('hidden');
+  RT.isPaused = mapModal.classList.contains('open') || modeModal.classList.contains('open') || (missionModal && missionModal.classList.contains('open')) || (puzzleModal && puzzleModal.classList.contains('open')) || (docModal && docModal.classList.contains('open')) || (inventoryModal && inventoryModal.classList.contains('open')) || (endModal && endModal.classList.contains('open')) || Boolean(introEl && introEl.classList.contains('intro-active')) || !document.getElementById('overlay').classList.contains('hidden');
 }
 
 export function toggleFullMap(forceState) {

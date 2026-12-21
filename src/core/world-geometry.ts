@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { showFatalError, isMobileDevice, mulberry32, hash2D, smoothNoise2D, fbm2D, createNormalFromHeight, createTextureFromArray, generateSmoothAsphaltTextures, generateSmoothMeadowTextures, generateSmoothBarkTextures, generateBirchBarkTextures, generateRockTextures, generateMossyBrickTextures, generateShroudTextures, generateDirtGroundTextures, generateFeatheredAlphaTex, generateBambooWeaveTextures, generateWoodPlankTextures, generateWeatheredFabricTextures, generateRoofTileTextures, generateMusholaTextureSet, generateSwampWaterTexture, generateLeafSprayTexture, tuneFoliageMaterial, generateGrassTuftTexture, generateWaterNormalMap, generateDashboardLeatherTexture, generateSoftParticleTexture, createContactShadowMesh, enableHierarchyShadows, getSharedContactShadowGeo, getSharedContactShadowMat, getSharedContactShadowTexture } from './textures';
 import { CIRCUIT_WAYPOINTS, routeCurve, ROUTE_LENGTH_M, ROAD_SAMPLES, roadFrames, LAKE_CENTER_X, LAKE_CENTER_Z, LAKE_WATER_Y, ZONES, CHECKPOINTS, getZoneAtT, smoothstep01, wrapAngle, GRID_MIN, GRID_MAX, GRID_CELL, GRID_DIM, roadGrid, naturalRollingH, HUB_CEN_X, HUB_CEN_Z, HUB_CEN_Y, HUB_NORTH_X, HUB_NORTH_Z, HUB_NORTH_Y, SWAMP_CENTER_X, SWAMP_CENTER_Z, SWAMP_WATER_Y, branchPoint, mainPtAtT, BRANCH_SPECS, BRANCH_ROADS, allBranchFrames, queryNearestRoad, WARUNG_FRAME, WARUNG_POS, isNearWarungArea, makeExploreAnchor, makeBranchAnchor, EXPLORE_ANCHORS, EXPLORE_ANCHOR_LIST, campHendraAnchor, LONE_CAMPS, GAS_STATIONS, MUSHOLA_LIST, distToSegmentXZ, isNearExploreZone, computeWorldTerrainHeight, SoundEngine, canvas, renderer, maxAniso, HD_TEX, HD_LEAF, scene, camera, skyUniforms, skyMat, skyDome, hemiLight, sunLight, dCam, warmLightSources, pooledWarmLights, setActiveSectorBuildTag, registerWarmLight, clearWarmLightsByTag, pmremGenerator, updateEnvironmentMap, TIME_PRESETS } from './world-data-audio';
-import { RT } from './runtime';
+import { RT, getModelUrl } from './runtime';
 import { SECTOR_LOADERS } from '../sectors/registry';
 // =========================================================================
 // 5. PBR MATERIALS & PROCEDURAL WORLD GEOMETRY (ZERO EXTERNAL ASSETS!)
@@ -1192,7 +1192,25 @@ export const birchTrunkGeo = createBirchTrunkGeo();
 export const birchCrownGeo = createBirchCrownGeo();
 export const umbrellaTrunkGeo = createUmbrellaTrunkGeo();
 export const umbrellaCrownGeo = createUmbrellaCrownGeo();
+export function createCompactBushGeo() {
+  const buf = { pos: [], norm: [], uv: [] };
+  const rand = mulberry32(4177);
+  const count = 9;
+  for (let i = 0; i < count; i++) {
+    const ang = (i / (count - 1)) * Math.PI * 2 + rand() * 0.45;
+    const isTop = i === 0;
+    const r = isTop ? 0.04 : (0.16 + (i % 2) * 0.14 + rand() * 0.10);
+    const dx = isTop ? 0.05 : Math.cos(ang);
+    const dz = isTop ? 0.05 : Math.sin(ang);
+    const sz = isTop ? 0.78 : (0.62 + rand() * 0.22);
+    const py = isTop ? 0.62 : (0.28 + (i % 3) * 0.10 + rand() * 0.10);
+    addCuppedLeafSpray(buf, dx * r, py, dz * r, sz, rand, dx, 0.72, dz, 0.92, 0.20, true);
+  }
+  return buildVolumetricCrownGeo(buf, 0, 0.44, 0, 0.68, 0.56, 0.35, 0.52, 0.86);
+}
+
 export const shrubGeo = createShrubGeo();
+export const compactBushGeo = createCompactBushGeo();
 export const boulderGeoA = createBoulderGeo(17, 0.72);
 export const boulderGeoB = createBoulderGeo(53, 0.56);
 export const grassTuftGeo = createGrassTuftGeo();
@@ -1252,9 +1270,12 @@ RT.lastActiveSector = -1;
 export function updateSectorVisibility(viewX, viewZ, curSector, visRadiusOverride = null) {
   const secRadius = 1;
   const glbActive = !!(RT.useGlbTrees && glbTreeReady);
-  const defaultDist = (RT.isMobileDevice || RT.qualityMode === 'low')
-    ? (glbActive ? 116 : 150)
-    : (glbActive ? 152 : 205);
+  const qMode = RT.qualityMode;
+  const defaultDist = qMode === 'low'
+    ? 145
+    : (qMode === 'medium'
+      ? 185
+      : (qMode === 'high' ? (glbActive ? 132 : 195) : (glbActive ? 160 : 220)));
   const visDist = visRadiusOverride !== null ? visRadiusOverride : defaultDist;
   const visDistSq = visDist * visDist;
   for (let s = 0; s < TOTAL_SECTORS; s++) {
@@ -1836,10 +1857,31 @@ for (let s = 0; s < TOTAL_SECTORS; s++) {
   spawnInstanced(grp, guardBeamGeo, railSteelMat, b.rail, false);
 }
 
+let glbTreeLoadingStarted = false;
+const activeFoliageSwappers: Array<{ group: any; lastGlb: boolean; apply: (wantGlb: boolean) => void }> = [];
+function syncActiveFoliageSwappers(wantGlb: boolean) {
+  for (let i = activeFoliageSwappers.length - 1; i >= 0; i--) {
+    const sw = activeFoliageSwappers[i];
+    if (!sw.group || !sw.group.parent) {
+      activeFoliageSwappers.splice(i, 1);
+      continue;
+    }
+    if (sw.lastGlb !== wantGlb) {
+      sw.lastGlb = wantGlb;
+      sw.apply(wantGlb);
+    }
+  }
+}
+
 export function setUseGlbTrees(enabled: boolean) {
   RT.useGlbTrees = !!enabled;
+  if (RT.useGlbTrees && !glbTreeReady) {
+    ensureGlbTreesLoaded();
+    return;
+  }
+  const showGlb = !!(RT.useGlbTrees && glbTreeReady);
+  syncActiveFoliageSwappers(showGlb);
   if (!glbTreeReady) return;
-  const showGlb = RT.useGlbTrees;
   for (let s = 0; s < TOTAL_SECTORS; s++) {
     if (sectorProcTreeGroups[s]) sectorProcTreeGroups[s].visible = !showGlb;
   }
@@ -1856,7 +1898,9 @@ export function setUseGlbTrees(enabled: boolean) {
 }
 
 // Asynchronous loader + 3-tier LOD decimator + frustum-culled global InstancedMesh pool for tree.glb
-(function loadAndOptimizeGlbTrees() {
+export function ensureGlbTreesLoaded() {
+  if (glbTreeLoadingStarted || glbTreeReady) return;
+  glbTreeLoadingStarted = true;
   const downscaleGlbTex = (tex, maxSize, isColor) => {
     if (!tex || !tex.image || !tex.image.width) return tex;
     const tw = tex.image.width, th = tex.image.height;
@@ -2038,19 +2082,20 @@ export function setUseGlbTrees(enabled: boolean) {
     return geo;
   };
 
+  const useLowAssets = RT.qualityMode !== 'ultra';
   const ASSET_SPECS = [
-    { kind: 'tree', texGroup: 'oak', url: './assets/models/trees/tree.glb', targetH: 17.0, nearTubes: 24, farTubes: 8, leafNearStride: 4, leafNearScale: 1.38, leafFarStride: 8, leafFarScale: 1.66 },
-    { kind: 'tree', texGroup: 'oak', url: './assets/models/trees/tree-2.glb', targetH: 17.5, nearTubes: 24, farTubes: 8, leafNearStride: 4, leafNearScale: 1.38, leafFarStride: 8, leafFarScale: 1.66 },
-    { kind: 'tree', texGroup: 'oak', url: './assets/models/trees/tree-3.glb', targetH: 16.8, nearTubes: 24, farTubes: 8, leafNearStride: 4, leafNearScale: 1.38, leafFarStride: 8, leafFarScale: 1.66 },
-    { kind: 'pine', texGroup: 'pine', url: './assets/models/trees/pine-1.glb', targetH: 17.6, nearTubes: 22, farTubes: 9, leafNearStride: 3, leafNearScale: 1.34, leafFarStride: 6, leafFarScale: 1.64 },
-    { kind: 'pine', texGroup: 'pine', url: './assets/models/trees/pine-2.glb', targetH: 19.2, nearTubes: 22, farTubes: 9, leafNearStride: 3, leafNearScale: 1.34, leafFarStride: 6, leafFarScale: 1.64 },
-    { kind: 'pine', texGroup: 'pine', url: './assets/models/trees/pine-3.glb', targetH: 20.6, nearTubes: 22, farTubes: 9, leafNearStride: 3, leafNearScale: 1.34, leafFarStride: 6, leafFarScale: 1.64 },
-    { kind: 'bush', texGroup: 'oak', url: './assets/models/trees/bush-1.glb', targetH: 1.0, nearTubes: 10, farTubes: 5, leafNearStride: 5, leafNearScale: 1.48, leafFarStride: 9, leafFarScale: 1.82 },
-    { kind: 'bush', texGroup: 'oak', url: './assets/models/trees/bush-2.glb', targetH: 1.0, nearTubes: 10, farTubes: 5, leafNearStride: 5, leafNearScale: 1.48, leafFarStride: 9, leafFarScale: 1.82 },
-    { kind: 'bush', texGroup: 'oak', url: './assets/models/trees/bush-3.glb', targetH: 1.0, nearTubes: 10, farTubes: 5, leafNearStride: 5, leafNearScale: 1.48, leafFarStride: 9, leafFarScale: 1.82 },
-    { kind: 'tea', texGroup: 'oak', url: './assets/models/trees/tea-1.glb', targetH: 1.0, nearTubes: 8, farTubes: 5, leafNearStride: 6, leafNearScale: 1.48, leafFarStride: 9, leafFarScale: 1.76 },
-    { kind: 'tea', texGroup: 'oak', url: './assets/models/trees/tea-2.glb', targetH: 1.0, nearTubes: 8, farTubes: 5, leafNearStride: 6, leafNearScale: 1.48, leafFarStride: 9, leafFarScale: 1.76 },
-    { kind: 'tea', texGroup: 'oak', url: './assets/models/trees/tea-3.glb', targetH: 1.0, nearTubes: 8, farTubes: 5, leafNearStride: 6, leafNearScale: 1.48, leafFarStride: 9, leafFarScale: 1.76 }
+    { kind: 'tree', texGroup: 'oak', url: getModelUrl('./assets/models/trees/tree.glb', useLowAssets), targetH: 17.0, nearTubes: useLowAssets ? 99 : 24, farTubes: 6, leafNearStride: useLowAssets ? 1 : 4, leafNearScale: useLowAssets ? 1.0 : 1.38, leafFarStride: useLowAssets ? 2 : 10, leafFarScale: useLowAssets ? 1.38 : 1.80 },
+    { kind: 'tree', texGroup: 'oak', url: getModelUrl('./assets/models/trees/tree-2.glb', useLowAssets), targetH: 17.5, nearTubes: useLowAssets ? 99 : 24, farTubes: 6, leafNearStride: useLowAssets ? 1 : 4, leafNearScale: useLowAssets ? 1.0 : 1.38, leafFarStride: useLowAssets ? 2 : 10, leafFarScale: useLowAssets ? 1.38 : 1.80 },
+    { kind: 'tree', texGroup: 'oak', url: getModelUrl('./assets/models/trees/tree-3.glb', useLowAssets), targetH: 16.8, nearTubes: useLowAssets ? 99 : 24, farTubes: 6, leafNearStride: useLowAssets ? 1 : 4, leafNearScale: useLowAssets ? 1.0 : 1.38, leafFarStride: useLowAssets ? 2 : 10, leafFarScale: useLowAssets ? 1.38 : 1.80 },
+    { kind: 'pine', texGroup: 'pine', url: getModelUrl('./assets/models/trees/pine-1.glb', useLowAssets), targetH: 17.6, nearTubes: useLowAssets ? 99 : 22, farTubes: 5, leafNearStride: useLowAssets ? 1 : 3, leafNearScale: useLowAssets ? 1.0 : 1.34, leafFarStride: useLowAssets ? 2 : 8, leafFarScale: useLowAssets ? 1.38 : 1.78 },
+    { kind: 'pine', texGroup: 'pine', url: getModelUrl('./assets/models/trees/pine-2.glb', useLowAssets), targetH: 19.2, nearTubes: useLowAssets ? 99 : 22, farTubes: 5, leafNearStride: useLowAssets ? 1 : 3, leafNearScale: useLowAssets ? 1.0 : 1.34, leafFarStride: useLowAssets ? 2 : 8, leafFarScale: useLowAssets ? 1.38 : 1.78 },
+    { kind: 'pine', texGroup: 'pine', url: getModelUrl('./assets/models/trees/pine-3.glb', useLowAssets), targetH: 20.6, nearTubes: useLowAssets ? 99 : 22, farTubes: 5, leafNearStride: useLowAssets ? 1 : 3, leafNearScale: useLowAssets ? 1.0 : 1.34, leafFarStride: useLowAssets ? 2 : 8, leafFarScale: useLowAssets ? 1.38 : 1.78 },
+    { kind: 'bush', texGroup: 'oak', url: getModelUrl('./assets/models/trees/bush-1.glb', useLowAssets), targetH: 1.0, nearTubes: useLowAssets ? 99 : 10, farTubes: 4, leafNearStride: useLowAssets ? 1 : 5, leafNearScale: useLowAssets ? 1.0 : 1.48, leafFarStride: useLowAssets ? 2 : 10, leafFarScale: useLowAssets ? 1.40 : 1.90 },
+    { kind: 'bush', texGroup: 'oak', url: getModelUrl('./assets/models/trees/bush-2.glb', useLowAssets), targetH: 1.0, nearTubes: useLowAssets ? 99 : 10, farTubes: 4, leafNearStride: useLowAssets ? 1 : 5, leafNearScale: useLowAssets ? 1.0 : 1.48, leafFarStride: useLowAssets ? 2 : 10, leafFarScale: useLowAssets ? 1.40 : 1.90 },
+    { kind: 'bush', texGroup: 'oak', url: getModelUrl('./assets/models/trees/bush-3.glb', useLowAssets), targetH: 1.0, nearTubes: useLowAssets ? 99 : 10, farTubes: 4, leafNearStride: useLowAssets ? 1 : 5, leafNearScale: useLowAssets ? 1.0 : 1.48, leafFarStride: useLowAssets ? 2 : 10, leafFarScale: useLowAssets ? 1.40 : 1.90 },
+    { kind: 'tea', texGroup: 'oak', url: getModelUrl('./assets/models/trees/tea-1.glb', useLowAssets), targetH: 1.0, nearTubes: useLowAssets ? 99 : 8, farTubes: 4, leafNearStride: useLowAssets ? 1 : 6, leafNearScale: useLowAssets ? 1.0 : 1.48, leafFarStride: useLowAssets ? 2 : 9, leafFarScale: useLowAssets ? 1.38 : 1.76 },
+    { kind: 'tea', texGroup: 'oak', url: getModelUrl('./assets/models/trees/tea-2.glb', useLowAssets), targetH: 1.0, nearTubes: useLowAssets ? 99 : 8, farTubes: 4, leafNearStride: useLowAssets ? 1 : 6, leafNearScale: useLowAssets ? 1.0 : 1.48, leafFarStride: useLowAssets ? 2 : 9, leafFarScale: useLowAssets ? 1.38 : 1.76 },
+    { kind: 'tea', texGroup: 'oak', url: getModelUrl('./assets/models/trees/tea-3.glb', useLowAssets), targetH: 1.0, nearTubes: useLowAssets ? 99 : 8, farTubes: 4, leafNearStride: useLowAssets ? 1 : 6, leafNearScale: useLowAssets ? 1.0 : 1.48, leafFarStride: useLowAssets ? 2 : 9, leafFarScale: useLowAssets ? 1.38 : 1.76 }
   ];
 
   const gltfLoader = new GLTFLoader();
@@ -2182,13 +2227,13 @@ export function setUseGlbTrees(enabled: boolean) {
 
         const isLargeTree = spec.kind === 'tree' || spec.kind === 'pine';
         const trunkGeoNear = (mainTrunkPart && spec.nearTubes > 0)
-          ? applyRootGrounding(filterTopBranchTubes(mainTrunkPart.geo, spec.nearTubes), isLargeTree)
+          ? applyRootGrounding(spec.nearTubes >= 99 ? mainTrunkPart.geo.clone() : filterTopBranchTubes(mainTrunkPart.geo, spec.nearTubes), isLargeTree)
           : null;
         const trunkGeoFar = (mainTrunkPart && spec.farTubes > 0)
           ? applyRootGrounding(filterTopBranchTubes(mainTrunkPart.geo, spec.farTubes), isLargeTree)
           : null;
         const leafGeoNear = mainLeafPart
-          ? applyLeafBaseAo(decimateLeafQuads(mainLeafPart.geo, spec.leafNearStride, spec.leafNearScale), isLargeTree)
+          ? applyLeafBaseAo(spec.leafNearStride <= 1 ? mainLeafPart.geo.clone() : decimateLeafQuads(mainLeafPart.geo, spec.leafNearStride, spec.leafNearScale), isLargeTree)
           : null;
         const leafGeoFar = mainLeafPart
           ? applyLeafBaseAo(decimateLeafQuads(mainLeafPart.geo, spec.leafFarStride, spec.leafFarScale), isLargeTree)
@@ -2219,11 +2264,12 @@ export function setUseGlbTrees(enabled: boolean) {
 
     // Deduplicate downscaled textures & shared Lambert materials per texGroup ('oak' & 'pine')
     const sharedMats: Record<string, { barkMat: any; leafMat: any }> = {};
+    const isLowTier = !!(RT.isMobileDevice || RT.qualityMode === 'low' || RT.qualityMode === 'medium');
     const getMatsFor = (entry) => {
       const tg = entry.spec.texGroup;
       if (sharedMats[tg]) return sharedMats[tg];
-      const barkTex = entry.rawBarkMap ? downscaleGlbTex(entry.rawBarkMap, 256, true) : null;
-      const leafTex = entry.rawLeafMap ? downscaleGlbTex(entry.rawLeafMap, 512, true) : null;
+      const barkTex = entry.rawBarkMap ? downscaleGlbTex(entry.rawBarkMap, isLowTier ? 128 : 256, true) : null;
+      const leafTex = entry.rawLeafMap ? downscaleGlbTex(entry.rawLeafMap, isLowTier ? 256 : 512, true) : null;
       const barkMat = new THREE.MeshLambertMaterial({ map: barkTex, color: entry.trunkColor, vertexColors: true });
       const leafMat = tuneFoliageMaterial(new THREE.MeshLambertMaterial({
         map: leafTex,
@@ -2236,7 +2282,6 @@ export function setUseGlbTrees(enabled: boolean) {
       return sharedMats[tg];
     };
 
-    const isLowTier = !!(RT.isMobileDevice || RT.qualityMode === 'low');
     const makePoolMesh = (geo, mat, maxCount, castShadow, receiveShadow) => {
       if (!geo) return null;
       const m = new THREE.InstancedMesh(geo, mat, maxCount);
@@ -2264,11 +2309,11 @@ export function setUseGlbTrees(enabled: boolean) {
       const { barkMat, leafMat } = getMatsFor(entry);
       const k = entry.spec.kind;
       const maxNear = k === 'tree'
-        ? (isLowTier ? 30 : 56)
-        : (k === 'pine' ? (isLowTier ? 26 : 48) : (isLowTier ? 48 : 96));
+        ? (isLowTier ? 18 : 56)
+        : (k === 'pine' ? (isLowTier ? 16 : 48) : (isLowTier ? 24 : 96));
       const maxFar = k === 'tree'
-        ? (isLowTier ? 36 : 70)
-        : (k === 'pine' ? (isLowTier ? 32 : 64) : (isLowTier ? 56 : 112));
+        ? (isLowTier ? 38 : 70)
+        : (k === 'pine' ? (isLowTier ? 34 : 64) : (isLowTier ? 42 : 112));
       const isStaticKind = k !== 'tea';
       const canCast = (k === 'tree' || k === 'pine') && !isLowTier;
 
@@ -2461,25 +2506,31 @@ export function setUseGlbTrees(enabled: boolean) {
     const _tmpMat = new THREE.Matrix4();
     const _tmpCol = new THREE.Color();
     let lastPoolX = 1e9, lastPoolZ = 1e9, lastFwdX = 0, lastFwdZ = -1;
+    let lastLowPerfState = !!(RT.isMobileDevice || RT.qualityMode !== 'ultra');
 
     glbPoolUpdater = (viewX: number, viewZ: number, force = false) => {
+      const compactGlb = !!(RT.isMobileDevice || RT.qualityMode !== 'ultra');
+      if (compactGlb !== lastLowPerfState) {
+        lastLowPerfState = compactGlb;
+        force = true;
+      }
       camera.getWorldDirection(_camDir);
       const fLen = Math.hypot(_camDir.x, _camDir.z) || 1;
       const fwdX = _camDir.x / fLen, fwdZ = _camDir.z / fLen;
       const movedSq = (viewX - lastPoolX) * (viewX - lastPoolX) + (viewZ - lastPoolZ) * (viewZ - lastPoolZ);
       const rotDot = fwdX * lastFwdX + fwdZ * lastFwdZ;
-      if (!force && movedSq < 2.25 && rotDot > 0.9985) return;
+      if (!force && movedSq < (compactGlb ? 18 : 9) && rotDot > 0.985) return;
       lastPoolX = viewX; lastPoolZ = viewZ; lastFwdX = fwdX; lastFwdZ = fwdZ;
 
-      const lowPerf = !!(RT.isMobileDevice || RT.qualityMode === 'low');
-      const rNearTreeSq = lowPerf ? (48 * 48) : (68 * 68);
-      const rNearBushSq = lowPerf ? (26 * 26) : (38 * 38);
-      const rMaxTree = lowPerf ? 96 : 140;
+      const rNearTreeSq = RT.isMobileDevice ? (20 * 20) : (compactGlb ? (30 * 30) : (68 * 68));
+      const rNearBushSq = RT.isMobileDevice ? (12 * 12) : (compactGlb ? (18 * 18) : (38 * 38));
+      const rMaxTree = RT.isMobileDevice ? 98 : (compactGlb ? 112 : 145);
       const rMaxTreeSq = rMaxTree * rMaxTree;
-      const rMaxBushSq = lowPerf ? (48 * 48) : (74 * 74);
-      const rMaxGrassSq = lowPerf ? (36 * 36) : (56 * 56);
+      const rMaxBushSq = RT.isMobileDevice ? (30 * 30) : (compactGlb ? (44 * 44) : (74 * 74));
+      const rMaxGrassSq = RT.isMobileDevice ? (16 * 16) : (compactGlb ? (28 * 28) : (56 * 56));
       const rearFullSq = 24 * 24;
-      const cosCone = 0.05;
+      const cosCone = -0.15;
+      const shadowCap = RT.isMobileDevice ? 20 : (compactGlb ? 36 : maxContactShadows);
 
       for (let p = 0; p < pools.length; p++) {
         pools[p].nNear = 0;
@@ -2530,7 +2581,7 @@ export function setUseGlbTrees(enabled: boolean) {
                 else _tmpCol.setRGB(0.74 * tr.tint, 0.86 * tr.tint, 0.64 * tr.tint);
                 pool.mLeafNear.setColorAt(idx, _tmpCol);
               }
-              if (!isSmall && nShadow < maxContactShadows) {
+              if (!isSmall && nShadow < shadowCap) {
                 _tmpPos.set(tr.x, (tr.groundY ?? tr.y + 0.24) + 0.022, tr.z);
                 _tmpEuler.set(0, tr.rotY, 0);
                 _tmpQuat.setFromEuler(_tmpEuler);
@@ -2540,8 +2591,8 @@ export function setUseGlbTrees(enabled: boolean) {
                 mTreeContactShadows.setMatrixAt(nShadow++, _tmpMat);
               }
             } else if (pool.nFar < pool.maxFar) {
-              if (!isSmall && (lowPerf ? (!tr.isNearRoad && (tr.hash & 1) === 1) : (!tr.isNearRoad && (tr.hash % 3) === 2))) continue;
-              if (lowPerf && tr.kind === 'grass' && (tr.hash & 1) === 1) continue;
+              if (!isSmall && !tr.isNearRoad && (compactGlb ? (tr.hash & 3) === 3 : (tr.hash % 3) === 2)) continue;
+              if (compactGlb && tr.kind === 'grass' && (tr.hash % 3) !== 0) continue;
               const idx = pool.nFar++;
               _tmpPos.set(tr.x, tr.y, tr.z);
               _tmpEuler.set(0, tr.rotY, 0);
@@ -2594,7 +2645,7 @@ export function setUseGlbTrees(enabled: boolean) {
     glbTreeReady = true;
     setUseGlbTrees(RT.useGlbTrees);
   });
-})();
+}
 
 // Checkpoints — Gapura Kuno Berlumut dengan Akar & Sulur Hutan
 export const mossyBrickTex = generateMossyBrickTextures(HD_TEX, maxAniso);
@@ -5114,7 +5165,7 @@ export function buildColonialHouse(parentGroup, wx, wz, rotY, opts = {}) {
   addColWall(7.0, 11.8, 8.8, 0.56, curbH, curbBaseY, expStoneWellMat, true, 'colonial-garden-curb-r');
   g.updateMatrixWorld(true);
   const colBushWp = new THREE.Vector3();
-  const useDynGlbCol = !!(RT.activeSectorBuildTag && RT.useGlbTrees && glbTreeReady && glbSharedAssets.bushLeafNear.length > 0);
+  const useDynGlbCol = !!RT.activeSectorBuildTag;
   if (useDynGlbCol) {
     const cSpots: any[] = [];
     for (const gx of [-9.4, -5.8, -2.5, 4.0, 7.4, 10.1]) {
@@ -6735,6 +6786,11 @@ export const musholaZones = [];
       worldGroup.remove(activeOuterSectorGroup);
       disposeGroupHierarchy(activeOuterSectorGroup);
     }
+    for (let i = activeFoliageSwappers.length - 1; i >= 0; i--) {
+      if (!activeFoliageSwappers[i].group || !activeFoliageSwappers[i].group.parent) {
+        activeFoliageSwappers.splice(i, 1);
+      }
+    }
     clearSolidObstaclesByTag(tag);
     clearWarmLightsByTag(tag);
     for (let i = walkBoxes.length - 1; i >= 0; i--) if (walkBoxes[i].sectorTag === tag) walkBoxes.splice(i, 1);
@@ -6811,7 +6867,7 @@ export const musholaZones = [];
       colonialRoofMat, colonialPlasterMat, colonialIntMat, colonialTrimMat, colonialDoorMat, colonialShutterMat, colonialGlassDarkMat,
       cardboardBoxMat, woodCrateMat, wornFabricMat, wornMattressMat
     },
-    geos: { grassTuftGeo, shrubGeo, forkedTrunkGeo, broadleafCrownGeo },
+    geos: { grassTuftGeo, shrubGeo, compactBushGeo, forkedTrunkGeo, broadleafCrownGeo },
     spawnBushInstances: (
       parent: any,
       spots: Array<{ x: number; y: number; z: number; rotY?: number; sx?: number; sy?: number; sz?: number; tint?: number }>,
@@ -6822,87 +6878,98 @@ export const musholaZones = [];
       const dummy = new THREE.Object3D();
       const col = new THREE.Color();
       const isTea = opts.variant === 'tea';
-      const nearLeafPool = isTea && glbSharedAssets.teaLeafNear.length > 0 ? glbSharedAssets.teaLeafNear : glbSharedAssets.bushLeafNear;
-      const farLeafPool = isTea && glbSharedAssets.teaLeafFar.length > 0 ? glbSharedAssets.teaLeafFar : glbSharedAssets.bushLeafFar;
-      const nearStemPool = isTea && glbSharedAssets.teaStemNear.length > 0 ? glbSharedAssets.teaStemNear : glbSharedAssets.bushStemNear;
-      const farStemPool = isTea && glbSharedAssets.teaStemFar.length > 0 ? glbSharedAssets.teaStemFar : glbSharedAssets.bushStemFar;
-      const useGlb = !!(RT.useGlbTrees && glbTreeReady && nearLeafPool.length > 0 && glbSharedAssets.oakLeafMat);
-      if (useGlb) {
-        const geos = (opts.lowDetail && farLeafPool.length > 0) ? farLeafPool : nearLeafPool;
-        const stemGeos = (opts.lowDetail && farStemPool.length > 0) ? farStemPool : nearStemPool;
-        const buckets: any[][] = geos.map(() => []);
-        for (let i = 0; i < spots.length; i++) {
-          const sp = spots[i];
-          const h = Math.abs(Math.imul(Math.floor(sp.x * 73) ^ Math.floor(sp.z * 139), 2654435761)) >>> 0;
-          buckets[h % geos.length].push(sp);
-        }
-        const stemCol = new THREE.Color();
-        for (let gIdx = 0; gIdx < geos.length; gIdx++) {
-          const list = buckets[gIdx];
-          if (list.length === 0) continue;
-          const im = new THREE.InstancedMesh(geos[gIdx], glbSharedAssets.oakLeafMat, list.length);
-          const sGeo = stemGeos[gIdx];
-          const sim = (sGeo && glbSharedAssets.oakBarkMat) ? new THREE.InstancedMesh(sGeo, glbSharedAssets.oakBarkMat, list.length) : null;
-          for (let i = 0; i < list.length; i++) {
-            const sp = list[i];
-            dummy.position.set(sp.x, sp.y, sp.z);
-            dummy.rotation.set(0, sp.rotY || 0, 0);
-            dummy.scale.set(sp.sx ?? 1, sp.sy ?? 1, sp.sz ?? 1);
-            dummy.updateMatrix();
-            im.setMatrixAt(i, dummy.matrix);
-            const t = sp.tint ?? 1;
-            col.setRGB(baseTint[0] * t, baseTint[1] * t, baseTint[2] * t);
-            im.setColorAt(i, col);
-            if (sim) {
-              sim.setMatrixAt(i, dummy.matrix);
-              stemCol.setRGB(0.68 * t, 0.65 * t, 0.62 * t);
-              sim.setColorAt(i, stemCol);
-            }
-          }
-          im.instanceMatrix.needsUpdate = true;
-          if (im.instanceColor) im.instanceColor.needsUpdate = true;
-          parent.add(im);
-          if (sim) {
-            sim.instanceMatrix.needsUpdate = true;
-            if (sim.instanceColor) sim.instanceColor.needsUpdate = true;
-            parent.add(sim);
-          }
-        }
-        if (opts.contactShadow !== false && !isTea) {
-          const csInst = new THREE.InstancedMesh(getSharedContactShadowGeo(), getSharedContactShadowMat(), spots.length);
+      const bushGroup = new THREE.Group();
+      parent.add(bushGroup);
+
+      const renderBushes = (wantGlb: boolean) => {
+        while (bushGroup.children.length > 0) bushGroup.remove(bushGroup.children[0]);
+        const nearLeafPool = isTea && glbSharedAssets.teaLeafNear.length > 0 ? glbSharedAssets.teaLeafNear : glbSharedAssets.bushLeafNear;
+        const farLeafPool = isTea && glbSharedAssets.teaLeafFar.length > 0 ? glbSharedAssets.teaLeafFar : glbSharedAssets.bushLeafFar;
+        const nearStemPool = isTea && glbSharedAssets.teaStemNear.length > 0 ? glbSharedAssets.teaStemNear : glbSharedAssets.bushStemNear;
+        const farStemPool = isTea && glbSharedAssets.teaStemFar.length > 0 ? glbSharedAssets.teaStemFar : glbSharedAssets.bushStemFar;
+        const useGlb = !!(wantGlb && glbTreeReady && nearLeafPool.length > 0 && glbSharedAssets.oakLeafMat);
+        if (useGlb) {
+          const geos = (opts.lowDetail && farLeafPool.length > 0) ? farLeafPool : nearLeafPool;
+          const stemGeos = (opts.lowDetail && farStemPool.length > 0) ? farStemPool : nearStemPool;
+          const buckets: any[][] = geos.map(() => []);
           for (let i = 0; i < spots.length; i++) {
             const sp = spots[i];
-            const w = Math.max(sp.sx ?? 1, sp.sz ?? 1) * 1.45;
-            dummy.position.set(sp.x, sp.y + 0.04, sp.z);
-            dummy.rotation.set(0, sp.rotY || 0, 0);
-            dummy.scale.set(w, 1, w);
-            dummy.updateMatrix();
-            csInst.setMatrixAt(i, dummy.matrix);
+            const h = Math.abs(Math.imul(Math.floor(sp.x * 73) ^ Math.floor(sp.z * 139), 2654435761)) >>> 0;
+            buckets[h % geos.length].push(sp);
           }
-          csInst.instanceMatrix.needsUpdate = true;
-          parent.add(csInst);
+          const stemCol = new THREE.Color();
+          for (let gIdx = 0; gIdx < geos.length; gIdx++) {
+            const list = buckets[gIdx];
+            if (list.length === 0) continue;
+            const im = new THREE.InstancedMesh(geos[gIdx], glbSharedAssets.oakLeafMat, list.length);
+            const sGeo = stemGeos[gIdx];
+            const sim = (sGeo && glbSharedAssets.oakBarkMat) ? new THREE.InstancedMesh(sGeo, glbSharedAssets.oakBarkMat, list.length) : null;
+            for (let i = 0; i < list.length; i++) {
+              const sp = list[i];
+              dummy.position.set(sp.x, sp.y, sp.z);
+              dummy.rotation.set(0, sp.rotY || 0, 0);
+              dummy.scale.set(sp.sx ?? 1, sp.sy ?? 1, sp.sz ?? 1);
+              dummy.updateMatrix();
+              im.setMatrixAt(i, dummy.matrix);
+              const t = sp.tint ?? 1;
+              col.setRGB(baseTint[0] * t, baseTint[1] * t, baseTint[2] * t);
+              im.setColorAt(i, col);
+              if (sim) {
+                sim.setMatrixAt(i, dummy.matrix);
+                stemCol.setRGB(0.68 * t, 0.65 * t, 0.62 * t);
+                sim.setColorAt(i, stemCol);
+              }
+            }
+            im.instanceMatrix.needsUpdate = true;
+            if (im.instanceColor) im.instanceColor.needsUpdate = true;
+            bushGroup.add(im);
+            if (sim) {
+              sim.instanceMatrix.needsUpdate = true;
+              if (sim.instanceColor) sim.instanceColor.needsUpdate = true;
+              bushGroup.add(sim);
+            }
+          }
+          if (opts.contactShadow !== false && !isTea) {
+            const csInst = new THREE.InstancedMesh(getSharedContactShadowGeo(), getSharedContactShadowMat(), spots.length);
+            for (let i = 0; i < spots.length; i++) {
+              const sp = spots[i];
+              const w = Math.max(sp.sx ?? 1, sp.sz ?? 1) * 1.45;
+              dummy.position.set(sp.x, sp.y + 0.04, sp.z);
+              dummy.rotation.set(0, sp.rotY || 0, 0);
+              dummy.scale.set(w, 1, w);
+              dummy.updateMatrix();
+              csInst.setMatrixAt(i, dummy.matrix);
+            }
+            csInst.instanceMatrix.needsUpdate = true;
+            bushGroup.add(csInst);
+          }
+          return;
         }
-        return;
-      }
 
-      // Procedural fallback if F8 toggled off or GLBs still loading
-      const fbGeo = opts.fallbackGeo || shrubGeo;
-      const fbMat = opts.fallbackMat || treeCrownLeafMat;
-      const im = new THREE.InstancedMesh(fbGeo, fbMat, spots.length);
-      for (let i = 0; i < spots.length; i++) {
-        const sp = spots[i];
-        dummy.position.set(sp.x, sp.y, sp.z);
-        dummy.rotation.set(0, sp.rotY || 0, 0);
-        dummy.scale.set(sp.sx ?? 1, sp.sy ?? 1, sp.sz ?? 1);
-        dummy.updateMatrix();
-        im.setMatrixAt(i, dummy.matrix);
-        const t = sp.tint ?? 1;
-        col.setRGB(baseTint[0] * t, baseTint[1] * t, baseTint[2] * t);
-        im.setColorAt(i, col);
-      }
-      im.instanceMatrix.needsUpdate = true;
-      if (im.instanceColor) im.instanceColor.needsUpdate = true;
-      parent.add(im);
+        // Compact proportional procedural foliage for non-tea bushes in Low/Medium or while GLBs load
+        const useCompact = opts.variant !== 'tea' && (!opts.fallbackGeo || opts.fallbackGeo === shrubGeo);
+        const fbGeo = useCompact ? compactBushGeo : opts.fallbackGeo;
+        const fbMat = opts.fallbackMat || treeCrownLeafMat;
+        const im = new THREE.InstancedMesh(fbGeo, fbMat, spots.length);
+        for (let i = 0; i < spots.length; i++) {
+          const sp = spots[i];
+          dummy.position.set(sp.x, sp.y, sp.z);
+          dummy.rotation.set(0, sp.rotY || 0, 0);
+          dummy.scale.set(sp.sx ?? 1, sp.sy ?? 1, sp.sz ?? 1);
+          dummy.updateMatrix();
+          im.setMatrixAt(i, dummy.matrix);
+          const t = sp.tint ?? 1;
+          col.setRGB(baseTint[0] * t, baseTint[1] * t, baseTint[2] * t);
+          im.setColorAt(i, col);
+        }
+        im.instanceMatrix.needsUpdate = true;
+        if (im.instanceColor) im.instanceColor.needsUpdate = true;
+        bushGroup.add(im);
+      };
+
+      const initGlb = !!(RT.useGlbTrees && glbTreeReady);
+      renderBushes(initGlb);
+      activeFoliageSwappers.push({ group: bushGroup, lastGlb: initGlb, apply: renderBushes });
     },
     spawnGlbTree: (parent: any, x: number, y: number, z: number, sc: number, rotY: number, opts: { barkHex?: number; leafHex?: number } = {}) => {
       const grp = new THREE.Group();
@@ -6939,59 +7006,79 @@ export const musholaZones = [];
       const baseLeafTint = opts.baseLeafTint || [0.84, 0.96, 0.74];
       const dummy = new THREE.Object3D();
       const col = new THREE.Color();
-      const useGlb = !!(RT.useGlbTrees && glbTreeReady && glbSharedAssets.treeTrunkNear.length > 0 && glbSharedAssets.oakBarkMat && glbSharedAssets.oakLeafMat);
-      if (useGlb) {
-        const trunkGeos = glbSharedAssets.treeTrunkNear;
-        const leafGeos = glbSharedAssets.treeLeafNear;
-        const buckets: any[][] = trunkGeos.map(() => []);
-        for (let i = 0; i < spots.length; i++) {
-          const sp = spots[i];
-          const h = Math.abs(Math.imul(Math.floor(sp.x * 47) ^ Math.floor(sp.z * 113), 2654435761)) >>> 0;
-          buckets[h % trunkGeos.length].push(sp);
-        }
-        for (let gIdx = 0; gIdx < trunkGeos.length; gIdx++) {
-          const list = buckets[gIdx];
-          if (list.length === 0) continue;
-          const tIm = new THREE.InstancedMesh(trunkGeos[gIdx], glbSharedAssets.oakBarkMat, list.length);
-          const lIm = leafGeos[gIdx] ? new THREE.InstancedMesh(leafGeos[gIdx], glbSharedAssets.oakLeafMat, list.length) : null;
-          for (let i = 0; i < list.length; i++) {
-            const sp = list[i];
-            const sc = sp.sc ?? 1;
-            dummy.position.set(sp.x, sp.y, sp.z);
-            dummy.rotation.set(0, sp.rotY || 0, 0);
-            dummy.scale.set(sc * 0.96, sc, sc * 0.96);
-            dummy.updateMatrix();
-            tIm.setMatrixAt(i, dummy.matrix);
-            const t = sp.tint ?? 1;
-            col.setRGB(0.95 * t, 0.93 * t, 0.90 * t);
-            tIm.setColorAt(i, col);
+      const treeGroup = new THREE.Group();
+      parent.add(treeGroup);
+
+      const renderTrees = (wantGlb: boolean) => {
+        while (treeGroup.children.length > 0) treeGroup.remove(treeGroup.children[0]);
+        const useGlb = !!(wantGlb && glbTreeReady && glbSharedAssets.treeTrunkNear.length > 0 && glbSharedAssets.oakBarkMat && glbSharedAssets.oakLeafMat);
+        if (useGlb) {
+          const trunkGeos = glbSharedAssets.treeTrunkNear;
+          const leafGeos = glbSharedAssets.treeLeafNear;
+          const buckets: any[][] = trunkGeos.map(() => []);
+          for (let i = 0; i < spots.length; i++) {
+            const sp = spots[i];
+            const h = Math.abs(Math.imul(Math.floor(sp.x * 47) ^ Math.floor(sp.z * 113), 2654435761)) >>> 0;
+            buckets[h % trunkGeos.length].push(sp);
+          }
+          for (let gIdx = 0; gIdx < trunkGeos.length; gIdx++) {
+            const list = buckets[gIdx];
+            if (list.length === 0) continue;
+            const tIm = new THREE.InstancedMesh(trunkGeos[gIdx], glbSharedAssets.oakBarkMat, list.length);
+            const lIm = leafGeos[gIdx] ? new THREE.InstancedMesh(leafGeos[gIdx], glbSharedAssets.oakLeafMat, list.length) : null;
+            for (let i = 0; i < list.length; i++) {
+              const sp = list[i];
+              const sc = sp.sc ?? 1;
+              dummy.position.set(sp.x, sp.y, sp.z);
+              dummy.rotation.set(0, sp.rotY || 0, 0);
+              dummy.scale.set(sc * 0.96, sc, sc * 0.96);
+              dummy.updateMatrix();
+              tIm.setMatrixAt(i, dummy.matrix);
+              const t = sp.tint ?? 1;
+              col.setRGB(0.95 * t, 0.93 * t, 0.90 * t);
+              tIm.setColorAt(i, col);
+              if (lIm) {
+                lIm.setMatrixAt(i, dummy.matrix);
+                col.setRGB(baseLeafTint[0] * t, baseLeafTint[1] * t, baseLeafTint[2] * t);
+                lIm.setColorAt(i, col);
+              }
+            }
+            tIm.instanceMatrix.needsUpdate = true;
+            if (tIm.instanceColor) tIm.instanceColor.needsUpdate = true;
+            treeGroup.add(tIm);
             if (lIm) {
-              lIm.setMatrixAt(i, dummy.matrix);
-              col.setRGB(baseLeafTint[0] * t, baseLeafTint[1] * t, baseLeafTint[2] * t);
-              lIm.setColorAt(i, col);
+              lIm.instanceMatrix.needsUpdate = true;
+              if (lIm.instanceColor) lIm.instanceColor.needsUpdate = true;
+              treeGroup.add(lIm);
             }
           }
-          tIm.instanceMatrix.needsUpdate = true;
-          if (tIm.instanceColor) tIm.instanceColor.needsUpdate = true;
-          parent.add(tIm);
-          if (lIm) {
-            lIm.instanceMatrix.needsUpdate = true;
-            if (lIm.instanceColor) lIm.instanceColor.needsUpdate = true;
-            parent.add(lIm);
-          }
+          return;
         }
-        return;
-      }
-      for (let i = 0; i < spots.length; i++) {
-        const sp = spots[i];
-        const grp = new THREE.Group();
-        grp.position.set(sp.x, sp.y, sp.z);
-        grp.rotation.y = sp.rotY || 0;
-        grp.scale.setScalar(sp.sc ?? 1);
-        grp.add(new THREE.Mesh(forkedTrunkGeo, oakBarkMat));
-        grp.add(new THREE.Mesh(broadleafCrownGeo, treeCrownLeafMat));
-        parent.add(grp);
-      }
+        const tIm = new THREE.InstancedMesh(forkedTrunkGeo, oakBarkMat, spots.length);
+        const lIm = new THREE.InstancedMesh(broadleafCrownGeo, treeCrownLeafMat, spots.length);
+        for (let i = 0; i < spots.length; i++) {
+          const sp = spots[i];
+          const sc = sp.sc ?? 1;
+          dummy.position.set(sp.x, sp.y, sp.z);
+          dummy.rotation.set(0, sp.rotY || 0, 0);
+          dummy.scale.setScalar(sc);
+          dummy.updateMatrix();
+          tIm.setMatrixAt(i, dummy.matrix);
+          lIm.setMatrixAt(i, dummy.matrix);
+          const t = sp.tint ?? 1;
+          col.setRGB(baseLeafTint[0] * t, baseLeafTint[1] * t, baseLeafTint[2] * t);
+          lIm.setColorAt(i, col);
+        }
+        tIm.instanceMatrix.needsUpdate = true;
+        lIm.instanceMatrix.needsUpdate = true;
+        if (lIm.instanceColor) lIm.instanceColor.needsUpdate = true;
+        treeGroup.add(tIm);
+        treeGroup.add(lIm);
+      };
+
+      const initGlb = !!(RT.useGlbTrees && glbTreeReady);
+      renderTrees(initGlb);
+      activeFoliageSwappers.push({ group: treeGroup, lastGlb: initGlb, apply: renderTrees });
     },
     createGlbKey: () => {
       if (glbSharedItemAssets.keyTemplate) {
@@ -8001,7 +8088,7 @@ CLUES.forEach((cl) => {
 
   // Load items/key.glb (proportional 0.36m size)
   itemLoader.load(
-    './assets/models/items/key.glb',
+    getModelUrl('./assets/models/items/key.glb'),
     (gltf) => {
       gltf.scene.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(gltf.scene);
@@ -8045,7 +8132,7 @@ CLUES.forEach((cl) => {
 
   // Load items/lantern.glb (127.9k tris decimated cleanly to ~4.2k hero & ~1.6k NPC lanterns)
   itemLoader.load(
-    './assets/models/items/lantern.glb',
+    getModelUrl('./assets/models/items/lantern.glb'),
     (gltf) => {
       gltf.scene.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(gltf.scene);
@@ -8171,7 +8258,7 @@ CLUES.forEach((cl) => {
     );
   };
 
-  swapGroupWithGlb(chainsawPickup.spinGroup, './assets/models/items/chainsaw.glb', 1.06, {
+  swapGroupWithGlb(chainsawPickup.spinGroup, getModelUrl('./assets/models/items/chainsaw.glb'), 1.06, {
     rotX: 0.14, rotY: 0.2, rotZ: 0.12, emissiveHex: 0x3b220d, emissiveIntensity: 0.20
   });
   // Floor-standing tripod projector (proportional ~1.24m height, bottom-anchored so legs hover cleanly above floor!)
@@ -8180,7 +8267,7 @@ CLUES.forEach((cl) => {
     if (clueProj && clueProj.spinGroup) {
       clueProj.spinGroup.userData.isTallStandingItem = true;
       itemLoader.load(
-        './assets/models/items/film-projector.glb',
+        getModelUrl('./assets/models/items/film-projector.glb'),
         (gltf) => {
           gltf.scene.updateMatrixWorld(true);
           const box = new THREE.Box3().setFromObject(gltf.scene);
@@ -8223,16 +8310,16 @@ CLUES.forEach((cl) => {
       );
     }
   }
-  swapGroupWithGlb(CLUES.find((c) => c.id === 1)?.spinGroup, './assets/models/items/pendant.glb', 0.34, {
+  swapGroupWithGlb(CLUES.find((c) => c.id === 1)?.spinGroup, getModelUrl('./assets/models/items/pendant.glb'), 0.34, {
     rotX: 0.12, rotY: 0, rotZ: 0, emissiveHex: 0x52360c, emissiveIntensity: 0.22
   });
-  swapGroupWithGlb(CLUES.find((c) => c.id === 5)?.spinGroup, './assets/models/items/camera.glb', 0.38, {
+  swapGroupWithGlb(CLUES.find((c) => c.id === 5)?.spinGroup, getModelUrl('./assets/models/items/camera.glb'), 0.38, {
     rotX: 0.16, rotY: 0.4, rotZ: 0, emissiveHex: 0x242830, emissiveIntensity: 0.18
   });
 
   // Load items/crowbar.glb (linggis pickup & POV weapon)
   itemLoader.load(
-    './assets/models/items/crowbar.glb',
+    getModelUrl('./assets/models/items/crowbar.glb'),
     (gltf) => {
       gltf.scene.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(gltf.scene);
@@ -8356,8 +8443,8 @@ CLUES.forEach((cl) => {
     });
 
   Promise.all([
-    loadDrumTemplate('./assets/models/items/oil-drum.glb', 0.94),
-    loadDrumTemplate('./assets/models/items/metal-barrel.glb', 0.92)
+    loadDrumTemplate(getModelUrl('./assets/models/items/oil-drum.glb'), 0.94),
+    loadDrumTemplate(getModelUrl('./assets/models/items/metal-barrel.glb'), 0.92)
   ]).then(([oilTpl, metalTpl]) => {
     glbSharedItemAssets.oilDrumTemplate = oilTpl;
     glbSharedItemAssets.metalBarrelTemplate = metalTpl;
@@ -8385,7 +8472,7 @@ CLUES.forEach((cl) => {
 
   // Consistently use full 1:1 cardboard-box-1.glb (0.62m) & true dark linear albedo for night atmosphere
   const cardboardSpecs = [
-    ['./assets/models/items/cardboard-box-1.glb', 0.62]
+    [getModelUrl('./assets/models/items/cardboard-box-1.glb'), 0.62]
   ] as const;
 
   Promise.all(
@@ -9102,7 +9189,7 @@ export const glbVehicleSystem: {
   });
 
   // 1. Player car: electric-car.glb
-  buildVehicleTemplate('./assets/models/vehicles/electric-car.glb', 4.46).then((tpl: any) => {
+  buildVehicleTemplate(getModelUrl('./assets/models/vehicles/electric-car.glb'), 4.46).then((tpl: any) => {
     if (!tpl) return;
     glbVehicleSystem.playerTemplate = tpl;
     if (glbVehicleSystem.onPlayerBodyReady) glbVehicleSystem.onPlayerBodyReady(tpl);
@@ -9110,10 +9197,10 @@ export const glbVehicleSystem: {
 
   // 2. Traffic vehicles: random from non-electric models
   const trafficUrls = [
-    ['./assets/models/vehicles/1950s-pickup-truck.glb', 4.95],
-    ['./assets/models/vehicles/1960s-microbus.glb', 4.55],
-    ['./assets/models/vehicles/1970s-hatchback.glb', 4.15],
-    ['./assets/models/vehicles/compact-car.glb', 3.95]
+    [getModelUrl('./assets/models/vehicles/1950s-pickup-truck.glb'), 4.95],
+    [getModelUrl('./assets/models/vehicles/1960s-microbus.glb'), 4.55],
+    [getModelUrl('./assets/models/vehicles/1970s-hatchback.glb'), 4.15],
+    [getModelUrl('./assets/models/vehicles/compact-car.glb'), 3.95]
   ] as const;
 
   Promise.all(trafficUrls.map(([u, len]) => buildVehicleTemplate(u, len))).then((loaded) => {

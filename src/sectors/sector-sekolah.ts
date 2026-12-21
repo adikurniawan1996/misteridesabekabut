@@ -442,8 +442,8 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
   const cardboardMat = new T.MeshStandardMaterial({ map: woodLightPbr.map, color: 0x3b2f24, roughness: 0.96, envMapIntensity: 0.02 });
   const schoolWeedMat = mats.grassTuftMat ? mats.grassTuftMat.clone() : new T.MeshStandardMaterial({ color: 0x242b1a, roughness: 0.99 });
   schoolWeedMat.color.setHex(0x28301e); schoolWeedMat.roughness = 0.99; schoolWeedMat.envMapIntensity = 0.004;
-  const schoolShrubMat = mats.pineCrownLeafMat ? mats.pineCrownLeafMat.clone() : new T.MeshStandardMaterial({ color: 0x1a2216, roughness: 0.99 });
-  schoolShrubMat.color.setHex(0x1b2317); schoolShrubMat.roughness = 0.99; schoolShrubMat.envMapIntensity = 0.004;
+  const schoolShrubMat = mats.treeCrownLeafMat ? mats.treeCrownLeafMat.clone() : new T.MeshStandardMaterial({ color: 0x6f8262, roughness: 0.96 });
+  schoolShrubMat.color.setHex(0xa8b89a); schoolShrubMat.roughness = 0.96; schoolShrubMat.envMapIntensity = 0.015;
   const schoolRockMat = mats.rockMat ? mats.rockMat.clone() : new T.MeshStandardMaterial({ color: 0x161915, roughness: 0.99 });
   schoolRockMat.color.setHex(0x171a16); schoolRockMat.roughness = 0.99; schoolRockMat.envMapIntensity = 0.01;
   const darkWoodMat = new T.MeshStandardMaterial({ map: woodDarkPbr.map, bumpMap: woodDarkPbr.bumpMap, bumpScale: 0.03, color: 0x766c62, roughness: 0.90, envMapIntensity: 0.05 });

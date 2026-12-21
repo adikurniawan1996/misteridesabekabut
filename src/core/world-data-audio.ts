@@ -1151,7 +1151,8 @@ export class SoundEngine {
 export const canvas = document.getElementById('game-canvas');
 export let renderer;
 try {
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: !RT.isMobileDevice || (window.devicePixelRatio || 1) < 2, powerPreference: 'high-performance' });
+  const wantAA = !RT.isMobileDevice && RT.perfDetect?.tier !== 'low';
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: wantAA, powerPreference: 'high-performance' });
 } catch (err) {
   showFatalError('WebGL tidak tersedia di browser HP ini. Coba buka menggunakan Google Chrome atau Safari terbaru.');
   throw err;
@@ -1164,16 +1165,16 @@ if (canvas && canvas.addEventListener) {
     RT.needsPausedRender = true;
   }, false);
 }
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, RT.isMobileDevice ? 1.05 : 1.35));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.0));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.98;
 renderer.shadowMap.enabled = !RT.isMobileDevice;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
 
-export const maxAniso = Math.min(RT.isMobileDevice ? 2 : 8, renderer.capabilities.getMaxAnisotropy());
-export const HD_TEX = RT.isMobileDevice ? 256 : 512;
+export const maxAniso = Math.min(RT.isMobileDevice ? 4 : 8, renderer.capabilities.getMaxAnisotropy());
+export const HD_TEX = 512;
 export const HD_LEAF = 512;
 export const scene = new THREE.Scene();
 export const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 620);
@@ -1252,7 +1253,7 @@ scene.add(hemiLight);
 
 export const sunLight = new THREE.DirectionalLight(0xfff0d4, 2.4);
 sunLight.castShadow = !RT.isMobileDevice;
-sunLight.shadow.mapSize.set(1024, 1024);
+sunLight.shadow.mapSize.set(512, 512);
 sunLight.shadow.camera.near = 2;
 sunLight.shadow.camera.far = 190;
 export const dCam = 56;
@@ -1298,7 +1299,7 @@ export function updateEnvironmentMap() {
     envScene.add(new THREE.Mesh(envGeo, skyMat));
     if (RT.currentEnvRT) RT.currentEnvRT.dispose();
     RT.currentEnvRT = pmremGenerator.fromScene(envScene, 0.04);
-    scene.environment = RT.currentEnvRT.texture;
+    scene.environment = RT.currentEnvRT ? RT.currentEnvRT.texture : null;
     envGeo.dispose();
   } catch (_) {}
 }

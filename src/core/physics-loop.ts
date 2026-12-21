@@ -3,8 +3,8 @@ import * as THREE from 'three';
 import { showFatalError } from './textures';
 import { CIRCUIT_WAYPOINTS, routeCurve, ROUTE_LENGTH_M, ROAD_SAMPLES, roadFrames, LAKE_CENTER_X, LAKE_CENTER_Z, LAKE_WATER_Y, ZONES, CHECKPOINTS, getZoneAtT, smoothstep01, wrapAngle, GRID_MIN, GRID_MAX, GRID_CELL, GRID_DIM, roadGrid, naturalRollingH, HUB_CEN_X, HUB_CEN_Z, HUB_CEN_Y, HUB_NORTH_X, HUB_NORTH_Z, HUB_NORTH_Y, SWAMP_CENTER_X, SWAMP_CENTER_Z, SWAMP_WATER_Y, branchPoint, mainPtAtT, BRANCH_SPECS, BRANCH_ROADS, allBranchFrames, queryNearestRoad, WARUNG_FRAME, WARUNG_POS, isNearWarungArea, makeExploreAnchor, makeBranchAnchor, EXPLORE_ANCHORS, EXPLORE_ANCHOR_LIST, campHendraAnchor, LONE_CAMPS, GAS_STATIONS, MUSHOLA_LIST, distToSegmentXZ, isNearExploreZone, computeWorldTerrainHeight, SoundEngine, canvas, renderer, maxAniso, HD_TEX, HD_LEAF, scene, camera, skyUniforms, skyMat, skyDome, hemiLight, sunLight, dCam, warmLightSources, pooledWarmLights, setActiveSectorBuildTag, registerWarmLight, clearWarmLightsByTag, pmremGenerator, updateEnvironmentMap, TIME_PRESETS } from './world-data-audio';
 import { asphaltTex, roadMat, meadowTex, terrainMat, oakBarkTex, oakBarkMat, pineBarkTex, pineBarkMat, birchBarkTex, birchBarkMat, rockTex, rockMat, cliffWallMat, oakLeafTex, oakLeafMat, treeCrownLeafMat, pineLeafTex, pineLeafMat, pineCrownLeafMat, grassTuftTex, grassTuftMat, woodFenceMat, railSteelMat, waterNormal1, worldGroup, bridgeGroup, swampGroup, tunnelGroup, CLIFF_LAT, CLIFF_H, evalCliffSurface, appendGeometry, createForkedTrunkGeo, _shellZ, _shellOut, _shellQuat, addCuppedLeafSpray, buildVolumetricCrownGeo, createBroadleafCrownGeo, createPineCrownGeo, createBirchTrunkGeo, createBirchCrownGeo, createUmbrellaTrunkGeo, createUmbrellaCrownGeo, createShrubGeo, createBoulderGeo, createGrassTuftGeo, forkedTrunkGeo, broadleafCrownGeo, pineTrunkGeo, pineCrownGeo, birchTrunkGeo, birchCrownGeo, umbrellaTrunkGeo, umbrellaCrownGeo, shrubGeo, boulderGeoA, boulderGeoB, grassTuftGeo, fencePostGeo, fenceRailGeo, guardBeamGeo, NUM_SECTORS, NUM_BRANCH_SECTORS, TOTAL_SECTORS, sectors, sectorBuckets, sectorCenters, sectorBounds, updateSectorVisibility, setUseGlbTrees, glbTreeReady, solidObstacles, OBS_CELL, OBS_MIN, OBS_MAX, OBS_DIM, obsGrid, addSolidObstacle, clearSolidObstaclesByTag, resolveCircleObstacles, spawnInstanced, propRand, isInsideLake, isInsideSwamp, isInTunnelClearance, tryAddTree, addMixedTree, addShrub, addGroundedGrass, addRockCluster, isOuterBuiltCorridor, mossyBrickTex, gapuraStoneMat, gapuraTrimMat, gapuraMossMat, gapuraVineMat, gapuraLanternMat, gpPlinthGeo, gpPedestalGeo, gpColGeo, gpCollarGeo, gpCorbelTopGeo, gpTier1Geo, gpTier2Geo, gpFinialGeo, gpBracketGeo, gpKalaGeo, gpLanternHousingGeo, gpLanternCoreGeo, gpMossPadGeo, gpVinePlaneGeo, addGapuraRootTube, timberGapuraMat, dockLanternMat, GAPURA_CONFIGS, createGapuraSignTexture, addGapuraSignPlaque, checkpointArches, createMbahFaceTexture, createLurikClothTexture, mbahChestMesh, mbahHeadGroup, warungGroup, exploreZones, HIDING_SPOTS, NOISE_TRAPS, walkBoxes, villageDoorObj, colonialHouses, colonialDoors, colonialProps, rakaHazardMats, dirtTex, featherAlphaTex, bambooTex, plankTex, roofTileTex, expWoodMat, expRoofMat, expRoofSlateMat, expRoofThatchMat, expDirtMat, expWallMat, expWallLimeMat, expPlankMat, expWallDarkPlankMat, expStoneWellMat, expPuddleMat, registerWalkBox, resolveWalkBoxes, addWorldWallCollider, addDirtTrailToAnchor, buildVillageHouse, addHidingBush, addNoiseTrap, addVillageFenceLine, expPt, randomLootSpots, ZONE_SHORT_NAMES, pondokCandidates, villageKeyCandidates, villageItem1Candidates, villageItem2Candidates, villageLockedSpot, pierCandidates, pierDeckRef, mooredBoats, rakaItemSpot, villageCampFires, addCampfireProp, rakaEndNpc, buildCenterSettlement, vSouthGroup, vMidGroup, vNorthGroup, NPCS, npcCampGroups, sharedNpcFaceTex, sharedNpcSkinMat, sharedNpcFaceMat, sharedNpcHairMat, createVillagerNPC, addLoneForestCamp, gasStationGroups, musholaZones, makeCorrugatedTinTex, makeStripedTarpTex, tinRustMat, tinGalvMat, tarpBlueMat, tarpRedMat, graveyardStoneMat, ironRustMat, industrialConcreteMat, teaHedgeMat, townWallCremaMat, townWallTealMat, createZoneBase, buildTownHouse, buildStreetLampRow, loadedSectorScripts, SECTOR_META, activeOuterSectorKey, activeOuterSectorGroup, activeOuterSectorDispose, activeSectorInteractables, disposeGroupHierarchy, unloadActiveOuterSector, sectorApi, loadOuterSector, getSectorKeyForBranch, SECTOR_BORDER_GATES, sampleGroundLocalY, sampleMinGroundLocalY, sampleVisualTerrainSurfaceY, fallenTreeObj, landslideObj, shovelPickup, chainsawPickup, CLUES, clueRingMat, clueRiskRingMat, clueBeamMat, clueRiskBeamMat, keyRingMat, makeItemLabelTex, createRealisticKeyModel, createRealisticClueModel, villageKeyItem, randomizeHorrorLoot, GHOSTS, shroudTex, pocongBaseMat, pocongRagMatBase, pocongTieMatBase, generatePocongFaceTexture, pocongFaceTexPool, pocongEyeColors, redGlowCanvas, rgCtx, rgGrad, redGlowTex, pocongPts, pocongBodyGeo, pocongTieGeos, pocongRagGeo, pocongFaceGeo, pocongEyeGeo, pocongHaloGeo, pocongMouthGeo, createPocongEntity, setPocongVariant, GHOST_BASE_TS, randomizeRoadGhosts, hunterPocong, trafficCars, createTrafficCar, DUST_COUNT, dustGeo, dustPos, dustSeeds, dustMat, dustPoints, waterWakeGroup, waterWakeRings, waterWakeBow, SPLASH_COUNT, splashGeo, splashPos, splashVel, splashLife, waterSplashPoints, MIST_COUNT, fogMistGeo, fogMistPos, fogMistSeeds, fogMistMat, fogMistPoints, sunRayUniforms, sunRayMat, sunRayGroup, sunShafts, SUN_RAY_COUNT, RAY_SPAN, RAY_HALF, rayPlaneGeo, rayRand, _sunDirNorm, _sunRayQuat } from './world-geometry';
-import { carGroup, chassisTiltGroup, leatherTex, dashMat, trimDarkMat, brushedMetalMat, hoodPaintMat, hoodGeo, hoodMesh, exteriorBodyGroup, extHeadMat, cockpitGroup, DRIVER_X, dashBody, cowlPanel, dashBolster, dashAccent, gaugeCanvas, gCtx, gaugeTex, clusterFrame, gaugeScreen, drawDashboardGauges, navCanvas, navCtx, navTex, navBezel, navScreen, drawCockpitNavScreen, steeringWheelGroup, topMarker, hub, hubEmblem, spokeLeft, spokeRight, spokeBottom, createAlignedPillar, roofHeader, rearMirror, createSideMirror, WINDSHIELD_TILT, windshield, wiperMat, wiperPivotL, wiperBladeL, wiperPivotR, wiperBladeR, headLightL, headLightR, HEADLIGHT_INTENSITIES, HEADLIGHT_DISTANCES, flashlightSpot, flashlightBounce, flashlightTarget, povFlashlightGroup, povCrowbarGroup, povCarriedGroup, syncPovCarriedMesh, applyQualityMode, applyHeadlights, RAIN_COUNT, rainGeo, rainPos, rainSeeds, rainAlphaAttr, rainUniforms, rainMat, rainLines, updateSunRayMood, setRain, applyTimePreset, miniCanvas, miniCtx, fullCanvas, fullCtx, mapModal, WORLD_CX, WORLD_CZ, WORLD_W, WORLD_H, FULL_MAP_PAD, selectedBiomeId, hoveredBiomeId, mapZoom, mapPanX, mapPanZ, isDraggingMap, mapDragMoved, mapDragStartX, mapDragStartY, getMapViewport, worldToMap, isTInZone, drawMapLabel, findClosestRoadFrameAny, mapHoverFrame, getMapHoverFrameFromEvent, drawRouteMap, drawMiniMap, drawFullMap, syncBiomeTabHighlightUI, setDevTeleportEnabled, zoneListEl, modeModal, docModal, inventoryModal, closeDocumentModal, toggleInventoryModal, triggerSompralViolation, queueStoryBeats, startHorrorPrologue, WARUNG_LORE, HORROR_MONOLOGUES, heldBottleGroup, bShell, bNeck, bCap, bottleLiquidMesh, _mbahWorldPos, showSubtitle, hideSubtitle, getWarungMainChoices, showWarungMenuLine, startWarungDialogue, closeWarungDialogue, getDynamicClueHintText, describeDirectionFromNpc, showNpcWayfindingMenu, getNpcDialogChoices, startNpcDialogue, syncTouchLayoutForFoot, triggerPocongAmbush, deactivateHunterPocong, exitCarToFoot, enterCarFromFoot, getAvailableAction, executeAction, updateStoryUI, openEndingModal, finishEndingCutscene, triggerEnding, resetHorrorCampaign, setGhostOpacity, setStoryMode, requestLandscapeFullscreen, checkOrientationHint, updatePauseState, toggleFullMap, toggleModeModal } from './cockpit-map-ui';
-import { RT } from './runtime';
+import { carGroup, chassisTiltGroup, leatherTex, dashMat, trimDarkMat, brushedMetalMat, hoodPaintMat, hoodGeo, hoodMesh, exteriorBodyGroup, extHeadMat, cockpitGroup, DRIVER_X, dashBody, cowlPanel, dashBolster, dashAccent, gaugeCanvas, gCtx, gaugeTex, clusterFrame, gaugeScreen, drawDashboardGauges, navCanvas, navCtx, navTex, navBezel, navScreen, drawCockpitNavScreen, steeringWheelGroup, topMarker, hub, hubEmblem, spokeLeft, spokeRight, spokeBottom, createAlignedPillar, roofHeader, rearMirror, createSideMirror, WINDSHIELD_TILT, windshield, wiperMat, wiperPivotL, wiperBladeL, wiperPivotR, wiperBladeR, headLightL, headLightR, HEADLIGHT_INTENSITIES, HEADLIGHT_DISTANCES, flashlightSpot, flashlightBounce, flashlightTarget, povFlashlightGroup, povCrowbarGroup, povCarriedGroup, syncPovCarriedMesh, applyQualityMode, QUALITY_LABELS, applyHeadlights, RAIN_COUNT, rainGeo, rainPos, rainSeeds, rainAlphaAttr, rainUniforms, rainMat, rainLines, updateSunRayMood, setRain, applyTimePreset, miniCanvas, miniCtx, fullCanvas, fullCtx, mapModal, WORLD_CX, WORLD_CZ, WORLD_W, WORLD_H, FULL_MAP_PAD, selectedBiomeId, hoveredBiomeId, mapZoom, mapPanX, mapPanZ, isDraggingMap, mapDragMoved, mapDragStartX, mapDragStartY, getMapViewport, worldToMap, isTInZone, drawMapLabel, findClosestRoadFrameAny, mapHoverFrame, getMapHoverFrameFromEvent, drawRouteMap, drawMiniMap, drawFullMap, syncBiomeTabHighlightUI, setDevTeleportEnabled, zoneListEl, modeModal, docModal, inventoryModal, closeDocumentModal, toggleInventoryModal, triggerSompralViolation, queueStoryBeats, startHorrorPrologue, WARUNG_LORE, HORROR_MONOLOGUES, heldBottleGroup, bShell, bNeck, bCap, bottleLiquidMesh, _mbahWorldPos, showSubtitle, hideSubtitle, getWarungMainChoices, showWarungMenuLine, startWarungDialogue, closeWarungDialogue, getDynamicClueHintText, describeDirectionFromNpc, showNpcWayfindingMenu, getNpcDialogChoices, startNpcDialogue, syncTouchLayoutForFoot, triggerPocongAmbush, deactivateHunterPocong, exitCarToFoot, enterCarFromFoot, getAvailableAction, executeAction, updateStoryUI, openEndingModal, finishEndingCutscene, triggerEnding, resetHorrorCampaign, setGhostOpacity, setStoryMode, requestLandscapeFullscreen, checkOrientationHint, updatePauseState, toggleFullMap, toggleModeModal } from './cockpit-map-ui';
+import { RT, probeWebGLPerf, resolveInitialQualityMode, isValidQualityMode, QualityMode } from './runtime';
 import { STAGE_BARRICADES, isStageBarricadeLocked, updateStageBarricades, SHACK_DAMAGE_LIST } from './world-geometry';
 import { clearCombatZombies, getMeleeSwingProgress, getZombieDangerLevel, resolveZombieCarCollision, resolveZombieWalkCollision, spawnChainedZombie, spawnZombie, triggerFootPrimaryAttack, updateCombatZombies } from './combat-zombies';
 // =========================================================================
@@ -19,13 +19,16 @@ export let blinkerTimer = 0;
 export let blinkerOnPhase = false;
 
 RT.mouseState = { normX: 0, leftDown: false, rightDown: false, draggingLook: false, lastX: 0, lastY: 0, downX: 0, downY: 0, downTime: 0, lookYaw: 0, lookPitch: 0 };
-RT.touchState = { left: false, right: false, gas: false, brake: false, drift: false, sprint: false, wheelVal: 0, wheelActive: false, gyroSteer: 0, gyroEnabled: false, lookPointerId: null };
+RT.touchState = { left: false, right: false, gas: false, brake: false, drift: false, sprint: false, wheelVal: 0, wheelActive: false, analogX: 0, analogY: 0, analogTargetX: 0, analogTargetY: 0, analogActive: false, analogPointerId: null, gyroSteer: 0, gyroEnabled: false, lookPointerId: null };
 RT.sound = new SoundEngine();
 RT.activeZombieHook = { spawn: spawnZombie, spawnChained: spawnChainedZombie, clear: clearCombatZombies };
 
 export function showToast(msg) {
   const el = document.getElementById('toast');
-  el.textContent = msg; el.classList.add('show');
+  const txt = RT.isMobileDevice
+    ? String(msg).replace(/\btekan\s+\[E\]/gi, 'tap tombol Aksi').replace(/\[Klik Kiri\]/gi, 'tombol Serang').replace(/\s*\[(?:E|Tab|Spasi)\]/gi, '')
+    : msg;
+  el.textContent = txt; el.classList.add('show');
   clearTimeout(showToast._timer);
   showToast._timer = setTimeout(() => el.classList.remove('show'), 2200);
 }
@@ -50,10 +53,16 @@ export function syncModeModalUI() {
   document.getElementById('tile-cruise-val').textContent = RT.cruiseEnabled ? `${Math.round(RT.cruiseTargetSpeed * 3.6)} km/j` : 'Mati';
   document.getElementById('tile-audio').classList.toggle('active', RT.sound.enabled);
   document.getElementById('tile-audio-val').textContent = RT.sound.enabled ? 'Aktif' : 'Mati';
-  const tq = document.getElementById('tile-quality');
-  if (tq) {
-    tq.classList.toggle('active', RT.qualityMode === 'low');
-    document.getElementById('tile-quality-val').textContent = RT.qualityMode === 'low' ? 'Ringan (FPS)' : 'Standar';
+  document.querySelectorAll('#mode-quality-tiles .mode-tile').forEach((el) => {
+    el.classList.toggle('active', (el as HTMLElement).dataset.quality === RT.qualityMode);
+  });
+  document.querySelectorAll('#overlay-quality-pills .q-pill').forEach((el) => {
+    el.classList.toggle('active', (el as HTMLElement).dataset.quality === RT.qualityMode);
+  });
+  const qNote = document.getElementById('overlay-quality-note');
+  if (qNote) {
+    const label = QUALITY_LABELS[RT.qualityMode] || RT.qualityMode;
+    qNote.textContent = RT.manualQualityChosen ? `Dipilih: ${label}` : `Otomatis: ${label}`;
   }
 }
 
@@ -74,8 +83,9 @@ export async function enableGyroIfNeeded() {
 export function setControlMode(mode) {
   RT.controlMode = mode;
   const isMouse = mode === 'mouse';
-  const isTouchMode = mode === 'touch-btn' || mode === 'touch-wheel' || mode === 'gyro';
+  const isTouchMode = mode === 'touch-analog' || mode === 'touch-btn' || mode === 'touch-wheel' || mode === 'gyro';
   const labels = {
+    'touch-analog': 'Mode: Analog HP',
     'touch-btn': 'Mode: Tombol Sentuh',
     'touch-wheel': 'Mode: Setir Geser',
     'gyro': 'Mode: Gyro HP',
@@ -90,14 +100,17 @@ export function setControlMode(mode) {
   document.getElementById('touch-controls').classList.toggle('active', isTouchMode);
   syncTouchLayoutForFoot();
 
-  ['opt-touch-btn', 'opt-touch-wheel', 'opt-keyboard', 'opt-mouse'].forEach((id) => {
+  ['opt-touch-analog', 'opt-touch-btn', 'opt-touch-wheel', 'opt-keyboard', 'opt-mouse'].forEach((id) => {
     const el = document.getElementById(id);
     if (el) el.classList.toggle('selected', el.dataset.mode === mode);
   });
   RT.touchState.left = false; RT.touchState.right = false; RT.touchState.gas = false;
   RT.touchState.brake = false; RT.touchState.drift = false; RT.touchState.wheelVal = 0; RT.touchState.wheelActive = false;
+  RT.touchState.analogX = 0; RT.touchState.analogY = 0; RT.touchState.analogTargetX = 0; RT.touchState.analogTargetY = 0; RT.touchState.analogActive = false; RT.touchState.analogPointerId = null;
   const knob = document.getElementById('touch-wheel-knob');
   if (knob) knob.style.left = '50%';
+  const aKnob = document.getElementById('touch-analog-knob');
+  if (aKnob) { aKnob.style.left = '50%'; aKnob.style.top = '50%'; }
   RT.mouseState.lookYaw = 0; RT.mouseState.lookPitch = 0;
   if (mode === 'gyro') {
     ensureGyroOrientationListener();
@@ -117,7 +130,7 @@ export function startOrResumeGame() {
   RT.lastTime = performance.now();
   document.getElementById('btn-start').textContent = 'Lanjutkan Perjalanan';
   RT.sound.init();
-  if (RT.isMobileDevice) setTimeout(() => { requestLandscapeFullscreen(); }, 60);
+  requestLandscapeFullscreen();
   checkOrientationHint();
   if (RT.story.mode === 'horror' && !RT.story.prologuePlayed) startHorrorPrologue();
 }
@@ -137,14 +150,13 @@ window.addEventListener('keydown', (e) => {
   const code = e.code; RT.keys[code] = true;
   if (code === 'F8') {
     e.preventDefault();
-    if (!glbTreeReady) {
-      showToast('⏳ Aset tree.glb masih dimuat...');
-      return;
-    }
     const next = !RT.useGlbTrees;
-    RT.useGlbTrees = next;
     setUseGlbTrees(next);
-    showToast(next ? '🌲 Pohon GLB (tree.glb) AKTIF — tekan F8 untuk bandingkan' : '🌳 Pohon Prosedural Awal AKTIF — tekan F8 untuk GLB');
+    if (next && !glbTreeReady) {
+      showToast('⏳ Memuat pohon GLB...');
+    } else {
+      showToast(next ? '🌲 Pohon GLB (tree.glb) AKTIF — tekan F8 untuk bandingkan' : '🌳 Pohon Prosedural Awal AKTIF — tekan F8 untuk GLB');
+    }
     return;
   }
   if (code === 'F9' || ((e.ctrlKey || e.metaKey) && e.shiftKey && code === 'KeyD')) {
@@ -314,6 +326,7 @@ window.addEventListener('mousemove', (e) => {
   }
 });
 
+document.getElementById('opt-touch-analog')?.addEventListener('click', () => setControlMode('touch-analog'));
 document.getElementById('opt-touch-btn').addEventListener('click', () => setControlMode('touch-btn'));
 document.getElementById('opt-touch-wheel').addEventListener('click', () => setControlMode('touch-wheel'));
 document.getElementById('opt-keyboard').addEventListener('click', () => setControlMode('keyboard'));
@@ -332,6 +345,10 @@ startBtnEl.addEventListener('touchend', handleStartTap, { passive: false });
 document.getElementById('btn-menu').addEventListener('click', openMenu);
 document.getElementById('btn-map').addEventListener('click', () => toggleFullMap(true));
 document.getElementById('btn-mode-menu').addEventListener('click', () => toggleModeModal(true));
+document.getElementById('btn-overlay-options')?.addEventListener('click', () => {
+  document.getElementById('overlay')?.classList.add('hidden');
+  toggleModeModal(true);
+});
 document.getElementById('btn-close-mode').addEventListener('click', () => toggleModeModal(false));
 document.getElementById('minimap-header').addEventListener('click', (e) => { e.stopPropagation(); toggleFullMap(true); });
 document.getElementById('btn-close-map').addEventListener('click', () => toggleFullMap(false));
@@ -391,11 +408,20 @@ document.getElementById('btn-audio').addEventListener('click', () => {
   document.getElementById('btn-audio').innerHTML = (RT.sound.enabled ? 'Suara: On' : 'Suara: Off') + ' <span class="kbd">V</span>';
   syncModeModalUI();
 });
-document.getElementById('btn-toggle-mission').addEventListener('click', () => {
-  const sh = document.getElementById('story-hud');
-  const collapsed = sh.classList.toggle('collapsed');
-  document.getElementById('btn-toggle-mission').textContent = collapsed ? 'Misi ▸' : 'Misi ▾';
-});
+export function toggleMissionModal(forceState?: boolean) {
+  const mm = document.getElementById('mission-modal');
+  if (!mm) return;
+  const open = typeof forceState === 'boolean' ? forceState : !mm.classList.contains('open');
+  if (open) {
+    mapModal.classList.remove('open');
+    modeModal.classList.remove('open');
+  }
+  mm.classList.toggle('open', open);
+  updatePauseState();
+}
+document.getElementById('btn-toggle-mission').addEventListener('click', () => toggleMissionModal());
+document.getElementById('btn-mission-menu')?.addEventListener('click', () => toggleMissionModal());
+document.getElementById('btn-close-mission')?.addEventListener('click', () => toggleMissionModal(false));
 
 // Mode Modal Tile Actions
 document.querySelectorAll('#mode-story-tiles .mode-tile').forEach((el) => {
@@ -437,10 +463,22 @@ document.getElementById('tile-audio').addEventListener('click', () => {
   document.getElementById('btn-audio').innerHTML = (RT.sound.enabled ? 'Suara: On' : 'Suara: Off') + ' <span class="kbd">V</span>';
   syncModeModalUI();
 });
-document.getElementById('tile-quality').addEventListener('click', () => {
-  applyQualityMode(RT.qualityMode === 'low' ? 'high' : 'low');
+const selectQualityPreset = (qMode: QualityMode) => {
+  applyQualityMode(qMode, true);
   syncModeModalUI();
-  showToast(RT.qualityMode === 'low' ? 'Grafik Ringan Aktif (FPS Tinggi)' : 'Grafik Standar Aktif');
+  showToast(`⚡ Kualitas Grafik: ${QUALITY_LABELS[qMode] || qMode}`);
+};
+document.querySelectorAll('#mode-quality-tiles .mode-tile').forEach((el) => {
+  el.addEventListener('click', () => {
+    const q = (el as HTMLElement).dataset.quality;
+    if (isValidQualityMode(q)) selectQualityPreset(q);
+  });
+});
+document.querySelectorAll('#overlay-quality-pills .q-pill').forEach((el) => {
+  el.addEventListener('click', () => {
+    const q = (el as HTMLElement).dataset.quality;
+    if (isValidQualityMode(q)) selectQualityPreset(q);
+  });
 });
 document.getElementById('btn-end-replay').addEventListener('click', () => { resetHorrorCampaign(); });
 document.getElementById('btn-end-free').addEventListener('click', () => {
@@ -452,10 +490,22 @@ document.getElementById('btn-end-free').addEventListener('click', () => {
 document.getElementById('tile-landscape').addEventListener('click', () => { requestLandscapeFullscreen(); toggleModeModal(false); });
 document.getElementById('tile-horn').addEventListener('click', () => { RT.sound.init(); RT.sound.playHorn(); });
 document.getElementById('tile-reset').addEventListener('click', () => { resetCarToRoad(); toggleModeModal(false); });
-document.getElementById('interact-prompt').addEventListener('click', () => {
-  const act = getAvailableAction();
-  if (act) executeAction(act);
-});
+const interactPromptEl = document.getElementById('interact-prompt');
+if (interactPromptEl) {
+  let lastIpTapAt = 0;
+  const runInteractPrompt = (e) => {
+    const now = performance.now();
+    if (now - lastIpTapAt < 220) return;
+    lastIpTapAt = now;
+    if (e && e.cancelable) e.preventDefault();
+    if (e) e.stopPropagation();
+    RT.sound.init();
+    const act = getAvailableAction();
+    if (act) executeAction(act);
+  };
+  interactPromptEl.addEventListener('pointerdown', runInteractPrompt);
+  interactPromptEl.addEventListener('click', runInteractPrompt);
+}
 export const touchActE = document.getElementById('touch-action-e');
 if (touchActE) {
   touchActE.addEventListener('pointerdown', (e) => {
@@ -491,7 +541,6 @@ bindHoldButton('touch-left', 'left');
 bindHoldButton('touch-right', 'right');
 bindHoldButton('touch-gas', 'gas');
 bindHoldButton('touch-brake', 'brake');
-bindHoldButton('touch-drift', 'drift');
 bindHoldButton('touch-sprint', 'sprint');
 export const touchFlashBtn = document.getElementById('touch-flashlight');
 if (touchFlashBtn) {
@@ -506,6 +555,83 @@ if (touchCrouchBtn) {
     e.preventDefault(); e.stopPropagation(); RT.sound.init();
     if (RT.player.onFoot) { RT.player.crouching = !RT.player.crouching; syncTouchLayoutForFoot(); }
   });
+}
+
+export const touchAttackBtn = document.getElementById('touch-attack');
+if (touchAttackBtn) {
+  touchAttackBtn.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); e.stopPropagation(); RT.sound.init();
+    if (RT.player.onFoot) triggerFootPrimaryAttack();
+  });
+}
+
+export const analogPad = document.getElementById('touch-analog-pad');
+export const analogKnob = document.getElementById('touch-analog-knob');
+if (analogPad) {
+  let cachedPadCenter = null;
+  const measurePad = () => {
+    const rect = analogPad.getBoundingClientRect();
+    cachedPadCenter = {
+      cx: rect.left + rect.width * 0.5,
+      cy: rect.top + rect.height * 0.5,
+      maxR: Math.max(24, rect.width * 0.36)
+    };
+  };
+  const updateAnalogFromPointer = (e) => {
+    if (!cachedPadCenter) measurePad();
+    const { cx, cy, maxR } = cachedPadCenter;
+    let dx = e.clientX - cx;
+    let dy = e.clientY - cy;
+    const dist = Math.hypot(dx, dy);
+    if (dist > maxR && dist > 1e-4) {
+      dx = (dx / dist) * maxR;
+      dy = (dy / dist) * maxR;
+    }
+    const rNorm = Math.min(1, dist / maxR);
+    const dead = 0.08;
+    const t = rNorm <= dead ? 0 : (rNorm - dead) / (1 - dead);
+    const curve = t * (0.72 + 0.28 * t);
+    const invD = dist > 1e-4 ? 1 / dist : 0;
+    const targetX = dist > 1e-4 ? (dx * invD) * curve : 0;
+    const targetY = dist > 1e-4 ? (dy * invD) * curve : 0;
+    RT.touchState.analogTargetX = targetX;
+    RT.touchState.analogTargetY = targetY;
+    RT.touchState.analogX += (targetX - RT.touchState.analogX) * 0.55;
+    RT.touchState.analogY += (targetY - RT.touchState.analogY) * 0.55;
+    if (analogKnob) {
+      analogKnob.style.left = `${50 + (dx / maxR) * 36}%`;
+      analogKnob.style.top = `${50 + (dy / maxR) * 36}%`;
+    }
+  };
+  analogPad.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); e.stopPropagation(); RT.sound.init();
+    if (RT.touchState.analogActive && RT.touchState.analogPointerId !== null && RT.touchState.analogPointerId !== e.pointerId) return;
+    RT.touchState.analogActive = true;
+    RT.touchState.analogPointerId = e.pointerId;
+    measurePad();
+    try { analogPad.setPointerCapture(e.pointerId); } catch (_) {}
+    updateAnalogFromPointer(e);
+  });
+  const onAnalogMove = (e) => {
+    if (RT.touchState.analogActive && RT.touchState.analogPointerId === e.pointerId) updateAnalogFromPointer(e);
+  };
+  const releaseAnalog = (e) => {
+    if (!RT.touchState.analogActive) return;
+    if (RT.touchState.analogPointerId !== null && e.pointerId !== undefined && e.pointerId !== RT.touchState.analogPointerId) return;
+    RT.touchState.analogActive = false;
+    RT.touchState.analogPointerId = null;
+    cachedPadCenter = null;
+    RT.touchState.analogTargetX = 0;
+    RT.touchState.analogTargetY = 0;
+    RT.touchState.analogX = 0;
+    RT.touchState.analogY = 0;
+    if (analogKnob) { analogKnob.style.left = '50%'; analogKnob.style.top = '50%'; }
+  };
+  window.addEventListener('pointermove', onAnalogMove, { passive: true });
+  window.addEventListener('pointerup', releaseAnalog);
+  window.addEventListener('pointercancel', releaseAnalog);
+  analogPad.addEventListener('pointerup', releaseAnalog);
+  analogPad.addEventListener('pointercancel', releaseAnalog);
 }
 
 export const wheelPad = document.getElementById('touch-wheel-pad');
@@ -531,7 +657,7 @@ if (wheelPad) {
 
 // Touch drag on windshield canvas to look left/right on phones
 canvas.addEventListener('pointerdown', (e) => {
-  if (RT.isPaused || e.pointerType !== 'touch') return;
+  if (RT.isPaused || e.pointerType !== 'touch' || e.pointerId === RT.touchState.analogPointerId) return;
   RT.sound.init();
   RT.touchState.lookPointerId = e.pointerId;
   RT.mouseState.draggingLook = true;
@@ -797,7 +923,7 @@ export function updateDynamicAtmosphere(dt) {
       _atmColA.setHex(0x36495a); hemiLight.color.lerp(_atmColA, 0.70);
       _atmColB.setHex(0x222e38); hemiLight.groundColor.lerp(_atmColB, 0.80);
     }
-    hemiLight.intensity = Math.max(0.28, rawHemi);
+    hemiLight.intensity = Math.max(0.36, rawHemi);
   }
   const wantEnv = RT.currentEnvRT ? RT.currentEnvRT.texture : null;
   if (scene.environment !== wantEnv) scene.environment = wantEnv;
@@ -809,11 +935,11 @@ export function updateDynamicAtmosphere(dt) {
   headLightR.intensity = carHeadInt * beamAtten;
   headLightL.distance = carHeadDist;
   headLightR.distance = carHeadDist;
-  // Enable soft directional moonlight/sunlight shadows & dynamic player flashlight shadows on non-low desktop
-  const allowShadows = !RT.isMobileDevice && RT.qualityMode !== 'low';
-  sunLight.castShadow = allowShadows;
-  flashlightSpot.castShadow = allowShadows && RT.player.onFoot && !!RT.player.flashlightOn;
-  renderer.toneMappingExposure = (kA.exposure + (kB.exposure - kA.exposure) * alpha) * (1 - 0.02 * inDark);
+  // Single lightweight shadow pass: directional sun shadows only during bright daylight; contact shadows ground night objects
+  const allowShadows = !RT.isMobileDevice && (RT.qualityMode === 'high' || RT.qualityMode === 'ultra');
+  sunLight.castShadow = allowShadows && sunLight.intensity >= 0.45;
+  flashlightSpot.castShadow = false;
+  renderer.toneMappingExposure = Math.max(1.04, (kA.exposure + (kB.exposure - kA.exposure) * alpha)) * (1 - 0.02 * inDark);
   updateSunRayMood();
 
   const phase = m < 1065 ? 0 : (m < 1100 ? 1 : (m < 1140 ? 2 : 3));
@@ -831,13 +957,39 @@ export function updateDynamicAtmosphere(dt) {
   }
 }
 
+const initialGpuProbe = probeWebGLPerf(renderer.getContext());
+const initialQuality = resolveInitialQualityMode(initialGpuProbe.isLowEndGpu);
+RT.qualityMode = initialQuality;
+if ((initialQuality === 'low' || initialQuality === 'medium') && !RT.perfDetect?.tier) {
+  RT.perfDetect = {
+    introAvgFps: RT.perfDetect?.introAvgFps || 0,
+    sampledFrames: RT.perfDetect?.sampledFrames || 0,
+    gpuRenderer: initialGpuProbe.gpuRenderer,
+    isLowEndGpu: initialGpuProbe.isLowEndGpu,
+    tier: 'low',
+    source: RT.isMobileDevice ? 'mobile' : 'gpu-probe'
+  };
+}
+
 randomizeHorrorLoot();
 randomizeRoadGhosts();
 placeCarAtFrame(Math.floor(0.02 * ROAD_SAMPLES));
 applyTimePreset(2);
 applyQualityMode(RT.qualityMode);
+syncModeModalUI();
 setStoryMode('horror');
-setControlMode(RT.isMobileDevice ? 'touch-btn' : 'keyboard');
+if (typeof document !== 'undefined' && document.body?.classList) {
+  document.body.classList.toggle('is-mobile', !!RT.isMobileDevice);
+}
+if (RT.isMobileDevice && typeof document !== 'undefined') {
+  const btnMap = document.getElementById('btn-map');
+  if (btnMap) btnMap.innerHTML = '🗺️ PETA';
+  const btnInv = document.getElementById('btn-inventory');
+  if (btnInv) btnInv.innerHTML = '🎒 TAS';
+  const btnMenu = document.getElementById('btn-menu');
+  if (btnMenu) btnMenu.innerHTML = '⚙️ MENU';
+}
+setControlMode(RT.isMobileDevice ? 'touch-analog' : 'keyboard');
 
 export function computeGearAndRpm(speedAbs, isReverse, throttle) {
   if (isReverse) return { gear: 'R', rpm: Math.min(6200, 1100 + speedAbs * 220) };
@@ -943,10 +1095,20 @@ export function stepWalkingPhysics(dt) {
     RT.player.pitch += (-0.04 - RT.player.pitch) * Math.min(1, dt * 7);
     RT.player.isHidden = false;
   } else if (!RT.player.knockdown) {
-    const fwd = (RT.keys.KeyW || RT.keys.ArrowUp || RT.touchState.gas ? 1 : 0) - (RT.keys.KeyS || RT.keys.ArrowDown || RT.touchState.brake ? 1 : 0);
-    const strafe = (RT.keys.KeyD || RT.keys.ArrowRight || RT.touchState.right ? 1 : 0) - (RT.keys.KeyA || RT.keys.ArrowLeft || RT.touchState.left ? 1 : 0);
-    isMoving = fwd !== 0 || strafe !== 0;
-    const wantSprint = !!(RT.keys.ShiftLeft || RT.keys.ShiftRight || RT.touchState.sprint);
+    const keyFwd = (RT.keys.KeyW || RT.keys.ArrowUp || RT.touchState.gas ? 1 : 0) - (RT.keys.KeyS || RT.keys.ArrowDown || RT.touchState.brake ? 1 : 0);
+    const keyStrafe = (RT.keys.KeyD || RT.keys.ArrowRight || RT.touchState.right ? 1 : 0) - (RT.keys.KeyA || RT.keys.ArrowLeft || RT.touchState.left ? 1 : 0);
+    if (RT.touchState.analogActive && dt > 0) {
+      const aSmooth = Math.min(1, dt * 16);
+      RT.touchState.analogX += ((RT.touchState.analogTargetX || 0) - RT.touchState.analogX) * aSmooth;
+      RT.touchState.analogY += ((RT.touchState.analogTargetY || 0) - RT.touchState.analogY) * aSmooth;
+    }
+    const ax = RT.touchState.analogX || 0;
+    const ay = RT.touchState.analogY || 0;
+    const fwd = Math.max(-1, Math.min(1, keyFwd - ay));
+    const strafe = Math.max(-1, Math.min(1, keyStrafe + ax));
+    isMoving = Math.abs(fwd) > 0.05 || Math.abs(strafe) > 0.05;
+    const analogMag = Math.hypot(ax, ay);
+    const wantSprint = !!(RT.keys.ShiftLeft || RT.keys.ShiftRight || RT.touchState.sprint || analogMag > 0.68);
     const sprinting = wantSprint && isMoving && !RT.player.crouching && RT.player.stamina > 3;
 
     if (sprinting && dt > 0) RT.player.stamina = Math.max(0, RT.player.stamina - dt * 26);
@@ -1912,6 +2074,16 @@ export function stepPhysics(dt) {
         const raw = RT.mouseState.normX, dz = 0.06;
         if (Math.abs(raw) > dz) steerTarget = Math.sign(raw) * Math.min(1, (Math.abs(raw) - dz) / 0.72);
       }
+    } else if (RT.controlMode === 'touch-analog') {
+      if (RT.touchState.analogActive && dt > 0) {
+        const aSmooth = Math.min(1, dt * 16);
+        RT.touchState.analogX += ((RT.touchState.analogTargetX || 0) - RT.touchState.analogX) * aSmooth;
+        RT.touchState.analogY += ((RT.touchState.analogTargetY || 0) - RT.touchState.analogY) * aSmooth;
+      }
+      if (steerTarget === 0) steerTarget = Math.max(-1, Math.min(1, RT.touchState.analogX || 0));
+      const ay = RT.touchState.analogY || 0;
+      if (throttleInput === 0 && ay < -0.35) throttleInput = Math.min(1, (-ay - 0.35) / 0.58);
+      if (brakeInput === 0 && ay > 0.38) brakeInput = Math.min(1, (ay - 0.38) / 0.55);
     } else if (RT.controlMode === 'touch-wheel' && steerTarget === 0) {
       steerTarget = RT.touchState.wheelVal;
     } else if (RT.controlMode === 'gyro' && steerTarget === 0) {
@@ -1924,7 +2096,8 @@ export function stepPhysics(dt) {
       if (RT.car.speed < RT.cruiseTargetSpeed) throttleInput = Math.min(0.65, (RT.cruiseTargetSpeed - RT.car.speed) * 0.25);
     }
 
-    RT.car.steer += (steerTarget - RT.car.steer) * Math.min(1, dt * 4.8);
+    const steerLerpRate = (RT.controlMode && RT.controlMode.startsWith('touch')) ? 7.5 : 4.8;
+    RT.car.steer += (steerTarget - RT.car.steer) * Math.min(1, dt * steerLerpRate);
     if (RT.controlMode === 'mouse') steerKnob.style.left = `${50 + RT.car.steer * 44}%`;
 
     const nearRoad0 = findNearestRoadAt(RT.car.x, RT.car.z, RT.car.heading);
@@ -2295,11 +2468,13 @@ export function stepPhysics(dt) {
   const teEl = document.getElementById('touch-action-e');
   const ilEl = document.getElementById('interact-label');
   const lteEl = document.getElementById('lbl-touch-e');
+  const subBoxEl = document.getElementById('subtitle-box');
+  const subActiveMobile = RT.isMobileDevice && !!(subBoxEl && subBoxEl.classList.contains('show'));
   if (curAction && !RT.player.inDialogue) {
     if (ilEl) ilEl.textContent = curAction.label;
-    if (ipEl) ipEl.classList.add('show');
+    if (ipEl) ipEl.classList.toggle('show', !subActiveMobile);
     if (teEl) {
-      teEl.classList.add('show');
+      teEl.classList.toggle('show', !RT.isMobileDevice || subActiveMobile);
       if (lteEl) lteEl.textContent = curAction.type === 'enter-car' ? 'MASUK' : ((curAction.type === 'talk-mbah' || curAction.type === 'talk-npc') ? 'BICARA' : (curAction.type === 'colonial-door' ? 'PINTU' : 'AKSI'));
     }
   } else {
@@ -2689,7 +2864,10 @@ export function stepPhysics(dt) {
   }
 
   // Sector & Distance Culling + Dynamic 3 Pooled PointLights (zero shader recompiles!)
-  const cullDist = RT.qualityMode === 'low' ? 190 : 285;
+  const qMode = RT.qualityMode;
+  const isLowQ = qMode === 'low';
+  const isMedQ = qMode === 'medium';
+  const cullDist = isLowQ ? 155 : (isMedQ ? 215 : (qMode === 'high' ? 260 : 310));
   const viewX = RT.player.onFoot ? RT.player.x : RT.car.x;
   const viewZ = RT.player.onFoot ? RT.player.z : RT.car.z;
 
@@ -2737,29 +2915,38 @@ export function stepPhysics(dt) {
   // Traffic positions & collisions already resolved above
 
   const viewY = RT.player.onFoot ? RT.player.y : RT.car.y;
-  const dp = dustGeo.attributes.position;
-  for (let i = 0; i < DUST_COUNT; i++) {
-    dp.array[i * 3] = viewX + dustSeeds[i * 3] + Math.sin(clockTime * 0.7 + i) * 0.4;
-    dp.array[i * 3 + 1] = viewY + dustSeeds[i * 3 + 1] + Math.cos(clockTime * 0.9 + i) * 0.25;
-    dp.array[i * 3 + 2] = viewZ + dustSeeds[i * 3 + 2];
+  dustPoints.visible = !isLowQ;
+  if (!isLowQ) {
+    const activeDust = isMedQ ? Math.floor(DUST_COUNT * 0.55) : (qMode === 'high' ? Math.floor(DUST_COUNT * 0.80) : DUST_COUNT);
+    dustGeo.setDrawRange(0, activeDust);
+    const dp = dustGeo.attributes.position;
+    for (let i = 0; i < activeDust; i++) {
+      dp.array[i * 3] = viewX + dustSeeds[i * 3] + Math.sin(clockTime * 0.7 + i) * 0.4;
+      dp.array[i * 3 + 1] = viewY + dustSeeds[i * 3 + 1] + Math.cos(clockTime * 0.9 + i) * 0.25;
+      dp.array[i * 3 + 2] = viewZ + dustSeeds[i * 3 + 2];
+    }
+    dp.needsUpdate = true;
   }
-  dp.needsUpdate = true;
 
-  const mp = fogMistGeo.attributes.position;
-  for (let i = 0; i < MIST_COUNT; i++) {
-    const mx = (((fogMistSeeds[i * 3] + clockTime * 1.4 - viewX) % 90) + 90) % 90 - 45;
-    const mz = (((fogMistSeeds[i * 3 + 2] + clockTime * 0.9 - viewZ) % 90) + 90) % 90 - 45;
-    mp.array[i * 3] = viewX + mx;
-    mp.array[i * 3 + 1] = viewY + fogMistSeeds[i * 3 + 1] + Math.sin(clockTime * 0.45 + i) * 0.45;
-    mp.array[i * 3 + 2] = viewZ + mz;
+  const indoorHideEnv = RT.player.onFoot && Math.max(RT.indoorDarkness || 0, RT.colonialIndoorDarkness || 0) > 0.35;
+  fogMistPoints.visible = !indoorHideEnv && !isLowQ;
+  if (fogMistPoints.visible) {
+    const mp = fogMistGeo.attributes.position;
+    for (let i = 0; i < MIST_COUNT; i++) {
+      const mx = (((fogMistSeeds[i * 3] + clockTime * 1.4 - viewX) % 90) + 90) % 90 - 45;
+      const mz = (((fogMistSeeds[i * 3 + 2] + clockTime * 0.9 - viewZ) % 90) + 90) % 90 - 45;
+      mp.array[i * 3] = viewX + mx;
+      mp.array[i * 3 + 1] = viewY + fogMistSeeds[i * 3 + 1] + Math.sin(clockTime * 0.45 + i) * 0.45;
+      mp.array[i * 3 + 2] = viewZ + mz;
+    }
+    mp.needsUpdate = true;
   }
-  mp.needsUpdate = true;
 
   // Update slanted forest sunbeams anchored around the car in world coordinates
   sunRayUniforms.uTime.value = clockTime;
   _sunDirNorm.copy(skyUniforms.sunDir.value).normalize();
   _sunRayQuat.setFromUnitVectors(_upAxis, _sunDirNorm);
-  const showRays = sunRayUniforms.uOpacity.value > 0.005;
+  const showRays = (qMode === 'high' || qMode === 'ultra') && sunRayUniforms.uOpacity.value > 0.005;
   sunRayGroup.visible = showRays;
   if (showRays) {
     for (let i = 0; i < SUN_RAY_COUNT; i++) {
@@ -2783,14 +2970,14 @@ export function stepPhysics(dt) {
     }
   }
 
-  const indoorHideEnv = RT.player.onFoot && Math.max(RT.indoorDarkness || 0, RT.colonialIndoorDarkness || 0) > 0.35;
-  fogMistPoints.visible = !indoorHideEnv;
   rainLines.visible = RT.rainEnabled && !indoorHideEnv;
   if (RT.rainEnabled && !indoorHideEnv) {
     rainLines.position.set(viewX, camera.position.y - 1.2, viewZ);
     rainLines.rotation.y = RT.player.onFoot ? (RT.player.camYaw ?? RT.player.yaw) : RT.car.heading;
     rainUniforms.uOpacity.value = RT.player.inMushola ? 0.16 : (RT.rainHeavy ? 0.46 : 0.34);
-    const activeRainDrops = RT.rainHeavy ? RAIN_COUNT : Math.floor(RAIN_COUNT * 0.78);
+    const baseRainDrops = RT.rainHeavy ? RAIN_COUNT : Math.floor(RAIN_COUNT * 0.78);
+    const rainScale = isLowQ ? 0.55 : (isMedQ ? 0.80 : 1.0);
+    const activeRainDrops = Math.floor(baseRainDrops * rainScale);
     rainGeo.setDrawRange(0, activeRainDrops * 2);
     const rp = rainGeo.attributes.position;
     const speedDrift = RT.player.onFoot ? 1.4 : RT.car.speed * 0.55;
@@ -2843,17 +3030,18 @@ export function stepPhysics(dt) {
   barBrake.style.height = `${Math.max(brakeInput, handbrake ? 1 : 0) * 100}%`;
 
   uiTimer += dt;
-  if (uiTimer > 0.075 || dt === 0) {
+  const uiStepInterval = isLowQ ? 0.22 : (isMedQ ? 0.14 : 0.075);
+  if (uiTimer > uiStepInterval || dt === 0) {
     uiTimer = 0;
     uiPhase = (uiPhase + 1) % 3;
     if ((uiPhase === 0 || dt === 0) && !RT.player.onFoot) {
       drawDashboardGauges(kmh, RT.car.rpm, RT.car.gear, RT.lightsMode, blinkerMode === -1 && blinkerOnPhase, blinkerMode === 1 && blinkerOnPhase, RT.cruiseEnabled);
     }
-    if ((uiPhase === 1 || dt === 0) && !RT.player.onFoot) {
+    if ((uiPhase === 1 || dt === 0) && !RT.player.onFoot && RT.camMode === 0) {
       drawCockpitNavScreen(RT.car.x, RT.car.z, RT.car.heading, activeZoneTitle);
     }
     if (uiPhase === 2 || dt === 0) {
-      drawMiniMap();
+      if (miniCanvas && miniCanvas.offsetParent !== null) drawMiniMap();
       if (RT.story.mode === 'horror') updateStoryUI();
       for (let z = 0; z < ZONES.length; z++) document.getElementById(`zone-btn-${z}`).classList.toggle('current', z === curZone.id);
       const mStageEl = document.getElementById('map-stage-cur');
@@ -2862,7 +3050,12 @@ export function stepPhysics(dt) {
       if (mExpEl) mExpEl.textContent = formatTime(RT.car.lapSeconds);
       const mLapCur = document.getElementById('map-lap-cur');
       if (mLapCur) mLapCur.textContent = formatTime(RT.car.lapSeconds);
-      const clkEl = document.getElementById('hud-clock');
+      const rTouchEl = document.getElementById('touch-right-cluster');
+  if (rTouchEl) {
+    rTouchEl.classList.toggle('on-foot-arc', !!(RT.isMobileDevice && RT.player.onFoot));
+    rTouchEl.classList.toggle('on-drive-arc', !!(RT.isMobileDevice && !RT.player.onFoot));
+  }
+  const clkEl = document.getElementById('hud-clock');
       if (clkEl) {
         const totM = Math.floor(RT.story.clockMinutes) % 1440;
         const hh = String(Math.floor(totM / 60)).padStart(2, '0');
@@ -2996,10 +3189,13 @@ export function stepPhysics(dt) {
   RT.sound.update(RT.car.rpm, speedAbs, throttleInput, RT.car.offRoad, slip, RT.player.onFoot, engineOff, RT.rainEnabled, !!RT.rainHeavy, !!inAnyIndoorZone, cricketLevel);
 }
 
+let lowFpsAccum = 0;
+let autoLowQualityApplied = false;
 export let lastFullMapAnimAt = 0;
 export function animate(now) {
   requestAnimationFrame(animate);
-  const dt = Math.min(0.05, (now - RT.lastTime) / 1000);
+  const rawFrameMs = now - RT.lastTime;
+  const dt = Math.min(0.05, rawFrameMs / 1000);
   RT.lastTime = now;
   if (RT.isPaused) {
     if (RT.docInspect && RT.docInspect.active && docModal && docModal.classList.contains('open')) {
@@ -3034,6 +3230,19 @@ export function animate(now) {
     return;
   }
   clockTime += dt;
+  if (!RT.manualQualityChosen && !autoLowQualityApplied && RT.qualityMode !== 'low' && rawFrameMs > 34 && rawFrameMs < 250) {
+    lowFpsAccum += dt;
+    if (lowFpsAccum >= 1.8) {
+      lowFpsAccum = 0;
+      const nextDown: QualityMode = RT.qualityMode === 'ultra' ? 'high' : (RT.qualityMode === 'high' ? 'medium' : 'low');
+      if (nextDown === 'low') autoLowQualityApplied = true;
+      applyQualityMode(nextDown, false);
+      syncModeModalUI();
+      showToast(`⚡ FPS rendah terdeteksi — turun otomatis ke ${QUALITY_LABELS[nextDown]}`);
+    }
+  } else {
+    lowFpsAccum = Math.max(0, lowFpsAccum - dt * 1.5);
+  }
   try {
     stepPhysics(dt);
     renderer.render(scene, camera);
@@ -3045,7 +3254,10 @@ export function animate(now) {
 export function onViewportResize() {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, RT.qualityMode === 'low' ? 1.0 : 1.35));
+  const dprCap = RT.isMobileDevice
+    ? (RT.qualityMode === 'low' ? 0.90 : (RT.qualityMode === 'ultra' ? 1.15 : 1.0))
+    : (RT.qualityMode === 'low' ? 0.85 : (RT.qualityMode === 'ultra' ? 1.25 : 1.0));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
   renderer.setSize(window.innerWidth, window.innerHeight);
   RT.needsPausedRender = true;
   checkOrientationHint();
