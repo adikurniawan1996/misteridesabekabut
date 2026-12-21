@@ -96,17 +96,26 @@ export function probeWebGLPerf(gl: any): { gpuRenderer: string; isLowEndGpu: boo
 }
 
 export type QualityMode = 'low' | 'medium' | 'high' | 'ultra';
+export const ENABLE_GLB_HIGH_PRESETS = false;
 const QUALITY_STORAGE_KEY = 'fdb_quality_v1';
 
 export function isValidQualityMode(val: unknown): val is QualityMode {
   return val === 'low' || val === 'medium' || val === 'high' || val === 'ultra';
 }
 
+export function normalizeActiveQualityMode(val: unknown): QualityMode {
+  const mode: QualityMode = isValidQualityMode(val) ? val : 'low';
+  if (!ENABLE_GLB_HIGH_PRESETS && (mode === 'high' || mode === 'ultra')) {
+    return 'medium';
+  }
+  return mode;
+}
+
 export function readSavedQualityMode(): QualityMode | null {
   try {
     if (typeof localStorage === 'undefined') return null;
     const raw = localStorage.getItem(QUALITY_STORAGE_KEY);
-    return isValidQualityMode(raw) ? raw : null;
+    return isValidQualityMode(raw) ? normalizeActiveQualityMode(raw) : null;
   } catch (_) {
     return null;
   }
@@ -115,7 +124,7 @@ export function readSavedQualityMode(): QualityMode | null {
 export function saveQualityMode(mode: QualityMode): void {
   try {
     if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(QUALITY_STORAGE_KEY, mode);
+      localStorage.setItem(QUALITY_STORAGE_KEY, normalizeActiveQualityMode(mode));
     }
   } catch (_) {}
 }
@@ -125,8 +134,9 @@ export function resolveInitialQualityMode(isLowEndGpu = false): QualityMode {
   if (saved) return saved;
   if (RT.isMobileDevice) return 'low';
   if (RT.perfDetect?.tier === 'low' || isLowEndGpu) return 'low';
-  if (RT.perfDetect?.introAvgFps > 0 && RT.perfDetect.introAvgFps < 46) return 'medium';
-  return 'ultra';
+  return ENABLE_GLB_HIGH_PRESETS
+    ? ((RT.perfDetect?.introAvgFps > 0 && RT.perfDetect.introAvgFps < 46) ? 'medium' : 'ultra')
+    : 'medium';
 }
 
 export function getModelUrl(path: string, forceLow?: boolean): string {
@@ -236,14 +246,14 @@ export const RT: {
   activeSectorBuildTag: null,
   currentEnvRT: null,
   lastActiveSector: null,
-  qualityMode: 'high',
+  qualityMode: 'medium',
   manualQualityChosen: false,
   lightsMode: 0,
   rainEnabled: false,
   rainHeavy: false,
   devManualTimeOverride: false,
   devTeleportEnabled: false,
-  useGlbTrees: true,
+  useGlbTrees: false,
   subtitleTimer: 0,
   activeDialogueChoices: null,
   storyQueue: [],

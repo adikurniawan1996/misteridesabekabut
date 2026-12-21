@@ -858,79 +858,122 @@ export function generateLeafSprayTexture(size = 512, mode = 'oak', maxAniso = 4)
       const ex = ox + Math.cos(ang) * len;
       const ey = oy + Math.sin(ang) * len;
       ctx.strokeStyle = '#2d2015';
-      ctx.lineWidth = depth === 0 ? 4.5 : 2.0;
+      ctx.lineWidth = depth === 0 ? 5.2 : 2.4;
       ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ex, ey); ctx.stroke();
 
-      const steps = Math.floor(len * 1.12);
+      const steps = Math.floor(len * 1.18);
       for (let i = 0; i < steps; i++) {
-        const t = i / steps;
+        const t = i / Math.max(1, steps);
         const px = ox + (ex - ox) * t, py = oy + (ey - oy) * t;
-        const ao = 0.48 + t * 0.52;
+        const ao = 0.45 + t * 0.55;
         for (const side of [-1, 1]) {
-          const nAng = ang + side * (0.38 + rand() * 0.62);
-          const nLen = size * (0.052 + rand() * 0.058) * (1 - t * 0.22);
-          const sh = (26 + rand() * 38) * ao;
-          ctx.strokeStyle = `rgb(${Math.floor(sh * 0.52)}, ${Math.floor(sh * 1.48 + 18 * ao)}, ${Math.floor(sh * 0.46)})`;
-          ctx.lineWidth = Math.max(1.8, size * 0.0040);
+          const nAng = ang + side * (0.34 + rand() * 0.58);
+          const nLen = size * (0.056 + rand() * 0.062) * (1 - t * 0.20);
+          const sh = (28 + rand() * 44) * ao;
+          ctx.strokeStyle = `rgb(${Math.floor(sh * 0.48)}, ${Math.floor(sh * 1.56 + 20 * ao)}, ${Math.floor(sh * 0.42)})`;
+          ctx.lineWidth = Math.max(2.1, size * 0.0046);
           ctx.beginPath(); ctx.moveTo(px, py);
           ctx.lineTo(px + Math.cos(nAng) * nLen, py + Math.sin(nAng) * nLen);
           ctx.stroke();
         }
       }
       if (depth < 2) {
-        const sub = depth === 0 ? 5 : 3;
+        const sub = depth === 0 ? 6 : 3;
         for (let s = 1; s <= sub; s++) {
-          const st = s / (sub + 0.5);
-          drawSpray(ox + (ex - ox) * st, oy + (ey - oy) * st, ang + (s % 2 === 0 ? 1 : -1) * (0.45 + rand() * 0.25), len * (0.58 - st * 0.18), depth + 1);
+          const st = s / (sub + 0.4);
+          drawSpray(ox + (ex - ox) * st, oy + (ey - oy) * st, ang + (s % 2 === 0 ? 1 : -1) * (0.42 + rand() * 0.24), len * (0.58 - st * 0.16), depth + 1);
         }
       }
     };
     for (let b = 0; b < 5; b++) {
-      const sx = size * (0.28 + 0.44 * (b / 4));
+      const sx = size * (0.32 + 0.36 * (b / 4));
       const sy = size * 0.94;
-      drawSpray(sx, sy, -Math.PI / 2 + (b - 2) * 0.28, size * (0.68 - Math.abs(b - 2) * 0.05), 0);
+      drawSpray(sx, sy, -Math.PI / 2 + (b - 2) * 0.26, size * (0.64 - Math.abs(b - 2) * 0.06), 0);
     }
   } else {
-    const cx0 = size * 0.5, cy0 = size * 0.5;
-    ctx.strokeStyle = '#33261a';
-    ctx.lineWidth = 3.5;
-    for (let t = 0; t < 7; t++) {
-      const a = -Math.PI / 2 + (t - 3) * 0.46;
-      ctx.beginPath(); ctx.moveTo(cx0, size * 0.88);
-      ctx.lineTo(cx0 + Math.cos(a) * size * 0.36, size * 0.65 + Math.sin(a) * size * 0.36);
+    // Organic botanical oak/rainforest branching twig spray (asymmetric lobes, natural sky gaps, serrated leaves)
+    const bx0 = size * 0.50, by0 = size * 0.94;
+    const twigEnds = [];
+    const drawWoodTwig = (x1, y1, ang, len, w, depth) => {
+      const mx = x1 + Math.cos(ang + (rand() - 0.5) * 0.18) * (len * 0.52);
+      const my = y1 + Math.sin(ang + (rand() - 0.5) * 0.18) * (len * 0.52);
+      const x2 = x1 + Math.cos(ang) * len;
+      const y2 = y1 + Math.sin(ang) * len;
+      ctx.strokeStyle = depth === 0 ? '#322519' : '#3d2e20';
+      ctx.lineWidth = w;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.quadraticCurveTo(mx, my, x2, y2);
       ctx.stroke();
-    }
+      twigEnds.push({ x: mx, y: my, d: depth, h: 1.0 - my / size });
+      twigEnds.push({ x: x2, y: y2, d: depth + 1, h: 1.0 - y2 / size });
+      if (depth < 2) {
+        const branches = depth === 0 ? 5 : 3;
+        for (let k = 0; k < branches; k++) {
+          const frac = 0.38 + (k / Math.max(1, branches - 1)) * 0.58;
+          const ox = x1 + (x2 - x1) * frac;
+          const oy = y1 + (y2 - y1) * frac;
+          const spread = (k % 2 === 0 ? -1 : 1) * (0.36 + rand() * 0.34);
+          drawWoodTwig(ox, oy, ang + spread, len * (0.46 + rand() * 0.18), Math.max(1.4, w * 0.58), depth + 1);
+        }
+      }
+    };
+    drawWoodTwig(bx0, by0, -Math.PI / 2 + (rand() - 0.5) * 0.14, size * 0.54, Math.max(3.0, size * 0.010), 0);
+
     const leaves = [];
-    const leafCount = size >= 640 ? 640 : 480;
-    for (let i = 0; i < leafCount; i++) {
-      const rn = Math.pow(rand(), 0.58);
-      const ang = rand() * Math.PI * 2;
-      leaves.push({
-        lx: cx0 + Math.cos(ang) * rn * size * 0.42,
-        ly: cy0 + Math.sin(ang) * rn * size * 0.40,
-        rn
-      });
+    const leavesPerNode = size >= 640 ? 22 : 16;
+    for (const node of twigEnds) {
+      const spreadR = size * (node.d >= 2 ? 0.115 : 0.14);
+      for (let i = 0; i < leavesPerNode; i++) {
+        const ang = rand() * Math.PI * 2;
+        const rn = Math.pow(rand(), 0.65) * spreadR;
+        const lx = node.x + Math.cos(ang) * rn;
+        const ly = node.y + Math.sin(ang) * rn;
+        // Keep clean 5% border margin so rectangular plane edges never clip leaves
+        if (lx < size * 0.06 || lx > size * 0.94 || ly < size * 0.05 || ly > size * 0.92) continue;
+        leaves.push({
+          lx, ly,
+          rn: rn / spreadR,
+          h: node.h,
+          ang: Math.atan2(ly - by0, lx - bx0) + (rand() - 0.5) * 1.35
+        });
+      }
     }
-    leaves.sort((a, b) => a.rn - b.rn);
+    leaves.sort((a, b) => (a.h - b.h) + (b.rn - a.rn) * 0.25);
     for (const lf of leaves) {
-      const len = size * (0.048 + rand() * 0.052);
-      const wid = len * (0.50 + rand() * 0.16);
-      const light = 0.44 + lf.rn * 0.58 + (cy0 - lf.ly) / size * 0.24;
-      const g = Math.max(24, Math.min(118, Math.floor((48 + rand() * 40) * light)));
-      const r = Math.floor(g * (0.56 + rand() * 0.16));
-      const b = Math.floor(g * (0.26 + rand() * 0.11));
+      const len = size * (0.052 + rand() * 0.048);
+      const wid = len * (0.46 + rand() * 0.14);
+      const light = 0.48 + lf.h * 0.54 + lf.rn * 0.22;
+      const g = Math.max(32, Math.min(148, Math.floor((54 + rand() * 44) * light)));
+      const r = Math.floor(g * (0.54 + rand() * 0.14));
+      const b = Math.floor(g * (0.28 + rand() * 0.10));
       ctx.save();
       ctx.translate(lf.lx, lf.ly);
-      ctx.rotate(rand() * Math.PI * 2);
+      ctx.rotate(lf.ang);
       ctx.fillStyle = `rgb(${r},${g},${b})`;
       ctx.beginPath();
-      ctx.moveTo(-len * 0.5, 0);
-      ctx.quadraticCurveTo(0, -wid, len * 0.5, 0);
-      ctx.quadraticCurveTo(0, wid, -len * 0.5, 0);
+      ctx.moveTo(-len * 0.48, 0);
+      for (let s = 1; s <= 4; s++) {
+        const u = s / 4;
+        const x = -len * 0.48 + len * u;
+        const env = Math.sin(u * Math.PI) * wid * (0.92 + (s % 2 === 0 ? 0.15 : -0.08));
+        ctx.lineTo(x, -env);
+      }
+      for (let s = 3; s >= 0; s--) {
+        const u = s / 4;
+        const x = -len * 0.48 + len * u;
+        const env = Math.sin(u * Math.PI) * wid * (0.92 + (s % 2 === 0 ? 0.15 : -0.08));
+        ctx.lineTo(x, env);
+      }
+      ctx.closePath();
       ctx.fill();
-      ctx.strokeStyle = `rgba(${Math.min(255, r + 22)},${Math.min(255, g + 26)},${Math.min(255, b + 12)},0.38)`;
-      ctx.lineWidth = Math.max(0.8, size * 0.0022);
-      ctx.beginPath(); ctx.moveTo(-len * 0.42, 0); ctx.lineTo(len * 0.40, 0); ctx.stroke();
+      ctx.strokeStyle = `rgba(${Math.floor(r * 0.52)},${Math.floor(g * 0.60)},${Math.floor(b * 0.50)},0.48)`;
+      ctx.lineWidth = Math.max(0.8, size * 0.0018);
+      ctx.stroke();
+      ctx.strokeStyle = `rgba(${Math.min(255, r + 32)},${Math.min(255, g + 36)},${Math.min(255, b + 16)},0.52)`;
+      ctx.lineWidth = Math.max(0.8, size * 0.0020);
+      ctx.beginPath(); ctx.moveTo(-len * 0.40, 0); ctx.lineTo(len * 0.38, 0); ctx.stroke();
       ctx.restore();
     }
   }
@@ -972,7 +1015,7 @@ export function generateGrassTuftTexture(size = 256, maxAniso = 4) {
   ctx.clearRect(0, 0, size, size);
   const rand = mulberry32(515);
 
-  const bladeCount = size >= 512 ? 96 : 55;
+  const bladeCount = size >= 512 ? 110 : 72;
   for (let i = 0; i < bladeCount; i++) {
     const bx = size * (0.10 + 0.80 * rand());
     const by = size * 0.99;

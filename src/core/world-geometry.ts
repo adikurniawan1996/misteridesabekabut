@@ -21,58 +21,54 @@ export const roadMat = new THREE.MeshStandardMaterial({
 
 export const meadowTex = generateSmoothMeadowTextures(512, maxAniso);
 meadowTex.map.repeat.set(360, 360);
-meadowTex.normalMap.repeat.set(360, 360);
-export const terrainMat = new THREE.MeshStandardMaterial({
-  map: meadowTex.map, normalMap: meadowTex.normalMap, normalScale: new THREE.Vector2(0.85, 0.85),
-  roughness: 0.94, metalness: 0.0, vertexColors: true
+export const terrainMat = new THREE.MeshLambertMaterial({
+  map: meadowTex.map,
+  vertexColors: true
 });
 
 export const oakBarkTex = generateSmoothBarkTextures(HD_TEX, false, maxAniso);
-export const oakBarkMat = new THREE.MeshStandardMaterial({ map: oakBarkTex.map, normalMap: oakBarkTex.normalMap, normalScale: new THREE.Vector2(1.15, 1.15), roughness: 0.93 });
+export const oakBarkMat = new THREE.MeshLambertMaterial({ map: oakBarkTex.map });
 
 export const pineBarkTex = generateSmoothBarkTextures(HD_TEX, true, maxAniso);
-export const pineBarkMat = new THREE.MeshStandardMaterial({ map: pineBarkTex.map, normalMap: pineBarkTex.normalMap, normalScale: new THREE.Vector2(1.15, 1.15), roughness: 0.94 });
+export const pineBarkMat = new THREE.MeshLambertMaterial({ map: pineBarkTex.map });
 
 export const birchBarkTex = generateBirchBarkTextures(HD_TEX, maxAniso);
-export const birchBarkMat = new THREE.MeshStandardMaterial({ map: birchBarkTex.map, normalMap: birchBarkTex.normalMap, normalScale: new THREE.Vector2(1.1, 1.1), roughness: 0.94 });
+export const birchBarkMat = new THREE.MeshLambertMaterial({ map: birchBarkTex.map });
 
 export const rockTex = generateRockTextures(HD_TEX, maxAniso);
-export const rockMat = new THREE.MeshStandardMaterial({ color: 0x7e7a70, map: rockTex.map, normalMap: rockTex.normalMap, normalScale: new THREE.Vector2(1.25, 1.25), roughness: 0.94, metalness: 0.03 });
-export const cliffWallMat = new THREE.MeshStandardMaterial({ color: 0x767166, map: rockTex.map, normalMap: rockTex.normalMap, normalScale: new THREE.Vector2(1.35, 1.35), roughness: 0.95, metalness: 0.03, vertexColors: true, side: THREE.DoubleSide });
+export const rockMat = new THREE.MeshLambertMaterial({ color: 0x7e7a70, map: rockTex.map });
+export const cliffWallMat = new THREE.MeshLambertMaterial({ color: 0x767166, map: rockTex.map, vertexColors: true, side: THREE.DoubleSide });
 
 export const oakLeafTex = generateLeafSprayTexture(HD_LEAF, 'oak', maxAniso);
-export const oakLeafMat = new THREE.MeshStandardMaterial({ map: oakLeafTex, alphaTest: 0.36, side: THREE.DoubleSide, roughness: 0.78 });
-export const treeCrownLeafMat = tuneFoliageMaterial(new THREE.MeshStandardMaterial({
+export const oakLeafMat = new THREE.MeshLambertMaterial({ map: oakLeafTex, alphaTest: 0.36, side: THREE.DoubleSide });
+export const treeCrownLeafMat = tuneFoliageMaterial(new THREE.MeshLambertMaterial({
   map: oakLeafTex,
   alphaTest: 0.36,
   side: THREE.DoubleSide,
-  roughness: 0.80,
   vertexColors: true
 }));
 
 export const teaLeafTex = generateLeafSprayTexture(HD_LEAF, 'tea', maxAniso);
-export const teaCrownLeafMat = tuneFoliageMaterial(new THREE.MeshStandardMaterial({
+export const teaCrownLeafMat = tuneFoliageMaterial(new THREE.MeshLambertMaterial({
   map: teaLeafTex,
   alphaTest: 0.30,
   side: THREE.DoubleSide,
-  roughness: 0.68,
   vertexColors: true
 }));
 
 export const pineLeafTex = generateLeafSprayTexture(HD_LEAF, 'pine', maxAniso);
-export const pineLeafMat = new THREE.MeshStandardMaterial({ map: pineLeafTex, alphaTest: 0.30, side: THREE.DoubleSide, roughness: 0.82 });
-export const pineCrownLeafMat = tuneFoliageMaterial(new THREE.MeshStandardMaterial({
+export const pineLeafMat = new THREE.MeshLambertMaterial({ map: pineLeafTex, alphaTest: 0.30, side: THREE.DoubleSide });
+export const pineCrownLeafMat = tuneFoliageMaterial(new THREE.MeshLambertMaterial({
   map: pineLeafTex,
   alphaTest: 0.30,
   side: THREE.DoubleSide,
-  roughness: 0.82,
   vertexColors: true
 }));
 
 export const grassTuftTex = generateGrassTuftTexture(HD_TEX, maxAniso);
-export const grassTuftMat = new THREE.MeshStandardMaterial({ map: grassTuftTex, alphaTest: 0.36, side: THREE.DoubleSide, roughness: 0.86 });
+export const grassTuftMat = new THREE.MeshLambertMaterial({ map: grassTuftTex, alphaTest: 0.36, side: THREE.DoubleSide });
 
-export const woodFenceMat = new THREE.MeshStandardMaterial({ map: oakBarkTex.map, color: 0x4b3d30, roughness: 0.94 });
+export const woodFenceMat = new THREE.MeshLambertMaterial({ map: oakBarkTex.map, color: 0x4b3d30 });
 export const railSteelMat = new THREE.MeshStandardMaterial({ color: 0x909aa3, roughness: 0.38, metalness: 0.80 });
 export const waterNormal1 = generateWaterNormalMap(256);
 waterNormal1.repeat.set(12, 12);
@@ -898,7 +894,7 @@ export function evalCliffSurface(f, cIdx) {
   worldGroup.add(cliffMesh);
 }
 
-// Procedural Airy Multi-Branch Trees + Sector Culling (60 FPS!)
+// Procedural Multi-Branch Curved Trees & Organic Botanical Foliage (60 FPS!)
 export function appendGeometry(target, geom) {
   const g = geom.index ? geom.toNonIndexed() : geom;
   const p = g.attributes.position.array, n = g.attributes.normal.array, u = g.attributes.uv.array;
@@ -907,31 +903,90 @@ export function appendGeometry(target, geom) {
   for (let i = 0; i < u.length; i++) target.uv.push(u[i]);
 }
 
+const _tubePrev = new THREE.Vector3();
+const _tubeTan = new THREE.Vector3();
+const _tubeUp = new THREE.Vector3(0, 1, 0);
+const _tubeSide = new THREE.Vector3();
+const _tubeBin = new THREE.Vector3();
+export function addCurvedBranchTube(buf, points, radii, rSegs = 6, uvScaleY = 0.35) {
+  const rings = points.length;
+  if (rings < 2) return;
+  const ringVerts = [];
+  let vCoord = 0;
+  for (let r = 0; r < rings; r++) {
+    const pt = points[r];
+    if (r === 0) _tubeTan.subVectors(points[1], pt);
+    else if (r === rings - 1) _tubeTan.subVectors(pt, points[r - 1]);
+    else _tubeTan.subVectors(points[r + 1], points[r - 1]);
+    if (r > 0) vCoord += pt.distanceTo(_tubePrev) * uvScaleY;
+    _tubePrev.copy(pt);
+    if (_tubeTan.lengthSq() < 1e-6) _tubeTan.set(0, 1, 0);
+    else _tubeTan.normalize();
+
+    if (Math.abs(_tubeTan.dot(_tubeUp)) > 0.94) _tubeSide.set(1, 0, 0).cross(_tubeTan).normalize();
+    else _tubeSide.copy(_tubeUp).cross(_tubeTan).normalize();
+    _tubeBin.copy(_tubeTan).cross(_tubeSide).normalize();
+
+    const rad = radii[r];
+    const row = [];
+    for (let s = 0; s <= rSegs; s++) {
+      const ang = (s / rSegs) * Math.PI * 2;
+      const ca = Math.cos(ang), sa = Math.sin(ang);
+      const flute = (r <= 1) ? (1.0 + 0.16 * Math.sin(ang * 4.0 + r * 0.6)) : 1.0;
+      const nx = _tubeSide.x * ca + _tubeBin.x * sa;
+      const ny = _tubeSide.y * ca + _tubeBin.y * sa;
+      const nz = _tubeSide.z * ca + _tubeBin.z * sa;
+      row.push({
+        x: pt.x + nx * rad * flute,
+        y: pt.y + ny * rad * flute,
+        z: pt.z + nz * rad * flute,
+        nx, ny, nz,
+        u: s / rSegs,
+        v: vCoord
+      });
+    }
+    ringVerts.push(row);
+  }
+  for (let r = 0; r < rings - 1; r++) {
+    const rowA = ringVerts[r], rowB = ringVerts[r + 1];
+    for (let s = 0; s < rSegs; s++) {
+      const a = rowA[s], b = rowA[s + 1], c = rowB[s], d = rowB[s + 1];
+      buf.pos.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
+      buf.norm.push(a.nx, a.ny, a.nz, b.nx, b.ny, b.nz, c.nx, c.ny, c.nz);
+      buf.uv.push(a.u, a.v, b.u, b.v, c.u, c.v);
+      buf.pos.push(b.x, b.y, b.z, d.x, d.y, d.z, c.x, c.y, c.z);
+      buf.norm.push(b.nx, b.ny, b.nz, d.nx, d.ny, d.nz, c.nx, c.ny, c.nz);
+      buf.uv.push(b.u, b.v, d.u, d.v, c.u, c.v);
+    }
+  }
+}
+
 export function createForkedTrunkGeo() {
   const buf = { pos: [], norm: [], uv: [] };
-  const main = new THREE.CylinderGeometry(0.32, 0.58, 5.6, 9, 4);
-  main.translate(0, 2.8, 0);
-  const mp = main.attributes.position;
-  for (let i = 0; i < mp.count; i++) {
-    const py = mp.getY(i);
-    const flare = py < 1.1 ? 1 + Math.pow(1 - py / 1.1, 2) * 0.48 : 1;
-    const bend = Math.sin(py * 0.55) * 0.14;
-    mp.setX(i, mp.getX(i) * flare + bend); mp.setZ(i, mp.getZ(i) * flare);
-  }
-  main.computeVertexNormals();
-  appendGeometry(buf, main);
+  // Organic curving trunk with deep root anchor (-0.78m) & buttress flare
+  addCurvedBranchTube(buf, [
+    new THREE.Vector3(0.02, -0.78, -0.02),
+    new THREE.Vector3(0.0, 0.45, 0.0),
+    new THREE.Vector3(0.11, 3.0, 0.03),
+    new THREE.Vector3(0.06, 6.2, 0.02)
+  ], [0.84, 0.56, 0.40, 0.25], 5, 0.42);
 
-  const branches = [
-    { ang: 0.15, tilt: 0.44, len: 5.2, rB: 0.25, rT: 0.08, y: 4.8 },
-    { ang: 1.75, tilt: 0.38, len: 4.8, rB: 0.23, rT: 0.08, y: 5.1 },
-    { ang: 3.30, tilt: 0.48, len: 5.0, rB: 0.24, rT: 0.08, y: 4.6 },
-    { ang: 4.85, tilt: 0.40, len: 4.6, rB: 0.21, rT: 0.07, y: 5.2 }
+  const boughs = [
+    { base: new THREE.Vector3(0.10, 4.5, 0.0),  mid: new THREE.Vector3(1.5, 6.6, 1.0),   tip: new THREE.Vector3(2.8, 8.7, 1.9),   r0: 0.23, r1: 0.14, r2: 0.07 },
+    { base: new THREE.Vector3(0.12, 4.9, -0.04),mid: new THREE.Vector3(-1.4, 7.0, 1.2),  tip: new THREE.Vector3(-2.6, 9.2, 2.0),  r0: 0.22, r1: 0.13, r2: 0.065 },
+    { base: new THREE.Vector3(0.08, 5.2, 0.0),  mid: new THREE.Vector3(-1.6, 7.2, -1.3), tip: new THREE.Vector3(-2.9, 9.6, -2.1), r0: 0.21, r1: 0.13, r2: 0.065 },
+    { base: new THREE.Vector3(0.06, 5.6, 0.02), mid: new THREE.Vector3(1.4, 7.8, -1.4),  tip: new THREE.Vector3(2.5, 10.1, -2.2), r0: 0.20, r1: 0.12, r2: 0.06 },
+    { base: new THREE.Vector3(0.06, 6.0, 0.02), mid: new THREE.Vector3(0.25, 9.0, 0.3),  tip: new THREE.Vector3(-0.2, 12.2, 0.2), r0: 0.19, r1: 0.12, r2: 0.055 }
   ];
-  for (const b of branches) {
-    const br = new THREE.CylinderGeometry(b.rT, b.rB, b.len, 7, 2);
-    br.translate(0, b.len * 0.5, 0); br.rotateZ(b.tilt); br.rotateY(b.ang); br.translate(0, b.y, 0);
-    br.computeVertexNormals();
-    appendGeometry(buf, br);
+  for (let i = 0; i < boughs.length; i++) {
+    const b = boughs[i];
+    addCurvedBranchTube(buf, [b.base, b.mid, b.tip], [b.r0, b.r1, b.r2], 4, 0.45);
+    const twigTip = new THREE.Vector3(
+      b.tip.x * 0.72 + (i % 2 === 0 ? 0.9 : -0.9),
+      b.tip.y + 1.85,
+      b.tip.z * 0.72 + (i % 2 === 0 ? -0.8 : 0.8)
+    );
+    addCurvedBranchTube(buf, [b.mid, twigTip], [b.r1 * 0.82, 0.045], 3, 0.50);
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(buf.pos, 3));
@@ -940,31 +995,62 @@ export function createForkedTrunkGeo() {
   return geo;
 }
 
-// Volumetric Crossed 3D Botanical Leaf Sprays (dense organic foliage from every angle—never flat paper planes!)
+// Volumetric 3D Chamfered & Arched Botanical Leaf Sprays (4 tris/wing — half the vertices, smooth curved silhouettes!)
 export const _shellZ = new THREE.Vector3(0, 0, 1);
+export const _shellUp = new THREE.Vector3(0, 1, 0);
 export const _shellOut = new THREE.Vector3();
 export const _shellQuat = new THREE.Quaternion();
 export function addCuppedLeafSpray(buf, cx, cy, cz, sz, rand, outX = 0, outY = 0.6, outZ = 1, aspect = 1.0, cupAmt = 0.24, crossed = true) {
-  const makeCard = (rotOffset, scaleMul) => {
+  const makeCard = (rotOffset, scaleMul, tiltPitch) => {
     const w = sz * scaleMul, h = sz * aspect * scaleMul;
-    const card = new THREE.PlaneGeometry(w, h, 2, 2);
+    const card = new THREE.PlaneGeometry(w, h, 1, 2);
     const sp = card.attributes.position;
     for (let k = 0; k < sp.count; k++) {
-      const nx = sp.getX(k) / (w * 0.5);
-      const ny = sp.getY(k) / (h * 0.5);
-      sp.setZ(k, -(nx * nx * 0.68 + ny * ny * 0.42) * w * cupAmt);
+      let x = sp.getX(k), y = sp.getY(k);
+      const ny = y / (h * 0.5);
+      if (Math.abs(ny) > 0.5) x *= 0.78;
+      const archZ = (ny === 0 ? 0.14 : -0.18) * w * cupAmt * 2.2;
+      sp.setXYZ(k, x, y, archZ);
     }
-    card.rotateZ((rand() - 0.5) * 1.1);
+    card.rotateX(tiltPitch);
+    card.rotateZ((rand() - 0.5) * 0.95);
     if (rotOffset !== 0) card.rotateY(rotOffset);
-    _shellOut.set(outX + (rand() - 0.5) * 0.42, outY + (rand() - 0.5) * 0.35, outZ + (rand() - 0.5) * 0.42).normalize();
+    _shellOut.set(outX + (rand() - 0.5) * 0.36, outY + (rand() - 0.5) * 0.32, outZ + (rand() - 0.5) * 0.36).normalize();
     _shellQuat.setFromUnitVectors(_shellZ, _shellOut);
     card.applyQuaternion(_shellQuat);
     card.translate(cx, cy, cz);
     card.computeVertexNormals();
     appendGeometry(buf, card);
   };
-  makeCard(0, 1.0);
-  if (crossed) makeCard(Math.PI * 0.38, 0.88);
+  makeCard(0, 1.0, -0.14);
+  if (crossed) makeCard(Math.PI * 0.42, 0.88, 0.16);
+}
+
+// Anchors stem base (UV bottom) at (cx,cy,cz) while arching leafy branchlet outward along (outX,outY,outZ)
+export function addRadiallyAnchoredSpray(buf, cx, cy, cz, sz, rand, outX, outY, outZ, aspect = 1.05, droopAmt = 0.22, crossed = true) {
+  const makeWing = (rotSpin, scaleMul) => {
+    const w = sz * scaleMul, h = sz * aspect * scaleMul;
+    const card = new THREE.PlaneGeometry(w, h, 1, 2);
+    const sp = card.attributes.position;
+    for (let k = 0; k < sp.count; k++) {
+      let x = sp.getX(k), y = sp.getY(k);
+      const ny = y / (h * 0.5);
+      if (ny > 0.5) x *= 0.76;
+      else if (ny < -0.5) x *= 0.56;
+      const distNorm = (ny + 1.0) * 0.5;
+      const archZ = (Math.sin(distNorm * Math.PI) * 0.16 - Math.pow(distNorm, 2) * droopAmt) * w;
+      sp.setXYZ(k, x, y + h * 0.44, archZ);
+    }
+    if (rotSpin !== 0) card.rotateY(rotSpin);
+    _shellOut.set(outX + (rand() - 0.5) * 0.22, outY + (rand() - 0.5) * 0.16, outZ + (rand() - 0.5) * 0.22).normalize();
+    _shellQuat.setFromUnitVectors(_shellUp, _shellOut);
+    card.applyQuaternion(_shellQuat);
+    card.translate(cx, cy, cz);
+    card.computeVertexNormals();
+    appendGeometry(buf, card);
+  };
+  makeWing((rand() - 0.5) * 0.45, 1.0);
+  if (crossed) makeWing(Math.PI * 0.46 + (rand() - 0.5) * 0.3, 0.86);
 }
 
 // Smooths canopy normals & bakes natural 3D Ambient Occlusion so foliage blends smoothly with zero harsh card seams
@@ -1006,73 +1092,108 @@ export function buildVolumetricCrownGeo(buf, cx, cy, cz, radX, radY, upBias = 0.
 export function createBroadleafCrownGeo() {
   const buf = { pos: [], norm: [], uv: [] };
   const rand = mulberry32(4242);
-  const count = RT.isMobileDevice ? 12 : 16;
-  // 3D Crossed botanical clusters with soft inner volume & airy organic perimeter
-  for (let i = 0; i < count; i++) {
-    const phi = Math.acos(1 - 2 * ((i + 0.5) / count));
-    const theta = i * 2.39996 + rand() * 0.4;
-    const r = (i < 4 ? 1.55 : 2.6 + rand() * 1.85);
-    const dx = Math.sin(phi) * Math.cos(theta);
-    const dy = Math.cos(phi);
-    const dz = Math.sin(phi) * Math.sin(theta);
-    const sz = i < 4 ? 3.6 : (2.8 + rand() * 1.25);
-    addCuppedLeafSpray(buf, dx * r, 10.4 + dy * r * 0.74, dz * r, sz, rand, dx, dy + 0.42, dz, 0.96 + rand() * 0.12, 0.24, true);
+  // 5 asymmetric botanical sub-canopy lobes aligned directly around the bough tips of createForkedTrunkGeo()
+  const lobes = [
+    { x: 2.5,  y: 9.4,  z: 1.7,  rad: 2.35, sprays: RT.isMobileDevice ? 3 : 4 },
+    { x: -2.4, y: 9.9,  z: 1.8,  rad: 2.25, sprays: RT.isMobileDevice ? 3 : 4 },
+    { x: -2.6, y: 10.3, z: -1.9, rad: 2.30, sprays: RT.isMobileDevice ? 3 : 4 },
+    { x: 2.3,  y: 10.8, z: -2.0, rad: 2.20, sprays: RT.isMobileDevice ? 3 : 4 },
+    { x: -0.1, y: 12.6, z: 0.1,  rad: 2.75, sprays: RT.isMobileDevice ? 4 : 5 }
+  ];
+  for (const lb of lobes) {
+    for (let i = 0; i < lb.sprays; i++) {
+      const ang = (i / lb.sprays) * Math.PI * 2 + rand() * 0.7;
+      const elev = (i === 0 ? 0.75 : (0.15 + rand() * 0.55));
+      const dx = Math.cos(ang), dz = Math.sin(ang);
+      const r = i === 0 ? 0.25 : (0.35 + rand() * 0.75);
+      const px = lb.x + dx * r * 0.8;
+      const py = lb.y + (elev - 0.35) * lb.rad * 0.55;
+      const pz = lb.z + dz * r * 0.8;
+      const sz = 2.2 + rand() * 0.95;
+      addRadiallyAnchoredSpray(buf, px, py, pz, sz, rand, dx, 0.38 + elev * 0.55, dz, 1.02, 0.20, i < 3);
+    }
   }
-  return buildVolumetricCrownGeo(buf, 0, 10.4, 0, 4.4, 3.6, 0.30, 0.42, 0.86);
+  return buildVolumetricCrownGeo(buf, 0, 10.6, 0, 4.9, 3.8, 0.32, 0.42, 0.86);
+}
+
+export function createPineTrunkGeo() {
+  const buf = { pos: [], norm: [], uv: [] };
+  addCurvedBranchTube(buf, [
+    new THREE.Vector3(0, -0.78, 0),
+    new THREE.Vector3(0.02, 0.45, 0.01),
+    new THREE.Vector3(0.14, 6.2, -0.05),
+    new THREE.Vector3(-0.06, 12.5, 0.05),
+    new THREE.Vector3(-0.02, 17.5, 0.0)
+  ], [0.76, 0.48, 0.32, 0.18, 0.06], 5, 0.38);
+
+  for (let b = 0; b < 7; b++) {
+    const by = 4.4 + b * 1.55;
+    const ang = b * 2.39996 + 0.4;
+    const len = Math.max(0.85, 2.75 - b * 0.26);
+    const dx = Math.cos(ang), dz = Math.sin(ang);
+    addCurvedBranchTube(buf, [
+      new THREE.Vector3(0, by, 0),
+      new THREE.Vector3(dx * len * 0.55, by + 0.12, dz * len * 0.55),
+      new THREE.Vector3(dx * len, by - 0.10, dz * len)
+    ], [0.092 - b * 0.005, 0.052, 0.022], 3, 0.5);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(buf.pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(buf.norm, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(buf.uv, 2));
+  return geo;
 }
 
 export function createPineCrownGeo() {
   const buf = { pos: [], norm: [], uv: [] };
   const rand = mulberry32(808);
-  // 8 tiers of volumetric arched & crossed pine boughs (never flat strips!)
+  // 7 crisp spiraled drooping pine tiers (~176 tris total instead of 584!)
   const tiers = [
-    { y: 4.5,  rad: 3.4, count: 5, w: 3.5, h: 2.8 },
-    { y: 6.4,  rad: 3.0, count: 5, w: 3.2, h: 2.6 },
-    { y: 8.3,  rad: 2.6, count: 5, w: 2.9, h: 2.4 },
-    { y: 10.1, rad: 2.2, count: 4, w: 2.6, h: 2.2 },
-    { y: 11.8, rad: 1.8, count: 4, w: 2.3, h: 1.95 },
-    { y: 13.4, rad: 1.4, count: 4, w: 1.95, h: 1.75 },
-    { y: 14.9, rad: 1.0, count: 3, w: 1.6, h: 1.55 },
-    { y: 16.3, rad: 0.6, count: 3, w: 1.25, h: 1.4 }
+    { y: 4.5,  count: 4, sz: 3.10, dy: -0.02 },
+    { y: 6.4,  count: 4, sz: 2.85, dy: 0.04 },
+    { y: 8.3,  count: 4, sz: 2.55, dy: 0.10 },
+    { y: 10.2, count: 4, sz: 2.25, dy: 0.16 },
+    { y: 12.1, count: 3, sz: 1.95, dy: 0.24 },
+    { y: 14.0, count: 3, sz: 1.65, dy: 0.34 },
+    { y: 15.8, count: 3, sz: 1.32, dy: 0.52 }
   ];
   for (let ti = 0; ti < tiers.length; ti++) {
     const tier = tiers[ti];
     const bCount = RT.isMobileDevice && ti < 4 ? tier.count - 1 : tier.count;
     for (let b = 0; b < bCount; b++) {
-      const ang = (b / bCount) * Math.PI * 2 + ti * 0.62 + (rand() - 0.5) * 0.24;
+      const ang = (b / bCount) * Math.PI * 2 + ti * 0.78 + (rand() - 0.5) * 0.28;
       const dx = Math.sin(ang), dz = Math.cos(ang);
-      const bx = dx * tier.rad * 0.48;
-      const by = tier.y + (rand() - 0.5) * 0.25;
-      const bz = dz * tier.rad * 0.48;
-      addCuppedLeafSpray(buf, bx, by, bz, tier.w, rand, dx, 0.32, dz, tier.h / tier.w, 0.22, ti < 5);
+      addRadiallyAnchoredSpray(buf, dx * 0.20, tier.y + (rand() - 0.5) * 0.24, dz * 0.20, tier.sz * 0.94, rand, dx, tier.dy + (rand() - 0.5) * 0.08, dz, 1.08, 0.24, ti < 4);
     }
   }
-  for (let a = 0; a < 3; a++) {
-    const ang = (a / 3) * Math.PI;
-    addCuppedLeafSpray(buf, 0, 17.2, 0, 1.35, rand, Math.sin(ang), 0.25, Math.cos(ang), 1.5, 0.18, false);
-  }
-  return buildVolumetricCrownGeo(buf, 0, 10.4, 0, 3.5, 7.2, 0.22, 0.40, 0.85);
+  addRadiallyAnchoredSpray(buf, 0, 16.8, 0, 1.25, rand, 0.08, 1.0, 0.08, 1.35, 0.08, true);
+  return buildVolumetricCrownGeo(buf, 0, 10.6, 0, 3.6, 7.2, 0.24, 0.40, 0.85);
 }
 
 export function createBirchTrunkGeo() {
   const buf = { pos: [], norm: [], uv: [] };
-  const main = new THREE.CylinderGeometry(0.14, 0.34, 12.2, 8, 6);
-  main.translate(0, 6.1, 0);
-  const mp = main.attributes.position;
-  for (let i = 0; i < mp.count; i++) {
-    const py = mp.getY(i);
-    const flare = py < 1.15 ? 1 + Math.pow(1 - py / 1.15, 2) * 0.45 : 1;
-    mp.setX(i, mp.getX(i) * flare + Math.sin(py * 0.42) * 0.22);
-    mp.setZ(i, mp.getZ(i) * flare + Math.cos(py * 0.36) * 0.14);
-  }
-  main.computeVertexNormals();
-  appendGeometry(buf, main);
+  addCurvedBranchTube(buf, [
+    new THREE.Vector3(0, -0.78, 0),
+    new THREE.Vector3(0.02, 0.45, 0.02),
+    new THREE.Vector3(0.18, 4.4, -0.05),
+    new THREE.Vector3(-0.10, 9.2, 0.10),
+    new THREE.Vector3(0.10, 13.4, -0.04)
+  ], [0.54, 0.34, 0.24, 0.16, 0.075], 5, 0.44);
+
+  addCurvedBranchTube(buf, [
+    new THREE.Vector3(0.14, 4.6, -0.03),
+    new THREE.Vector3(0.75, 8.0, -0.45),
+    new THREE.Vector3(1.15, 11.8, -0.65)
+  ], [0.16, 0.10, 0.045], 4, 0.46);
+
   for (let b = 0; b < 3; b++) {
-    const ang = b * 2.1 + 0.4;
-    const br = new THREE.CylinderGeometry(0.05, 0.12, 4.4, 6, 2);
-    br.translate(0, 2.2, 0); br.rotateZ(0.32); br.rotateY(ang); br.translate(0, 8.6 + b * 0.7, 0);
-    br.computeVertexNormals();
-    appendGeometry(buf, br);
+    const ang = b * 2.1 + 0.5;
+    const dx = Math.cos(ang), dz = Math.sin(ang);
+    const by = 7.8 + b * 1.25;
+    addCurvedBranchTube(buf, [
+      new THREE.Vector3(0.0, by, 0.0),
+      new THREE.Vector3(dx * 1.45, by + 2.2, dz * 1.45)
+    ], [0.085, 0.025], 3, 0.50);
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(buf.pos, 3));
@@ -1084,37 +1205,41 @@ export function createBirchTrunkGeo() {
 export function createBirchCrownGeo() {
   const buf = { pos: [], norm: [], uv: [] };
   const rand = mulberry32(6161);
-  const count = RT.isMobileDevice ? 11 : 14;
+  const count = RT.isMobileDevice ? 13 : 16;
   for (let i = 0; i < count; i++) {
-    const hNorm = (i + 0.5) / count;
+    const hNorm = (i + 0.4) / count;
     const env = Math.sin(hNorm * Math.PI);
-    const r = Math.pow(rand(), 0.55) * (0.85 + env * 1.8);
-    const ang = i * 2.39996 + rand() * 0.45;
+    const r = (0.25 + rand() * 0.75) * (0.45 + env * 1.25);
+    const ang = i * 2.39996 + rand() * 0.5;
     const dx = Math.cos(ang), dz = Math.sin(ang);
-    const sz = 2.1 + env * 0.8 + rand() * 0.55;
-    addCuppedLeafSpray(buf, dx * r, 7.8 + hNorm * 8.0, dz * r, sz, rand, dx, 0.35, dz, 1.08, 0.16);
+    const py = 7.4 + hNorm * 7.8;
+    const sz = 1.65 + env * 0.75 + rand() * 0.45;
+    addRadiallyAnchoredSpray(buf, dx * r * 0.55, py, dz * r * 0.55, sz, rand, dx, 0.42 + (1 - hNorm) * 0.15, dz, 1.05, 0.22, i < count - 5);
   }
-  return buildVolumetricCrownGeo(buf, 0, 11.8, 0, 2.7, 4.4, 0.25, 0.44, 0.86);
+  return buildVolumetricCrownGeo(buf, 0, 11.6, 0, 2.8, 4.6, 0.28, 0.44, 0.86);
 }
 
 export function createUmbrellaTrunkGeo() {
   const buf = { pos: [], norm: [], uv: [] };
-  const main = new THREE.CylinderGeometry(0.24, 0.44, 8.6, 8, 5);
-  main.translate(0, 4.3, 0);
-  const mp = main.attributes.position;
-  for (let i = 0; i < mp.count; i++) {
-    const py = mp.getY(i);
-    const flare = py < 1.0 ? 1 + Math.pow(1 - py, 2) * 0.42 : 1;
-    mp.setX(i, mp.getX(i) * flare + Math.sin(py * 0.35) * 0.35);
-  }
-  main.computeVertexNormals();
-  appendGeometry(buf, main);
-  for (let b = 0; b < 4; b++) {
-    const ang = b * (Math.PI / 2) + 0.35;
-    const br = new THREE.CylinderGeometry(0.08, 0.19, 4.8, 6, 2);
-    br.translate(0, 2.4, 0); br.rotateZ(0.68); br.rotateY(ang); br.translate(0.2, 7.5, 0);
-    br.computeVertexNormals();
-    appendGeometry(buf, br);
+  addCurvedBranchTube(buf, [
+    new THREE.Vector3(0, -0.78, 0),
+    new THREE.Vector3(0.05, 0.5, 0.02),
+    new THREE.Vector3(0.28, 3.2, -0.06),
+    new THREE.Vector3(0.18, 6.2, 0.04)
+  ], [0.76, 0.52, 0.40, 0.29], 5, 0.42);
+
+  for (let b = 0; b < 5; b++) {
+    const ang = b * (Math.PI * 2 / 5) + 0.35;
+    const dx = Math.cos(ang), dz = Math.sin(ang);
+    const p0 = new THREE.Vector3(0.18, 5.7 + (b % 2) * 0.4, 0.04);
+    const p1 = new THREE.Vector3(dx * 2.1, 8.2, dz * 2.1);
+    const p2 = new THREE.Vector3(dx * 3.9, 10.2, dz * 3.9);
+    addCurvedBranchTube(buf, [p0, p1, p2], [0.20, 0.13, 0.06], 4, 0.45);
+    const sideAng = ang + (b % 2 === 0 ? 0.52 : -0.52);
+    addCurvedBranchTube(buf, [
+      p1,
+      new THREE.Vector3(Math.cos(sideAng) * 3.4, 10.6, Math.sin(sideAng) * 3.4)
+    ], [0.11, 0.045], 3, 0.50);
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(buf.pos, 3));
@@ -1128,33 +1253,35 @@ export function createUmbrellaCrownGeo() {
   const rand = mulberry32(9393);
   const count = RT.isMobileDevice ? 14 : 18;
   for (let i = 0; i < count; i++) {
-    const rNorm = Math.sqrt((i + 0.5) / count);
-    const r = rNorm * 4.7;
-    const ang = i * 2.39996 + rand() * 0.35;
+    const rNorm = Math.sqrt((i + 0.4) / count);
+    const r = rNorm * 4.2;
+    const ang = i * 2.39996 + rand() * 0.4;
     const dx = Math.cos(ang), dz = Math.sin(ang);
-    const domeY = 13.1 - rNorm * rNorm * 2.2 + (rand() - 0.5) * 0.8;
-    const sz = 2.7 + (1 - rNorm * 0.3) * 1.1 + rand() * 0.55;
-    addCuppedLeafSpray(buf, dx * r, domeY, dz * r, sz, rand, dx * 0.45, 0.88, dz * 0.45, 0.94, 0.14);
+    const domeY = 12.6 - rNorm * rNorm * 2.3 + (rand() - 0.5) * 0.7;
+    const sz = 2.25 + (1 - rNorm * 0.25) * 0.90 + rand() * 0.45;
+    addRadiallyAnchoredSpray(buf, dx * r * 0.68, domeY - 0.35, dz * r * 0.68, sz, rand, dx * 0.72, 0.65 - rNorm * 0.25, dz * 0.72, 0.96, 0.24, true);
   }
-  return buildVolumetricCrownGeo(buf, 0, 11.4, 0, 5.2, 2.6, 0.35, 0.42, 0.86);
+  return buildVolumetricCrownGeo(buf, 0, 11.3, 0, 5.4, 2.7, 0.36, 0.42, 0.86);
 }
 
 export function createShrubGeo() {
   const buf = { pos: [], norm: [], uv: [] };
   const rand = mulberry32(3131);
-  const count = RT.isMobileDevice ? 5 : 7;
+  const count = RT.isMobileDevice ? 7 : 9;
   for (let i = 0; i < count; i++) {
-    const ang = (i / count) * Math.PI * 2 + rand() * 0.5;
-    const r = i === 0 ? 0 : 0.48 + rand() * 0.38;
-    const dx = Math.cos(ang), dz = Math.sin(ang);
-    const sz = 1.45 + rand() * 0.55;
-    addCuppedLeafSpray(buf, dx * r, 0.68 + (i === 0 ? 0.32 : rand() * 0.32), dz * r, sz, rand, dx, 0.65, dz, 0.90, 0.18);
+    const isTop = i < 1;
+    const ang = (i / Math.max(1, count - 1)) * Math.PI * 2 + rand() * 0.5;
+    const dx = isTop ? 0.08 : Math.cos(ang);
+    const dz = isTop ? 0.08 : Math.sin(ang);
+    const elev = isTop ? 0.94 : (i % 2 === 0 ? 0.36 : 0.64);
+    const sz = isTop ? 1.25 : (1.16 + rand() * 0.38);
+    addRadiallyAnchoredSpray(buf, dx * 0.14, 0.08 + elev * 0.18, dz * 0.14, sz, rand, dx, elev, dz, 1.02, 0.22, i < 3);
   }
-  return buildVolumetricCrownGeo(buf, 0, 0.65, 0, 1.35, 1.05, 0.35, 0.42, 0.86);
+  return buildVolumetricCrownGeo(buf, 0, 0.62, 0, 1.25, 0.98, 0.35, 0.44, 0.86);
 }
 
 export function createBoulderGeo(seedVal = 17, flatRatio = 0.68) {
-  const geo = new THREE.IcosahedronGeometry(1.0, 2);
+  const geo = new THREE.IcosahedronGeometry(1.0, 1);
   const pos = geo.attributes.position;
   for (let i = 0; i < pos.count; i++) {
     let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
@@ -1171,9 +1298,23 @@ export function createBoulderGeo(seedVal = 17, flatRatio = 0.68) {
 
 export function createGrassTuftGeo() {
   const buf = { pos: [], norm: [], uv: [] };
-  for (let i = 0; i < 3; i++) {
-    const g = new THREE.PlaneGeometry(1.12, 0.88);
-    g.rotateY((i * Math.PI) / 3); g.translate(0, 0.32, 0);
+  const rand = mulberry32(712);
+  // 4 radially leaning curved grass tufts (16 tris total!)
+  for (let i = 0; i < 4; i++) {
+    const ang = (i / 4) * Math.PI * 2 + (rand() - 0.5) * 0.35;
+    const h = 0.72 + rand() * 0.24;
+    const w = 0.80 + rand() * 0.22;
+    const g = new THREE.PlaneGeometry(w, h, 1, 2);
+    const sp = g.attributes.position;
+    for (let k = 0; k < sp.count; k++) {
+      let x = sp.getX(k), y = sp.getY(k);
+      const dist = (y / h) + 0.5;
+      x *= 1.0 - dist * 0.28;
+      const lean = dist * dist * 0.24;
+      sp.setXYZ(k, x, y + h * 0.42, lean);
+    }
+    g.rotateY(ang);
+    g.computeVertexNormals();
     appendGeometry(buf, g);
   }
   const geo = new THREE.BufferGeometry();
@@ -1185,8 +1326,7 @@ export function createGrassTuftGeo() {
 
 export const forkedTrunkGeo = createForkedTrunkGeo();
 export const broadleafCrownGeo = createBroadleafCrownGeo();
-export const pineTrunkGeo = new THREE.CylinderGeometry(0.12, 0.46, 17.5, 8);
-pineTrunkGeo.translate(0, 8.75, 0);
+export const pineTrunkGeo = createPineTrunkGeo();
 export const pineCrownGeo = createPineCrownGeo();
 export const birchTrunkGeo = createBirchTrunkGeo();
 export const birchCrownGeo = createBirchCrownGeo();
@@ -1195,18 +1335,17 @@ export const umbrellaCrownGeo = createUmbrellaCrownGeo();
 export function createCompactBushGeo() {
   const buf = { pos: [], norm: [], uv: [] };
   const rand = mulberry32(4177);
-  const count = 9;
+  const count = RT.isMobileDevice ? 6 : 8;
   for (let i = 0; i < count; i++) {
-    const ang = (i / (count - 1)) * Math.PI * 2 + rand() * 0.45;
-    const isTop = i === 0;
-    const r = isTop ? 0.04 : (0.16 + (i % 2) * 0.14 + rand() * 0.10);
-    const dx = isTop ? 0.05 : Math.cos(ang);
-    const dz = isTop ? 0.05 : Math.sin(ang);
-    const sz = isTop ? 0.78 : (0.62 + rand() * 0.22);
-    const py = isTop ? 0.62 : (0.28 + (i % 3) * 0.10 + rand() * 0.10);
-    addCuppedLeafSpray(buf, dx * r, py, dz * r, sz, rand, dx, 0.72, dz, 0.92, 0.20, true);
+    const isTop = i < 1;
+    const ang = (i / Math.max(1, count - 1)) * Math.PI * 2 + rand() * 0.55;
+    const dx = isTop ? 0.06 : Math.cos(ang);
+    const dz = isTop ? 0.06 : Math.sin(ang);
+    const elev = isTop ? 0.92 : (i % 2 === 0 ? 0.34 : 0.62);
+    const sz = isTop ? 0.72 : (0.66 + rand() * 0.22);
+    addRadiallyAnchoredSpray(buf, dx * 0.09, 0.04 + elev * 0.12, dz * 0.09, sz, rand, dx, elev, dz, 1.02, 0.22, i < 3);
   }
-  return buildVolumetricCrownGeo(buf, 0, 0.44, 0, 0.68, 0.56, 0.35, 0.52, 0.86);
+  return buildVolumetricCrownGeo(buf, 0, 0.42, 0, 0.72, 0.58, 0.35, 0.46, 0.86);
 }
 
 export const shrubGeo = createShrubGeo();
@@ -1226,6 +1365,7 @@ export const sectorBuckets = [];
 export const sectorCenters = [];
 export const sectorBounds = [];
 export const sectorProcTreeGroups = [];
+export const sectorProcBgGroups = [];
 export const sectorGlbTreeGroups = [];
 export const extraProcFolMeshes: any[] = [];
 export const extraGlbFoliageSpots: any[] = [];
@@ -1272,29 +1412,35 @@ export function updateSectorVisibility(viewX, viewZ, curSector, visRadiusOverrid
   const glbActive = !!(RT.useGlbTrees && glbTreeReady);
   const qMode = RT.qualityMode;
   const defaultDist = qMode === 'low'
-    ? 145
+    ? 88
     : (qMode === 'medium'
-      ? 185
-      : (qMode === 'high' ? (glbActive ? 132 : 195) : (glbActive ? 160 : 220)));
+      ? 118
+      : (qMode === 'high' ? (glbActive ? 132 : 135) : (glbActive ? 160 : 155)));
   const visDist = visRadiusOverride !== null ? visRadiusOverride : defaultDist;
   const visDistSq = visDist * visDist;
+  const bgDist = qMode === 'low' ? 54 : 82;
+  const bgDistSq = bgDist * bgDist;
   for (let s = 0; s < TOTAL_SECTORS; s++) {
     let show = false;
+    let distSq = 1e12;
+    const b = sectorBounds[s];
+    if (b) {
+      const dx = viewX < b.minX ? b.minX - viewX : (viewX > b.maxX ? viewX - b.maxX : 0);
+      const dz = viewZ < b.minZ ? b.minZ - viewZ : (viewZ > b.maxZ ? viewZ - b.maxZ : 0);
+      distSq = dx * dx + dz * dz;
+    } else if (sectorCenters[s]) {
+      const dx = viewX - sectorCenters[s].x, dz = viewZ - sectorCenters[s].z;
+      distSq = dx * dx + dz * dz;
+    }
     if (s < NUM_SECTORS && curSector >= 0) {
       const d = Math.min(Math.abs(s - curSector), NUM_SECTORS - Math.abs(s - curSector));
       if (d <= secRadius) show = true;
     }
-    if (!show) {
-      const b = sectorBounds[s];
-      if (b) {
-        const dx = viewX < b.minX ? b.minX - viewX : (viewX > b.maxX ? viewX - b.maxX : 0);
-        const dz = viewZ < b.minZ ? b.minZ - viewZ : (viewZ > b.maxZ ? viewZ - b.maxZ : 0);
-        show = (dx * dx + dz * dz) <= visDistSq;
-      } else {
-        show = Math.hypot(viewX - sectorCenters[s].x, viewZ - sectorCenters[s].z) <= visDist;
-      }
-    }
+    if (!show) show = distSq <= visDistSq;
     sectors[s].visible = show;
+    if (sectorProcBgGroups[s]) {
+      sectorProcBgGroups[s].visible = !glbActive && show && distSq <= bgDistSq;
+    }
   }
   if (glbActive && glbPoolUpdater) {
     glbPoolUpdater(viewX, viewZ, false);
@@ -1816,28 +1962,31 @@ for (let s = 0; s < TOTAL_SECTORS; s++) {
   }
   sectorBounds.push({ minX, maxX, minZ, maxZ });
   const procTreeGrp = new THREE.Group();
+  const procBgGrp = new THREE.Group();
   grp.add(procTreeGrp);
+  grp.add(procBgGrp);
   sectorProcTreeGroups.push(procTreeGrp);
+  sectorProcBgGroups.push(procBgGrp);
 
   spawnInstanced(procTreeGrp, forkedTrunkGeo, oakBarkMat, b.oakShadow, true);
   spawnInstanced(procTreeGrp, broadleafCrownGeo, treeCrownLeafMat, b.oakShadow, false, (c, it) => c.setRGB(0.84 * it.tint, 0.98 * it.tint, 0.70 * it.tint));
-  spawnInstanced(procTreeGrp, forkedTrunkGeo, oakBarkMat, b.oakBg, false);
-  spawnInstanced(procTreeGrp, broadleafCrownGeo, treeCrownLeafMat, b.oakBg, false, (c, it) => c.setRGB(0.84 * it.tint, 0.98 * it.tint, 0.70 * it.tint));
+  spawnInstanced(procBgGrp, forkedTrunkGeo, oakBarkMat, b.oakBg, false);
+  spawnInstanced(procBgGrp, broadleafCrownGeo, treeCrownLeafMat, b.oakBg, false, (c, it) => c.setRGB(0.84 * it.tint, 0.98 * it.tint, 0.70 * it.tint));
 
   spawnInstanced(procTreeGrp, pineTrunkGeo, pineBarkMat, b.pineShadow, true);
   spawnInstanced(procTreeGrp, pineCrownGeo, pineCrownLeafMat, b.pineShadow, false, (c, it) => c.setRGB(0.74 * it.tint, 0.92 * it.tint, 0.68 * it.tint));
-  spawnInstanced(procTreeGrp, pineTrunkGeo, pineBarkMat, b.pineBg, false);
-  spawnInstanced(procTreeGrp, pineCrownGeo, pineCrownLeafMat, b.pineBg, false, (c, it) => c.setRGB(0.74 * it.tint, 0.92 * it.tint, 0.68 * it.tint));
+  spawnInstanced(procBgGrp, pineTrunkGeo, pineBarkMat, b.pineBg, false);
+  spawnInstanced(procBgGrp, pineCrownGeo, pineCrownLeafMat, b.pineBg, false, (c, it) => c.setRGB(0.74 * it.tint, 0.92 * it.tint, 0.68 * it.tint));
 
   spawnInstanced(procTreeGrp, birchTrunkGeo, birchBarkMat, b.birchShadow, true);
   spawnInstanced(procTreeGrp, birchCrownGeo, treeCrownLeafMat, b.birchShadow, false, (c, it) => c.setRGB(0.95 * it.tint, 1.06 * it.tint, 0.66 * it.tint));
-  spawnInstanced(procTreeGrp, birchTrunkGeo, birchBarkMat, b.birchBg, false);
-  spawnInstanced(procTreeGrp, birchCrownGeo, treeCrownLeafMat, b.birchBg, false, (c, it) => c.setRGB(0.95 * it.tint, 1.06 * it.tint, 0.66 * it.tint));
+  spawnInstanced(procBgGrp, birchTrunkGeo, birchBarkMat, b.birchBg, false);
+  spawnInstanced(procBgGrp, birchCrownGeo, treeCrownLeafMat, b.birchBg, false, (c, it) => c.setRGB(0.95 * it.tint, 1.06 * it.tint, 0.66 * it.tint));
 
   spawnInstanced(procTreeGrp, umbrellaTrunkGeo, oakBarkMat, b.umbrellaShadow, true);
   spawnInstanced(procTreeGrp, umbrellaCrownGeo, treeCrownLeafMat, b.umbrellaShadow, false, (c, it) => c.setRGB(0.78 * it.tint, 0.95 * it.tint, 0.66 * it.tint));
-  spawnInstanced(procTreeGrp, umbrellaTrunkGeo, oakBarkMat, b.umbrellaBg, false);
-  spawnInstanced(procTreeGrp, umbrellaCrownGeo, treeCrownLeafMat, b.umbrellaBg, false, (c, it) => c.setRGB(0.78 * it.tint, 0.95 * it.tint, 0.66 * it.tint));
+  spawnInstanced(procBgGrp, umbrellaTrunkGeo, oakBarkMat, b.umbrellaBg, false);
+  spawnInstanced(procBgGrp, umbrellaCrownGeo, treeCrownLeafMat, b.umbrellaBg, false, (c, it) => c.setRGB(0.78 * it.tint, 0.95 * it.tint, 0.66 * it.tint));
 
   spawnInstanced(procTreeGrp, shrubGeo, treeCrownLeafMat, b.shrub, false, (c, it) => c.setRGB(0.76 * it.tint, 0.94 * it.tint, 0.64 * it.tint));
 
@@ -1847,10 +1996,10 @@ for (let s = 0; s < TOTAL_SECTORS; s++) {
   const rockBgB = b.rockBg.filter((r) => r.variant === 1);
   spawnInstanced(grp, boulderGeoA, rockMat, rockShadowA, true, (c, it) => c.setRGB(it.tint, it.tint, it.tint * 0.97));
   spawnInstanced(grp, boulderGeoB, rockMat, rockShadowB, true, (c, it) => c.setRGB(it.tint, it.tint, it.tint * 0.97));
-  spawnInstanced(grp, boulderGeoA, rockMat, rockBgA, false, (c, it) => c.setRGB(it.tint, it.tint, it.tint * 0.97));
-  spawnInstanced(grp, boulderGeoB, rockMat, rockBgB, false, (c, it) => c.setRGB(it.tint, it.tint, it.tint * 0.97));
+  spawnInstanced(procBgGrp, boulderGeoA, rockMat, rockBgA, false, (c, it) => c.setRGB(it.tint, it.tint, it.tint * 0.97));
+  spawnInstanced(procBgGrp, boulderGeoB, rockMat, rockBgB, false, (c, it) => c.setRGB(it.tint, it.tint, it.tint * 0.97));
 
-  spawnInstanced(procTreeGrp, grassTuftGeo, grassTuftMat, b.grass, false);
+  spawnInstanced(procBgGrp, grassTuftGeo, grassTuftMat, b.grass, false);
   spawnInstanced(grp, fencePostGeo, woodFenceMat, b.fence, true);
   spawnInstanced(grp, fenceRailGeo, woodFenceMat, b.fence, false);
   spawnInstanced(grp, fencePostGeo, railSteelMat, b.rail, false);
@@ -1884,6 +2033,7 @@ export function setUseGlbTrees(enabled: boolean) {
   if (!glbTreeReady) return;
   for (let s = 0; s < TOTAL_SECTORS; s++) {
     if (sectorProcTreeGroups[s]) sectorProcTreeGroups[s].visible = !showGlb;
+    if (sectorProcBgGroups[s] && showGlb) sectorProcBgGroups[s].visible = false;
   }
   for (let i = 0; i < extraProcFolMeshes.length; i++) {
     if (extraProcFolMeshes[i]) extraProcFolMeshes[i].visible = !showGlb;
@@ -9321,7 +9471,7 @@ waterSplashPoints.visible = false;
 scene.add(waterSplashPoints);
 
 // Low swirling ground fog wisps visible in headlights & moonlight
-export const MIST_COUNT = RT.isMobileDevice ? 55 : 110;
+export const MIST_COUNT = RT.isMobileDevice ? 28 : 48;
 export const fogMistGeo = new THREE.BufferGeometry();
 export const fogMistPos = new Float32Array(MIST_COUNT * 3), fogMistSeeds = new Float32Array(MIST_COUNT * 3);
 for (let i = 0; i < MIST_COUNT; i++) {
@@ -9330,7 +9480,7 @@ for (let i = 0; i < MIST_COUNT; i++) {
   fogMistSeeds[i * 3 + 2] = (Math.random() - 0.5) * 90;
 }
 fogMistGeo.setAttribute('position', new THREE.BufferAttribute(fogMistPos, 3));
-export const fogMistMat = new THREE.PointsMaterial({ map: generateSoftParticleTexture(), size: 34, sizeAttenuation: true, transparent: true, opacity: 0.11, depthWrite: false, fog: false, color: 0x94a3b8 });
+export const fogMistMat = new THREE.PointsMaterial({ map: generateSoftParticleTexture(), size: 24, sizeAttenuation: true, transparent: true, opacity: 0.11, depthWrite: false, fog: false, color: 0x94a3b8 });
 export const fogMistPoints = new THREE.Points(fogMistGeo, fogMistMat);
 fogMistPoints.frustumCulled = false;
 scene.add(fogMistPoints);

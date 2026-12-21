@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { tuneFoliageMaterial } from './textures';
-import { RT, getModelUrl, probeWebGLPerf, requestAppFullscreen } from './runtime';
+import { RT, ENABLE_GLB_HIGH_PRESETS, getModelUrl, probeWebGLPerf, requestAppFullscreen } from './runtime';
 
 export interface IntroCinematicOptions {
   keepBlackCurtainOnResolve?: boolean;
@@ -1713,10 +1713,10 @@ export function playIntroCinematic(options: IntroCinematicOptions = {}): Promise
       loadGlbVehicleInto(oncomingCar, getModelUrl(pickedTraffic[0], useLowIntroAssets), pickedTraffic[1]),
       loadGlbLanternIntoGate(),
       Promise.all([
-        loadGlbFoliage(getModelUrl('./assets/models/trees/tree.glb', useLowIntroAssets), 13.5, useLowIntroAssets ? 99 : 18, useLowIntroAssets ? 2 : 5, useLowIntroAssets ? 1.12 : 1.48, 0x62785b),
-        loadGlbFoliage(getModelUrl('./assets/models/trees/tree-2.glb', useLowIntroAssets), 14.5, useLowIntroAssets ? 99 : 18, useLowIntroAssets ? 2 : 5, useLowIntroAssets ? 1.12 : 1.48, 0x5c7256),
-        loadGlbFoliage(getModelUrl('./assets/models/trees/pine-1.glb', useLowIntroAssets), 15.0, useLowIntroAssets ? 99 : 18, useLowIntroAssets ? 2 : 4, useLowIntroAssets ? 1.12 : 1.42, 0x4b6352),
-        loadGlbFoliage(getModelUrl('./assets/models/trees/bush-1.glb', useLowIntroAssets), 1.05, useLowIntroAssets ? 99 : 8, useLowIntroAssets ? 2 : 6, useLowIntroAssets ? 1.14 : 1.56, 0x586b4e)
+        loadGlbFoliage(getModelUrl('./assets/models/trees/tree.glb', !ENABLE_GLB_HIGH_PRESETS || useLowIntroAssets), 13.5, (!ENABLE_GLB_HIGH_PRESETS || useLowIntroAssets) ? 99 : 18, (!ENABLE_GLB_HIGH_PRESETS || useLowIntroAssets) ? 2 : 5, (!ENABLE_GLB_HIGH_PRESETS || useLowIntroAssets) ? 1.12 : 1.48, 0x62785b),
+        loadGlbFoliage(getModelUrl('./assets/models/trees/tree-2.glb', !ENABLE_GLB_HIGH_PRESETS || useLowIntroAssets), 14.5, (!ENABLE_GLB_HIGH_PRESETS || useLowIntroAssets) ? 99 : 18, (!ENABLE_GLB_HIGH_PRESETS || useLowIntroAssets) ? 2 : 5, (!ENABLE_GLB_HIGH_PRESETS || useLowIntroAssets) ? 1.12 : 1.48, 0x5c7256),
+        loadGlbFoliage(getModelUrl('./assets/models/trees/pine-1.glb', !ENABLE_GLB_HIGH_PRESETS || useLowIntroAssets), 15.0, (!ENABLE_GLB_HIGH_PRESETS || useLowIntroAssets) ? 99 : 18, (!ENABLE_GLB_HIGH_PRESETS || useLowIntroAssets) ? 2 : 4, (!ENABLE_GLB_HIGH_PRESETS || useLowIntroAssets) ? 1.12 : 1.42, 0x4b6352),
+        loadGlbFoliage(getModelUrl('./assets/models/trees/bush-1.glb', !ENABLE_GLB_HIGH_PRESETS || useLowIntroAssets), 1.05, (!ENABLE_GLB_HIGH_PRESETS || useLowIntroAssets) ? 99 : 8, (!ENABLE_GLB_HIGH_PRESETS || useLowIntroAssets) ? 2 : 6, (!ENABLE_GLB_HIGH_PRESETS || useLowIntroAssets) ? 1.14 : 1.56, 0x586b4e)
       ]).then(([t1, t2, p1, b1]) => {
         if (finished) return;
         const treeEntries = [t1, t2, p1];
