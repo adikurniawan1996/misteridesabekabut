@@ -2,13 +2,15 @@
 import * as THREE from 'three';
 import { showFatalError, isMobileDevice, mulberry32, hash2D, smoothNoise2D, fbm2D, createNormalFromHeight, createTextureFromArray, generateSmoothAsphaltTextures, generateSmoothMeadowTextures, generateSmoothBarkTextures, generateBirchBarkTextures, generateRockTextures, generateMossyBrickTextures, generateShroudTextures, generateDirtGroundTextures, generateFeatheredAlphaTex, generateBambooWeaveTextures, generateWoodPlankTextures, generateRoofTileTextures, generateMusholaTextureSet, generateSwampWaterTexture, generateLeafSprayTexture, tuneFoliageMaterial, generateGrassTuftTexture, generateWaterNormalMap, generateDashboardLeatherTexture, generateSoftParticleTexture, createContactShadowMesh } from './textures';
 import { CIRCUIT_WAYPOINTS, routeCurve, ROUTE_LENGTH_M, ROAD_SAMPLES, roadFrames, LAKE_CENTER_X, LAKE_CENTER_Z, LAKE_WATER_Y, ZONES, CHECKPOINTS, getZoneAtT, smoothstep01, wrapAngle, GRID_MIN, GRID_MAX, GRID_CELL, GRID_DIM, roadGrid, naturalRollingH, HUB_CEN_X, HUB_CEN_Z, HUB_CEN_Y, HUB_NORTH_X, HUB_NORTH_Z, HUB_NORTH_Y, SWAMP_CENTER_X, SWAMP_CENTER_Z, SWAMP_WATER_Y, branchPoint, mainPtAtT, BRANCH_SPECS, BRANCH_ROADS, allBranchFrames, queryNearestRoad, WARUNG_FRAME, WARUNG_POS, isNearWarungArea, makeExploreAnchor, makeBranchAnchor, EXPLORE_ANCHORS, EXPLORE_ANCHOR_LIST, campHendraAnchor, LONE_CAMPS, GAS_STATIONS, MUSHOLA_LIST, distToSegmentXZ, isNearExploreZone, computeWorldTerrainHeight, SoundEngine, canvas, renderer, maxAniso, HD_TEX, HD_LEAF, scene, camera, skyUniforms, skyMat, skyDome, hemiLight, sunLight, dCam, warmLightSources, pooledWarmLights, setActiveSectorBuildTag, registerWarmLight, clearWarmLightsByTag, pmremGenerator, updateEnvironmentMap, TIME_PRESETS } from './world-data-audio';
-import { asphaltTex, roadMat, branchRoadMat, meadowTex, terrainMat, oakBarkTex, oakBarkMat, pineBarkTex, pineBarkMat, birchBarkTex, birchBarkMat, rockTex, rockMat, cliffWallMat, oakLeafTex, oakLeafMat, treeCrownLeafMat, pineLeafTex, pineLeafMat, pineCrownLeafMat, grassTuftTex, grassTuftMat, woodFenceMat, railSteelMat, waterNormal1, worldGroup, bridgeGroup, swampGroup, tunnelGroup, CLIFF_LAT, CLIFF_H, evalCliffSurface, appendGeometry, createForkedTrunkGeo, _shellZ, _shellOut, _shellQuat, addCuppedLeafSpray, buildVolumetricCrownGeo, createBroadleafCrownGeo, createPineCrownGeo, createBirchTrunkGeo, createBirchCrownGeo, createUmbrellaTrunkGeo, createUmbrellaCrownGeo, createShrubGeo, createBoulderGeo, createGrassTuftGeo, forkedTrunkGeo, broadleafCrownGeo, pineTrunkGeo, pineCrownGeo, birchTrunkGeo, birchCrownGeo, umbrellaTrunkGeo, umbrellaCrownGeo, shrubGeo, boulderGeoA, boulderGeoB, grassTuftGeo, fencePostGeo, fenceRailGeo, guardBeamGeo, NUM_SECTORS, NUM_BRANCH_SECTORS, TOTAL_SECTORS, sectors, sectorBuckets, sectorCenters, sectorBounds, updateSectorVisibility, solidObstacles, OBS_CELL, OBS_MIN, OBS_MAX, OBS_DIM, obsGrid, addSolidObstacle, clearSolidObstaclesByTag, resolveCircleObstacles, spawnInstanced, propRand, isInsideLake, isInsideSwamp, isInTunnelClearance, tryAddTree, addMixedTree, addShrub, addGroundedGrass, addRockCluster, isOuterBuiltCorridor, mossyBrickTex, gapuraStoneMat, gapuraTrimMat, gapuraMossMat, gapuraVineMat, gapuraLanternMat, gpPlinthGeo, gpPedestalGeo, gpColGeo, gpCollarGeo, gpCorbelTopGeo, gpTier1Geo, gpTier2Geo, gpFinialGeo, gpBracketGeo, gpKalaGeo, gpLanternHousingGeo, gpLanternCoreGeo, gpMossPadGeo, gpVinePlaneGeo, addGapuraRootTube, timberGapuraMat, dockLanternMat, GAPURA_CONFIGS, createGapuraSignTexture, addGapuraSignPlaque, checkpointArches, createMbahFaceTexture, createLurikClothTexture, mbahChestMesh, mbahHeadGroup, warungGroup, exploreZones, HIDING_SPOTS, NOISE_TRAPS, walkBoxes, colonialHouses, colonialDoors, colonialProps, villageDoorObj, rakaHazardMats, dirtTex, featherAlphaTex, bambooTex, plankTex, roofTileTex, expWoodMat, expRoofMat, expRoofSlateMat, expRoofThatchMat, expDirtMat, expWallMat, expWallLimeMat, expPlankMat, expWallDarkPlankMat, expStoneWellMat, expPuddleMat, registerWalkBox, resolveWalkBoxes, addWorldWallCollider, addDirtTrailToAnchor, buildVillageHouse, addHidingBush, addNoiseTrap, addVillageFenceLine, expPt, randomLootSpots, ZONE_SHORT_NAMES, pondokCandidates, villageKeyCandidates, villageItem1Candidates, villageItem2Candidates, villageLockedSpot, pierCandidates, pierDeckRef, rakaItemSpot, villageCampFires, addCampfireProp, rakaEndNpc, buildCenterSettlement, vSouthGroup, vMidGroup, vNorthGroup, NPCS, npcCampGroups, sharedNpcFaceTex, sharedNpcSkinMat, sharedNpcFaceMat, sharedNpcHairMat, createVillagerNPC, addLoneForestCamp, gasStationGroups, musholaZones, makeCorrugatedTinTex, makeStripedTarpTex, tinRustMat, tinGalvMat, tarpBlueMat, tarpRedMat, graveyardStoneMat, ironRustMat, industrialConcreteMat, teaHedgeMat, townWallCremaMat, townWallTealMat, createZoneBase, buildTownHouse, buildStreetLampRow, loadedSectorScripts, SECTOR_META, activeOuterSectorKey, activeOuterSectorGroup, activeOuterSectorDispose, activeSectorInteractables, disposeGroupHierarchy, unloadActiveOuterSector, sectorApi, loadOuterSector, getSectorKeyForBranch, SECTOR_BORDER_GATES, sampleGroundLocalY, sampleMinGroundLocalY, sampleVisualTerrainSurfaceY, fallenTreeObj, landslideObj, shovelPickup, chainsawPickup, CLUES, clueRingMat, clueRiskRingMat, clueBeamMat, clueRiskBeamMat, keyRingMat, makeItemLabelTex, createRealisticKeyModel, createRealisticClueModel, villageKeyItem, randomizeHorrorLoot, GHOSTS, shroudTex, pocongBaseMat, pocongRagMatBase, pocongTieMatBase, generatePocongFaceTexture, pocongFaceTexPool, pocongEyeColors, redGlowCanvas, rgCtx, rgGrad, redGlowTex, pocongPts, pocongBodyGeo, pocongTieGeos, pocongRagGeo, pocongFaceGeo, pocongEyeGeo, pocongHaloGeo, pocongMouthGeo, createPocongEntity, setPocongVariant, GHOST_BASE_TS, randomizeRoadGhosts, hunterPocong, trafficCars, createTrafficCar, DUST_COUNT, dustGeo, dustPos, dustSeeds, dustMat, dustPoints, MIST_COUNT, fogMistGeo, fogMistPos, fogMistSeeds, fogMistMat, fogMistPoints, sunRayUniforms, sunRayMat, sunRayGroup, sunShafts, SUN_RAY_COUNT, RAY_SPAN, RAY_HALF, rayPlaneGeo, rayRand, _sunDirNorm, _sunRayQuat, glbVehicleSystem, glbSharedItemAssets } from './world-geometry';
+import { asphaltTex, roadMat, branchRoadMat, meadowTex, terrainMat, oakBarkTex, oakBarkMat, pineBarkTex, pineBarkMat, birchBarkTex, birchBarkMat, rockTex, rockMat, cliffWallMat, oakLeafTex, oakLeafMat, treeCrownLeafMat, pineLeafTex, pineLeafMat, pineCrownLeafMat, grassTuftTex, grassTuftMat, woodFenceMat, railSteelMat, waterNormal1, worldGroup, bridgeGroup, swampGroup, tunnelGroup, CLIFF_LAT, CLIFF_H, evalCliffSurface, appendGeometry, createForkedTrunkGeo, _shellZ, _shellOut, _shellQuat, addCuppedLeafSpray, buildVolumetricCrownGeo, createBroadleafCrownGeo, createPineCrownGeo, createBirchTrunkGeo, createBirchCrownGeo, createUmbrellaTrunkGeo, createUmbrellaCrownGeo, createShrubGeo, createBoulderGeo, createGrassTuftGeo, forkedTrunkGeo, broadleafCrownGeo, pineTrunkGeo, pineCrownGeo, birchTrunkGeo, birchCrownGeo, umbrellaTrunkGeo, umbrellaCrownGeo, shrubGeo, boulderGeoA, boulderGeoB, grassTuftGeo, fencePostGeo, fenceRailGeo, guardBeamGeo, NUM_SECTORS, NUM_BRANCH_SECTORS, TOTAL_SECTORS, sectors, sectorBuckets, sectorCenters, sectorBounds, updateSectorVisibility, solidObstacles, OBS_CELL, OBS_MIN, OBS_MAX, OBS_DIM, obsGrid, addSolidObstacle, clearSolidObstaclesByTag, resolveCircleObstacles, spawnInstanced, propRand, isInsideLake, isInsideSwamp, isInTunnelClearance, tryAddTree, addMixedTree, addShrub, addGroundedGrass, addRockCluster, isOuterBuiltCorridor, mossyBrickTex, gapuraStoneMat, gapuraTrimMat, gapuraMossMat, gapuraVineMat, gapuraLanternMat, gpPlinthGeo, gpPedestalGeo, gpColGeo, gpCollarGeo, gpCorbelTopGeo, gpTier1Geo, gpTier2Geo, gpFinialGeo, gpBracketGeo, gpKalaGeo, gpLanternHousingGeo, gpLanternCoreGeo, gpMossPadGeo, gpVinePlaneGeo, addGapuraRootTube, timberGapuraMat, dockLanternMat, GAPURA_CONFIGS, createGapuraSignTexture, addGapuraSignPlaque, checkpointArches, createMbahFaceTexture, createLurikClothTexture, mbahChestMesh, mbahHeadGroup, warungGroup, exploreZones, HIDING_SPOTS, NOISE_TRAPS, walkBoxes, colonialHouses, colonialDoors, colonialProps, villageDoorObj, rakaHazardMats, dirtTex, featherAlphaTex, bambooTex, plankTex, roofTileTex, expWoodMat, expRoofMat, expRoofSlateMat, expRoofThatchMat, expDirtMat, expWallMat, expWallLimeMat, expPlankMat, expWallDarkPlankMat, expStoneWellMat, expPuddleMat, registerWalkBox, resolveWalkBoxes, addWorldWallCollider, addDirtTrailToAnchor, buildVillageHouse, addHidingBush, addNoiseTrap, addVillageFenceLine, expPt, randomLootSpots, ZONE_SHORT_NAMES, pondokCandidates, villageKeyCandidates, villageItem1Candidates, villageItem2Candidates, villageLockedSpot, pierCandidates, pierDeckRef, rakaItemSpot, villageCampFires, addCampfireProp, rakaEndNpc, buildCenterSettlement, vSouthGroup, vMidGroup, vNorthGroup, NPCS, npcCampGroups, sharedNpcFaceTex, sharedNpcSkinMat, sharedNpcFaceMat, sharedNpcHairMat, createVillagerNPC, addLoneForestCamp, gasStationGroups, musholaZones, makeCorrugatedTinTex, makeStripedTarpTex, tinRustMat, tinGalvMat, tarpBlueMat, tarpRedMat, graveyardStoneMat, ironRustMat, industrialConcreteMat, teaHedgeMat, townWallCremaMat, townWallTealMat, createZoneBase, buildTownHouse, buildStreetLampRow, loadedSectorScripts, SECTOR_META, activeOuterSectorKey, activeOuterSectorGroup, activeOuterSectorDispose, activeSectorInteractables, disposeGroupHierarchy, unloadActiveOuterSector, sectorApi, loadOuterSector, getSectorKeyForBranch, SECTOR_BORDER_GATES, sampleGroundLocalY, sampleMinGroundLocalY, sampleVisualTerrainSurfaceY, fallenTreeObj, landslideObj, shovelPickup, chainsawPickup, CLUES, clueRingMat, clueRiskRingMat, clueBeamMat, clueRiskBeamMat, keyRingMat, makeItemLabelTex, createRealisticKeyModel, createRealisticClueModel, villageKeyItem, randomizeHorrorLoot, GHOSTS, shroudTex, pocongBaseMat, pocongRagMatBase, pocongTieMatBase, generatePocongFaceTexture, pocongFaceTexPool, pocongEyeColors, redGlowCanvas, rgCtx, rgGrad, redGlowTex, pocongPts, pocongBodyGeo, pocongTieGeos, pocongRagGeo, pocongFaceGeo, pocongEyeGeo, pocongHaloGeo, pocongMouthGeo, createPocongEntity, setPocongVariant, GHOST_BASE_TS, randomizeRoadGhosts, hunterPocong, trafficCars, createTrafficCar, DUST_COUNT, dustGeo, dustPos, dustSeeds, dustMat, dustPoints, MIST_COUNT, fogMistGeo, fogMistPos, fogMistSeeds, fogMistMat, fogMistPoints, sunRayUniforms, sunRayMat, sunRayGroup, sunShafts, SUN_RAY_COUNT, RAY_SPAN, RAY_HALF, rayPlaneGeo, rayRand, _sunDirNorm, _sunRayQuat, glbVehicleSystem, glbSharedItemAssets, updateStageBarricades } from './world-geometry';
 import { RT, requestAppFullscreen, isValidQualityMode, normalizeActiveQualityMode, saveQualityMode, QualityMode } from './runtime';
 import { setUseGlbTrees } from './world-geometry';
 import {
   clearCombatZombies,
+  collectDroppedPickup,
   dropCarriedProp,
   findNearbyThrowableProp,
+  getNearbyDroppedPickup,
   getPropDisplayName,
   pickupEnvironmentProp
 } from './combat-zombies';
@@ -1228,13 +1230,20 @@ export function getNextMissionMapTarget() {
   if (key === 'kebun_teh') {
     if (!RT.story.stage1PortalOpened) {
       const bf = BRANCH_ROADS[9]?.frames || [];
-      const fr = bf[Math.floor(bf.length * 0.14)] || EXPLORE_ANCHORS.teaEstate;
+      const fr = bf[Math.floor(bf.length * 0.22)] || EXPLORE_ANCHORS.teaEstate;
       return { x: fr.x, z: fr.z, label: 'Buka Portal Besi Kebun Teh' };
+    }
+    if (!RT.story.stage2HasValveWheel) {
+      const bf = BRANCH_ROADS[9]?.frames || [];
+      const fr = bf[Math.floor(bf.length * 0.44)] || EXPLORE_ANCHORS.teaEstate;
+      return { x: fr.x, z: fr.z, label: 'Cari Katup Roda di Gubuk Panen' };
     }
     return {
       x: EXPLORE_ANCHORS.teaEstate.x,
       z: EXPLORE_ANCHORS.teaEstate.z,
-      label: RT.story.stage1WarehouseOfficePrized ? 'Ambil Surat Jalan (Kantor Gudang)' : 'Congkel Kantor Gudang Teh'
+      label: !RT.story.stage2BoilerDepressurized
+        ? 'Matikan Ketel Uap di Gudang Teh'
+        : (RT.story.stage1WarehouseOfficePrized ? 'Ambil Surat Jalan (Kantor Gudang)' : 'Congkel Kantor Gudang Teh')
     };
   }
   if (key === 'kuburan') {
@@ -1243,7 +1252,19 @@ export function getNextMissionMapTarget() {
       const tf = roadFrames[Math.floor(ROAD_SAMPLES * 0.456)];
       return { x: tf.x, z: tf.z, label: 'Singkirkan Pohon Tumbang' };
     }
-    return { x: EXPLORE_ANCHORS.kuburanKeramat.x, z: EXPLORE_ANCHORS.kuburanKeramat.z, label: 'Periksa Cungkup Kuburan Keramat' };
+    if (!RT.story.stage3HasPendopoKey) {
+      return { x: EXPLORE_ANCHORS.bangunanKosongMakam.x, z: EXPLORE_ANCHORS.bangunanKosongMakam.z, label: 'Rebut Kunci Pendopo di Dusun Kosong' };
+    }
+    if (!RT.story.stage3PendopoRead) {
+      return { x: EXPLORE_ANCHORS.kuburanKeramat.x - 19, z: EXPLORE_ANCHORS.kuburanKeramat.z + 9, label: 'Buka Buku Daftar Nisan (Pendopo Makam)' };
+    }
+    if ((RT.story.stage3GravesMask || 0) < 7) {
+      return { x: EXPLORE_ANCHORS.kuburanKeramat.x, z: EXPLORE_ANCHORS.kuburanKeramat.z, label: 'Periksa 3 Nisan Kain Merah [1942, 1968, 1984]' };
+    }
+    if (!RT.story.stage3HasCungkupSeal) {
+      return { x: EXPLORE_ANCHORS.kuburanKeramat.x, z: EXPLORE_ANCHORS.kuburanKeramat.z - 13, label: 'Kalahkan Jagal Tanah & Ambil Segel Besi' };
+    }
+    return { x: EXPLORE_ANCHORS.kuburanKeramat.x, z: EXPLORE_ANCHORS.kuburanKeramat.z - 18, label: 'Buka Cungkup Makam Agung -> Kunci Stage 4' };
   }
   if (key === 'gardu') {
     return { x: EXPLORE_ANCHORS.garduTimur.x, z: EXPLORE_ANCHORS.garduTimur.z, label: 'Pulihkan Sakelar Gardu Timur' };
@@ -1293,12 +1314,212 @@ export function syncBiomeTabHighlightUI() {
   }
 }
 
+let devInspectStageNum: number | null = null;
+const DEV_STAGE_KEY_BY_NUM = ['', 'pasar', 'kebun_teh', 'kuburan', 'gardu', 'pabrik', 'menara', 'sekolah'];
+const DEV_STAGE_BRANCH_BY_NUM: Record<number, number> = { 1: 3, 2: 9, 3: 5, 4: 4, 5: 6, 6: 7, 7: 8 };
+const DEV_STAGE_TITLES: Record<number, string> = {
+  1: 'Stage 1: Pasar Malam',
+  2: 'Stage 2: Kebun Teh',
+  3: 'Stage 3: Kuburan Keramat',
+  4: 'Stage 4: Gardu Timur',
+  5: 'Stage 5: Pabrik Kayu',
+  6: 'Stage 6: Menara Pandang',
+  7: 'Stage 7: Sekolah 1938'
+};
+
+function syncAfterDevStoryMutation(reloadActiveSector = false) {
+  updateStageBarricades();
+  syncBiomeTabHighlightUI();
+  updateStoryUI();
+  if (mapModal && mapModal.classList.contains('open')) drawFullMap();
+  if (reloadActiveSector && window.__GAME_SECTOR_SYS) {
+    const curSec = window.__GAME_SECTOR_SYS.getActiveSectorKey();
+    if (curSec) {
+      window.__GAME_SECTOR_SYS.unloadActiveOuterSector();
+      window.__GAME_SECTOR_SYS.loadOuterSector(curSec).then(() => {
+        updateStageBarricades();
+        updateStoryUI();
+        RT.needsPausedRender = true;
+      });
+    }
+  }
+  RT.needsPausedRender = true;
+}
+
+export function devCompleteStepByKey(stageKey: string, stepIdx: number, reloadIfInside = true) {
+  if (!RT.devTeleportEnabled || !RT.story) return;
+  const s = RT.story;
+  if (stageKey === 'pasar') {
+    if (stepIdx === 0) s.visitedWarung = true;
+    else if (stepIdx === 1) { s.visitedWarung = true; s.stage1KangAsepMet = true; s.stage1HasPanelKeys = true; }
+    else if (stepIdx === 2) { s.stage1KangAsepMet = true; s.stage1HasPanelKeys = true; s.stage1PowerMask = 7; s.stage1MarketPowerOn = true; }
+    else if (stepIdx === 3) { s.stage1MarketPowerOn = true; s.stage1ReceiptRead = true; }
+    else if (stepIdx === 4) { s.hasCrowbar = true; }
+    else if (stepIdx === 5) { s.stage1CalendarRead = true; }
+    else if (stepIdx >= 6) {
+      s.stage1SafeUnlocked = true; s.stage1FrontDoorLocked = false; s.stage1HasPortalKey = true;
+      s.unlockedStage = Math.max(s.unlockedStage || 1, 2);
+      s.currentStage = Math.max(s.currentStage || 1, 2);
+    }
+  } else if (stageKey === 'kebun_teh') {
+    if (stepIdx === 0) { s.stage1HasPortalKey = true; s.stage1PortalOpened = true; }
+    else if (stepIdx === 1) { s.stage1PortalOpened = true; s.stage2WeighNoteRead = true; }
+    else if (stepIdx === 2) { s.stage1PortalOpened = true; s.stage2HasValveWheel = true; }
+    else if (stepIdx === 3) { s.stage2HasValveWheel = true; s.stage2BoilerValvesMask = 3; s.stage2BoilerDepressurized = true; }
+    else if (stepIdx === 4) { s.stage2BoilerDepressurized = true; s.hasCrowbar = true; s.stage1WarehouseOfficePrized = true; }
+    else if (stepIdx >= 5) {
+      s.stage1WarehouseOfficePrized = true; s.teaWarehouseChecked = true;
+      s.unlockedStage = Math.max(s.unlockedStage || 1, 3);
+      s.currentStage = Math.max(s.currentStage || 1, 3);
+    }
+  } else if (stageKey === 'kuburan') {
+    if (stepIdx === 0) {
+      s.hasChainsaw = true; s.treeCleared = true;
+      if (typeof fallenTreeObj !== 'undefined') fallenTreeObj.group.visible = false;
+      if (typeof chainsawPickup !== 'undefined') { chainsawPickup.collected = true; chainsawPickup.mesh.visible = false; }
+      walkBoxes.forEach((wb) => { if (wb.keyTag === 'fallen-tree-block') wb.enabled = false; });
+    } else if (stepIdx === 1) {
+      s.treeCleared = true; s.stage3RakaTraceFound = true; s.stage3HasPendopoKey = true;
+    } else if (stepIdx === 2) {
+      s.treeCleared = true; s.stage3HasPendopoKey = true; s.stage3PendopoRead = true;
+    } else if (stepIdx === 3) {
+      s.treeCleared = true; s.stage3HasPendopoKey = true; s.stage3PendopoRead = true; s.stage3GravesMask = 7;
+    } else if (stepIdx === 4) {
+      s.stage3PendopoRead = true; s.stage3GravesMask = 7; s.stage3BruteSpawned = true; s.stage3HasCungkupSeal = true;
+    } else {
+      s.treeCleared = true; s.stage3RakaTraceFound = true; s.stage3HasPendopoKey = true;
+      s.stage3PendopoRead = true; s.stage3GravesMask = 7; s.stage3BruteSpawned = true; s.stage3HasCungkupSeal = true;
+      s.cemeterySearched = true;
+      s.unlockedStage = Math.max(s.unlockedStage || 1, 4);
+      s.currentStage = Math.max(s.currentStage || 1, 4);
+    }
+  } else if (stageKey === 'gardu') {
+    s.substationFixed = true;
+    s.unlockedStage = Math.max(s.unlockedStage || 1, 5);
+    s.currentStage = Math.max(s.currentStage || 1, 5);
+  } else if (stageKey === 'pabrik') {
+    if (stepIdx === 0) {
+      s.hasShovel = true; s.landslideCleared = true;
+      if (typeof landslideObj !== 'undefined') landslideObj.group.visible = false;
+      if (typeof shovelPickup !== 'undefined') { shovelPickup.collected = true; shovelPickup.mesh.visible = false; }
+      walkBoxes.forEach((wb) => { if (wb.keyTag === 'landslide-block') wb.enabled = false; });
+    } else if (stepIdx === 1) {
+      s.hasFactoryCard = true;
+    } else {
+      s.hasFactoryCard = true; s.factoryArchiveOpened = true;
+      s.unlockedStage = Math.max(s.unlockedStage || 1, 6);
+      s.currentStage = Math.max(s.currentStage || 1, 6);
+    }
+  } else if (stageKey === 'menara') {
+    if (stepIdx === 0) s.hasTowerFuse = true;
+    else {
+      s.hasTowerFuse = true; s.towerBeaconLit = true;
+      s.unlockedStage = Math.max(s.unlockedStage || 1, 7);
+      s.currentStage = Math.max(s.currentStage || 1, 7);
+    }
+  } else if (stageKey === 'sekolah') {
+    if (stepIdx === 0) s.hasSchoolKey = true;
+    else if (stepIdx === 1) { s.hasSchoolKey = true; s.schoolArchiveRead = true; }
+    else {
+      s.hasSchoolKey = true; s.schoolArchiveRead = true;
+      document.getElementById('mission-modal')?.classList.remove('open');
+      triggerEnding();
+      return;
+    }
+  }
+  const activeKeyNow = window.__GAME_SECTOR_SYS ? window.__GAME_SECTOR_SYS.getActiveSectorKey() : null;
+  syncAfterDevStoryMutation(reloadIfInside && activeKeyNow === stageKey);
+}
+
+export function devCompleteStage(stageNum: number, reloadIfInside = true) {
+  if (!RT.devTeleportEnabled || !RT.story) return;
+  const s = RT.story;
+  if (stageNum === 1) {
+    s.visitedWarung = true; s.stage1KangAsepMet = true; s.stage1HasPanelKeys = true;
+    s.stage1PowerMask = 7; s.stage1MarketPowerOn = true; s.stage1ReceiptRead = true;
+    s.hasCrowbar = true; s.stage1CalendarRead = true; s.stage1SafeUnlocked = true;
+    s.stage1FrontDoorLocked = false; s.stage1HasPortalKey = true;
+    s.unlockedStage = Math.max(s.unlockedStage || 1, 2);
+  } else if (stageNum === 2) {
+    s.stage1HasPortalKey = true; s.stage1PortalOpened = true; s.stage2WeighNoteRead = true;
+    s.stage2HasValveWheel = true; s.stage2BoilerValvesMask = 3; s.stage2BoilerDepressurized = true;
+    s.hasCrowbar = true; s.stage1WarehouseOfficePrized = true; s.teaWarehouseChecked = true;
+    s.unlockedStage = Math.max(s.unlockedStage || 1, 3);
+  } else if (stageNum === 3) {
+    s.hasChainsaw = true; s.treeCleared = true;
+    if (typeof fallenTreeObj !== 'undefined') fallenTreeObj.group.visible = false;
+    if (typeof chainsawPickup !== 'undefined') { chainsawPickup.collected = true; chainsawPickup.mesh.visible = false; }
+    walkBoxes.forEach((wb) => { if (wb.keyTag === 'fallen-tree-block') wb.enabled = false; });
+    s.stage3RakaTraceFound = true; s.stage3HasPendopoKey = true; s.stage3PendopoRead = true;
+    s.stage3GravesMask = 7; s.stage3BruteSpawned = true; s.stage3HasCungkupSeal = true;
+    s.cemeterySearched = true;
+    s.unlockedStage = Math.max(s.unlockedStage || 1, 4);
+  } else if (stageNum === 4) {
+    s.substationFixed = true;
+    s.unlockedStage = Math.max(s.unlockedStage || 1, 5);
+  } else if (stageNum === 5) {
+    s.hasShovel = true; s.landslideCleared = true;
+    if (typeof landslideObj !== 'undefined') landslideObj.group.visible = false;
+    if (typeof shovelPickup !== 'undefined') { shovelPickup.collected = true; shovelPickup.mesh.visible = false; }
+    walkBoxes.forEach((wb) => { if (wb.keyTag === 'landslide-block') wb.enabled = false; });
+    s.hasFactoryCard = true; s.factoryArchiveOpened = true;
+    s.unlockedStage = Math.max(s.unlockedStage || 1, 6);
+  } else if (stageNum === 6) {
+    s.hasTowerFuse = true; s.towerBeaconLit = true;
+    s.unlockedStage = Math.max(s.unlockedStage || 1, 7);
+  } else if (stageNum === 7) {
+    s.hasSchoolKey = true; s.schoolArchiveRead = true;
+    s.unlockedStage = 7;
+  }
+  const activeKeyNow = window.__GAME_SECTOR_SYS ? window.__GAME_SECTOR_SYS.getActiveSectorKey() : null;
+  syncAfterDevStoryMutation(reloadIfInside && activeKeyNow === DEV_STAGE_KEY_BY_NUM[stageNum]);
+}
+
+export function devSelectOrUnlockStage(targetStage: number, shouldTeleport = true) {
+  if (!RT.devTeleportEnabled || !RT.story) return;
+  const clamped = Math.max(1, Math.min(7, targetStage));
+  for (let i = 1; i < clamped; i++) devCompleteStage(i, false);
+  RT.story.unlockedStage = Math.max(RT.story.unlockedStage || 1, clamped);
+  RT.story.currentStage = clamped;
+  devInspectStageNum = clamped;
+  syncAfterDevStoryMutation(false);
+  RT.sound?.playUnlock?.();
+
+  if (shouldTeleport) {
+    if (RT.player.onFoot) enterCarFromFoot();
+    document.getElementById('mission-modal')?.classList.remove('open');
+    toggleModeModal(false);
+    toggleFullMap(false);
+    const bid = DEV_STAGE_BRANCH_BY_NUM[clamped];
+    const br = BRANCH_ROADS[bid];
+    if (br && br.frames && br.frames.length > 0) {
+      const f = br.frames[Math.floor(0.14 * (br.frames.length - 1))];
+      teleportToRoadFrame(f, DEV_STAGE_TITLES[clamped] || `Stage ${clamped}`);
+    }
+    showToast(`🛠️ Stage ${clamped} dibuka & teleport ke pintu masuk!`);
+  } else {
+    showToast(`🔓 Stage 1–${clamped} dibuka! Silakan lanjut atau selesaikan misi.`);
+  }
+}
+
+export function devUnlockAllStages() {
+  if (!RT.devTeleportEnabled || !RT.story) return;
+  for (let i = 1; i <= 7; i++) devCompleteStage(i, false);
+  RT.story.unlockedStage = 7;
+  RT.story.currentStage = 7;
+  devInspectStageNum = 7;
+  syncAfterDevStoryMutation(true);
+  RT.sound?.playCheckpointChime?.();
+  showToast('🔓 Mode Dev: Semua Stage (1–7), Misi & Peralatan dibuka!');
+}
+
 export function setDevTeleportEnabled(enabled) {
   RT.devTeleportEnabled = !!enabled;
   document.body.classList.toggle('dev-mode-on', RT.devTeleportEnabled);
   if (!RT.devTeleportEnabled) {
     mapHoverFrame = null;
     RT.devManualTimeOverride = false;
+    devInspectStageNum = null;
   }
   const btnTimeEl = document.getElementById('btn-time');
   if (btnTimeEl) btnTimeEl.style.display = RT.devTeleportEnabled ? '' : 'none';
@@ -1319,6 +1540,7 @@ export function setDevTeleportEnabled(enabled) {
       : 'Klik tab bioma di bawah untuk menyorot posisinya di peta (klik lagi untuk matikan sorotan). Panah cyan-emas = Posisi Kamu.';
     mHint.style.color = RT.devTeleportEnabled ? '#fde68a' : '#a3b5aa';
   }
+  updateStoryUI();
   if (mapModal.classList.contains('open')) drawFullMap();
 }
 
@@ -1610,6 +1832,18 @@ RT.story = {
   stage1HasPortalKey: false,
   stage1PortalOpened: false,
   stage1WarehouseOfficePrized: false,
+  stage2WeighNoteRead: false,
+  stage2HasValveWheel: false,
+  stage2BoilerValvesMask: 0,
+  stage2BoilerDepressurized: false,
+  stage2RakaTraceFound: false,
+  stage3RakaTraceFound: false,
+  stage3MedkitTaken: false,
+  stage3HasPendopoKey: false,
+  stage3PendopoRead: false,
+  stage3GravesMask: 0,
+  stage3BruteSpawned: false,
+  stage3HasCungkupSeal: false,
   sompralCount: 0,
   stage1PowerMask: 0,
   stage1MarketPowerOn: false,
@@ -1763,7 +1997,13 @@ export function renderInventoryContent() {
   if (RT.story.stage1HasPanelKeys) items.push({ title: '🔑 Kunci Rumah Panel Pasar', meta: 'Kunci • Pasar Malam', desc: 'Membuka pintu gembok Rumah Indische, Kios Pak Wira, dan Ruang Genset Bianglala.' });
   if (RT.story.hasCrowbar) items.push({ title: '🧰 Linggis Besi', meta: 'Alat • Stage 1–2', desc: 'Untuk mencongkel pintu kayu berpaku rapat di Gudang Kebun Teh.' });
   if (RT.story.stage1HasPortalKey) items.push({ title: '🔑 Kunci Portal Kebun Teh', meta: RT.story.stage1PortalOpened ? 'Terpakai ✓' : 'Kunci Sektor', desc: 'Membuka gembok rantai portal besi Perkebunan Teh Atas (Stage 2).' });
-  if (RT.story.hasChainsaw) items.push({ title: '🪚 Gergaji Mesin', meta: RT.story.treeCleared ? 'Terpakai ✓' : 'Alat Berat', desc: 'Memotong batang pohon tumbang penghalang jalur utama Lembah Timur.' });
+  if (RT.story.stage2HasValveWheel) items.push({ title: '⚙️ Katup Roda Besi Boiler', meta: RT.story.stage2BoilerDepressurized ? 'Terpasang ✓' : 'Alat • Stage 2', desc: 'Dipasang pada Mesin Ketel Uap Gudang Teh untuk memutus semburan uap panas.' });
+  if (RT.story.stage2RakaTraceFound) items.push({ title: '⌚ Jam Tangan Retak Raka', meta: 'Jejak Raka • Stage 2', desc: 'Tali kulitnya putus di lantai Gudang Pengeringan Teh — bukti Raka sempat dibawa ke sini.' });
+  if (RT.story.hasChainsaw) items.push({ title: '🪚 Gergaji Mesin', meta: RT.story.treeCleared ? 'Senjata Berat [3]' : 'Alat Berat [3]', desc: 'Memotong batang pohon tumbang Lembah Timur & ditebaskan ke mutan (tekan [3] saat jalan kaki).' });
+  if (RT.story.stage3RakaTraceFound) items.push({ title: '🪪 Dompet & Foto Raka', meta: 'Jejak Raka • Stage 3', desc: 'Tercecer di teras Rumah Batu Dusun Kosong — berisi sobekan catatan menuju Pendopo Juru Kunci.' });
+  if (RT.story.stage3HasPendopoKey) items.push({ title: '🔑 Kunci Pendopo Juru Kunci', meta: RT.story.stage3PendopoRead ? 'Terpakai ✓' : 'Kunci • Kuburan', desc: 'Membuka kotak Buku Daftar Nisan di Pendopo Juru Kunci Kompleks Makam Keramat.' });
+  if (RT.story.stage3HasCungkupSeal) items.push({ title: '🗝️ Segel Besi Cungkup Makam', meta: RT.story.cemeterySearched ? 'Terpakai ✓' : 'Segel • Kuburan', desc: 'Direbut dari Jagal Tanah Asimetris untuk membuka kotak besi di bawah Cungkup Makam Agung.' });
+  if (RT.story.cemeterySearched) items.push({ title: '🔑 Kunci Gerbang Gardu Timur', meta: RT.story.substationFixed ? 'Terpakai ✓' : 'Kunci Sektor 4', desc: 'Didapat dari Cungkup Agung untuk mengakses Terowongan & Gardu Listrik Timur (Stage 4).' });
   if (RT.story.hasShovel) items.push({ title: '⛏️ Sekop & Linggis Tebing', meta: RT.story.landslideCleared ? 'Terpakai ✓' : 'Alat Berat', desc: 'Membersihkan batu longsoran di Jurang Tebing Sempit.' });
   if (villageKeyItem.collected) items.push({ title: '🗝️ Kunci Rumah Tetua', meta: 'Kunci Kampung', desc: 'Membuka pintu rumah tergembok di Perkampungan Tua.' });
   if (RT.story.hasFactoryCard) items.push({ title: '🪪 Kartu Akses Mandor', meta: 'Kartu • Pabrik', desc: 'Membuka loker arsip besi di Hanggar Blok D Pabrik Kayu Tua.' });
@@ -2033,9 +2273,10 @@ armMesh.rotation.set(Math.PI * 0.46, -0.18, 0.32);
 armMesh.position.set(-0.075, -0.075, 0.16);
 povFlashlightGroup.add(armMesh);
 
-// Contoured back-of-hand & palm wrapping seamlessly into grip
-const handPalm = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.046, 0.082), skinMat);
-handPalm.position.set(-0.024, -0.008, 0.026);
+// Contoured back-of-hand & palm wrapping seamlessly into grip (rounded sculpted anatomy)
+const handPalm = new THREE.Mesh(new THREE.SphereGeometry(0.038, 16, 12), skinMat);
+handPalm.scale.set(0.82, 0.68, 1.18);
+handPalm.position.set(-0.022, -0.008, 0.026);
 handPalm.rotation.set(0.08, -0.12, 0.14);
 povFlashlightGroup.add(handPalm);
 
@@ -2080,18 +2321,93 @@ for (let fi = 0; fi < 4; fi++) {
 povFlashlightGroup.visible = false;
 camera.add(povFlashlightGroup);
 
-// POV Right Hand Holding Forged Crowbar ("Linggis Besi") + POV Held Throw Object Preview
-export const povCrowbarGroup = new THREE.Group();
-povCrowbarGroup.position.set(0.22, -0.22, -0.40);
-povCrowbarGroup.rotation.set(0.18, -0.22, 0.12);
+// POV Right Hand Holding Forged Crowbar ("Linggis Besi") + Organic Unarmed Fist + POV Held Throw Object Preview
+export const povFistGroup = new THREE.Group();
+povFistGroup.position.set(0.21, -0.18, -0.37);
+povFistGroup.rotation.set(0.16, -0.22, 0.14);
 {
-  const rArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.034, 0.27, 8, 12), skinMat);
+  const fCuffMat = new THREE.MeshStandardMaterial({ color: 0x22262e, roughness: 0.90 });
+  const handRoot = new THREE.Group();
+
+  // Tapered organic forearm extending smoothly from wrist toward bottom-right elbow
+  const fArm = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.042, 0.30, 18), skinMat);
+  fArm.rotation.set(Math.PI * 0.45, 0.16, -0.24);
+  fArm.position.set(0.068, -0.088, 0.175);
+  handRoot.add(fArm);
+  const fWrist = new THREE.Mesh(new THREE.SphereGeometry(0.031, 14, 12), skinMat);
+  fWrist.scale.set(1.06, 0.78, 1.0);
+  fWrist.position.set(0.015, -0.018, 0.044);
+  handRoot.add(fWrist);
+  // Rolled dark jacket cuff tucked far back near the elbow edge
+  const fSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.043, 0.048, 0.14, 16), fCuffMat);
+  fSleeve.rotation.set(Math.PI * 0.45, 0.16, -0.24);
+  fSleeve.position.set(0.106, -0.146, 0.285);
+  handRoot.add(fSleeve);
+
+  // Smooth anatomical back-of-hand & rounded clenched fist (zero boxy edges)
+  const fPalm = new THREE.Mesh(new THREE.SphereGeometry(0.042, 18, 14), skinMat);
+  fPalm.scale.set(0.94, 0.66, 1.12);
+  fPalm.position.set(0.0, 0.0, 0.0);
+  handRoot.add(fPalm);
+  const fKnuckleBridge = new THREE.Mesh(new THREE.CapsuleGeometry(0.016, 0.048, 10, 14), skinMat);
+  fKnuckleBridge.rotation.z = Math.PI * 0.5;
+  fKnuckleBridge.position.set(0.0, 0.011, -0.034);
+  handRoot.add(fKnuckleBridge);
+
+  // 4 curled fingers with knuckle ridge + curved phalanges
+  const fingerOffsets = [
+    { x: -0.024, y: 0.008, z: -0.044, s: 1.02 },
+    { x: -0.008, y: 0.010, z: -0.047, s: 1.06 },
+    { x: 0.009, y: 0.008, z: -0.045, s: 1.00 },
+    { x: 0.025, y: 0.003, z: -0.040, s: 0.88 }
+  ];
+  for (let fi = 0; fi < fingerOffsets.length; fi++) {
+    const f = fingerOffsets[fi];
+    const knk = new THREE.Mesh(new THREE.SphereGeometry(0.0115 * f.s, 10, 8), skinMat);
+    knk.position.set(f.x, f.y + 0.005, f.z + 0.008);
+    handRoot.add(knk);
+    const prox = new THREE.Mesh(new THREE.CapsuleGeometry(0.010 * f.s, 0.020 * f.s, 8, 10), skinMat);
+    prox.rotation.set(Math.PI * 0.42, 0, 0);
+    prox.position.set(f.x, f.y - 0.003, f.z - 0.004);
+    handRoot.add(prox);
+    const curl = new THREE.Mesh(new THREE.CapsuleGeometry(0.0092 * f.s, 0.018 * f.s, 8, 10), skinMat);
+    curl.rotation.set(-Math.PI * 0.34, 0, 0);
+    curl.position.set(f.x, f.y - 0.016, f.z + 0.003);
+    handRoot.add(curl);
+  }
+  // Organic tucked thumb gripping across index/middle fingers
+  const fThumbBase = new THREE.Mesh(new THREE.CapsuleGeometry(0.012, 0.028, 8, 10), skinMat);
+  fThumbBase.rotation.set(0.55, 0.32, 0.48);
+  fThumbBase.position.set(-0.032, 0.002, -0.006);
+  handRoot.add(fThumbBase);
+  const fThumbTip = new THREE.Mesh(new THREE.CapsuleGeometry(0.0105, 0.026, 8, 10), skinMat);
+  fThumbTip.rotation.set(0.18, 0.18, Math.PI * 0.46);
+  fThumbTip.position.set(-0.016, 0.016, -0.024);
+  handRoot.add(fThumbTip);
+
+  povFistGroup.add(handRoot);
+}
+povFistGroup.visible = false;
+camera.add(povFistGroup);
+
+export const povCrowbarGroup = new THREE.Group();
+povCrowbarGroup.position.set(0.24, -0.19, -0.36);
+povCrowbarGroup.rotation.set(0.24, -0.26, 0.16);
+{
+  const rArm = new THREE.Mesh(new THREE.CylinderGeometry(0.029, 0.040, 0.29, 16), skinMat);
   rArm.rotation.set(Math.PI * 0.45, 0.14, -0.26);
   rArm.position.set(0.068, -0.095, 0.16);
   povCrowbarGroup.add(rArm);
-  const rPalm = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.048, 0.074), skinMat);
+  const rPalm = new THREE.Mesh(new THREE.SphereGeometry(0.038, 16, 12), skinMat);
+  rPalm.scale.set(0.84, 0.68, 1.12);
   rPalm.position.set(0.012, -0.012, 0.024);
   povCrowbarGroup.add(rPalm);
+  for (let fi = 0; fi < 4; fi++) {
+    const fWrap = new THREE.Mesh(new THREE.TorusGeometry(0.020, 0.0082, 8, 12, Math.PI * 0.95), skinMat);
+    fWrap.position.set(0.004, 0.004 + fi * 0.015, -0.004 - fi * 0.005);
+    fWrap.rotation.set(Math.PI * 0.45, 0.1, Math.PI * 0.55);
+    povCrowbarGroup.add(fWrap);
+  }
 
   const cbIronMat = new THREE.MeshStandardMaterial({ color: 0x4b1d1c, roughness: 0.72, metalness: 0.35 });
   const cbSteelMat = new THREE.MeshStandardMaterial({ color: 0x525a64, roughness: 0.58, metalness: 0.52 });
@@ -2119,10 +2435,10 @@ povCrowbarGroup.rotation.set(0.18, -0.22, 0.12);
       }
     }
     const tiltPivot = new THREE.Group();
-    tiltPivot.position.set(0.012, 0.16, -0.07);
-    tiltPivot.rotation.set(-0.32, 0, 0);
+    tiltPivot.position.set(0.010, 0.19, -0.09);
+    tiltPivot.rotation.set(-0.36, 0.08, -0.06);
     const barMesh = tpl.clone(true);
-    barMesh.scale.setScalar(0.76);
+    barMesh.scale.setScalar(0.84);
     barMesh.rotation.set(0, 0, -Math.PI * 0.5); // Gooseneck hook points forward-upward
     tiltPivot.add(barMesh);
     povCrowbarGroup.add(tiltPivot);
@@ -2132,6 +2448,53 @@ povCrowbarGroup.rotation.set(0.18, -0.22, 0.12);
 }
 povCrowbarGroup.visible = false;
 camera.add(povCrowbarGroup);
+
+// POV Right Hand Holding Powered Chainsaw ("Gergaji Mesin")
+export const povChainsawGroup = new THREE.Group();
+povChainsawGroup.position.set(0.24, -0.22, -0.44);
+povChainsawGroup.rotation.set(0.12, -0.18, 0.08);
+{
+  const rArm = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.041, 0.29, 14), skinMat);
+  rArm.rotation.set(Math.PI * 0.45, 0.14, -0.24);
+  rArm.position.set(0.072, -0.092, 0.17);
+  povChainsawGroup.add(rArm);
+  const rPalm = new THREE.Mesh(new THREE.SphereGeometry(0.040, 14, 10), skinMat);
+  rPalm.scale.set(0.88, 0.68, 1.12);
+  rPalm.position.set(0.014, -0.014, 0.028);
+  povChainsawGroup.add(rPalm);
+
+  // Fallback procedural chainsaw until GLB finishes loading
+  const sawBodyMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.52, metalness: 0.24 });
+  const sawSteelMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.42, metalness: 0.72 });
+  const fbBody = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.14, 0.24), sawBodyMat);
+  fbBody.position.set(0.0, 0.01, -0.04);
+  fbBody.userData.isFallbackChainsaw = true;
+  povChainsawGroup.add(fbBody);
+  const fbBar = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.075, 0.36), sawSteelMat);
+  fbBar.position.set(0.0, 0.015, -0.32);
+  fbBar.userData.isFallbackChainsaw = true;
+  povChainsawGroup.add(fbBar);
+
+  const applyPovChainsawGlb = (tpl) => {
+    if (!tpl) return;
+    for (let i = povChainsawGroup.children.length - 1; i >= 0; i--) {
+      if (povChainsawGroup.children[i].userData?.isFallbackChainsaw) {
+        povChainsawGroup.remove(povChainsawGroup.children[i]);
+      }
+    }
+    const holder = new THREE.Group();
+    holder.position.set(0.0, 0.02, -0.14);
+    holder.rotation.set(0.04, Math.PI * 0.5, 0.02);
+    const mesh = tpl.clone(true);
+    mesh.scale.setScalar(0.54);
+    holder.add(mesh);
+    povChainsawGroup.add(holder);
+  };
+  if (glbSharedItemAssets.chainsawTemplate) applyPovChainsawGlb(glbSharedItemAssets.chainsawTemplate);
+  else glbSharedItemAssets.onChainsawReady = applyPovChainsawGlb;
+}
+povChainsawGroup.visible = false;
+camera.add(povChainsawGroup);
 
 export const povCarriedGroup = new THREE.Group();
 povCarriedGroup.position.set(0.21, -0.22, -0.48);
@@ -2808,6 +3171,8 @@ export function enterCarFromFoot() {
   flashlightBounce.intensity = 0;
   povFlashlightGroup.visible = false;
   povCrowbarGroup.visible = false;
+  povChainsawGroup.visible = false;
+  povFistGroup.visible = false;
   deactivateHunterPocong();
   RT.sound?.setGhostWhisper?.(0);
   exteriorBodyGroup.visible = false;
@@ -2888,6 +3253,11 @@ export function getAvailableAction() {
         return { type: RT.story.hasShovel ? 'clear-landslide' : 'inspect-landslide', label: RT.story.hasShovel ? '⛏️ Bersihkan Longsoran Tebing' : 'Periksa Longsoran Tebing' };
       }
     }
+    // Dropped key / item from a defeated NPC
+    const npcDropItem = getNearbyDroppedPickup(RT.player.x, RT.player.z, RT.player.y, 2.7);
+    if (npcDropItem) {
+      return { type: 'pickup-npc-drop', dropItem: npcDropItem, label: npcDropItem.label };
+    }
     // Key pickup
     if (RT.story.mode === 'horror' && !villageKeyItem.collected && Math.hypot(RT.player.x - villageKeyItem.x, RT.player.z - villageKeyItem.z) < 2.6) {
       return { type: 'take-key', label: 'Ambil Kunci Rumah Tetua' };
@@ -2931,12 +3301,13 @@ export function getAvailableAction() {
     let nearNpc = null, nearNpcDist = 4.5;
     for (let i = 0; i < NPCS.length; i++) {
       const n = NPCS[i];
+      if (n.hitState && n.hitState !== 'idle') continue;
       const nd = Math.hypot(RT.player.x - n.x, RT.player.z - n.z);
       if (nd < nearNpcDist) { nearNpcDist = nd; nearNpc = n; }
     }
     const distMbah = Math.hypot(RT.player.x - _mbahWorldPos.x, RT.player.z - _mbahWorldPos.z);
     const distCar = Math.hypot(RT.player.x - RT.car.x, RT.player.z - RT.car.z);
-    if (distMbah < 4.8) return { type: 'talk-mbah', label: 'Ngobrol dengan Mbah Sari' };
+    if (distMbah < 4.8 && !RT.mbahDown) return { type: 'talk-mbah', label: 'Ngobrol dengan Mbah Sari' };
     if (nearNpc) return { type: 'talk-npc', npc: nearNpc, label: `Ngobrol dengan ${nearNpc.name}` };
     if (distCar < 4.4) {
       if (RT.player.carryingFullBottle) return { type: 'enter-car', label: 'Tuang Botol Bensin & Masuk Mobil' };
@@ -2980,6 +3351,7 @@ export function executeAction(act) {
   else if (act.type === 'enter-car') enterCarFromFoot();
   else if (act.type === 'talk-mbah') startWarungDialogue();
   else if (act.type === 'talk-npc' && act.npc) startNpcDialogue(act.npc);
+  else if (act.type === 'pickup-npc-drop' && act.dropItem) collectDroppedPickup(act.dropItem);
   else if (act.type === 'take-chainsaw') {
     RT.story.hasChainsaw = true;
     if (typeof chainsawPickup !== 'undefined') {
@@ -2987,7 +3359,8 @@ export function executeAction(act) {
       chainsawPickup.mesh.visible = false;
     }
     RT.sound.playUnlock();
-    showSubtitle('Pengemudi', '"Gergaji mesin! Ini cukup kuat untuk memotong pohon tumbang yang menutup jalan Lembah Timur."', null, 4.8);
+    showToast('🪚 Gergaji Mesin diambil! Tekan [3] saat jalan kaki untuk dipakai bertarung!');
+    showSubtitle('Pengemudi', '"Gergaji mesin! Kuat untuk memotong pohon tumbang Lembah Timur—dan bisa diayunkan menebas monster mutan lewat tombol [3]!"', null, 5.2);
     updateStoryUI();
   } else if (act.type === 'inspect-tree') {
     RT.story.treeInspected = true;
@@ -3138,7 +3511,8 @@ export function updateStoryUI() {
           const totalClues = Math.max(1, RT.story.cluesFound || 0);
           parts.push(`🎒 ${docCnt}/${Math.max(docCnt, totalClues)}`);
         } else {
-          if (RT.story.hasCrowbar) parts.push('🧰Linggis');
+          if (RT.story.hasCrowbar) parts.push(RT.story.activeGear === 'crowbar' ? '[2]🧰Linggis*' : '[2]🧰Linggis');
+          if (RT.story.hasChainsaw) parts.push(RT.story.activeGear === 'chainsaw' ? '[3]🪚Gergaji*' : '[3]🪚Gergaji');
           if (RT.story.bandages > 0) parts.push(`🩹${RT.story.bandages}`);
           if (RT.story.stage1HasPortalKey && !RT.story.stage1PortalOpened) parts.push('🔑Portal');
           const docCnt = Array.isArray(RT.story.collectedDocs) ? RT.story.collectedDocs.length : 0;
@@ -3148,9 +3522,12 @@ export function updateStoryUI() {
       }
       const fgb = document.getElementById('foot-gear-badge');
       if (fgb) {
+        const wTag = RT.story.activeGear === 'chainsaw' && RT.story.hasChainsaw
+          ? '🪚Gergaji'
+          : (RT.story.activeGear === 'fist' ? '✊Tangan' : (RT.story.hasCrowbar ? '🧰Linggis' : '✊Tangan'));
         fgb.textContent = RT.isMobileDevice
-          ? `${RT.story.hasCrowbar ? '🔧' : ''}${RT.story.hasChainsaw && !RT.story.treeCleared ? ' 🪚' : ''}${RT.story.hasShovel && !RT.story.landslideCleared ? ' ⛏️' : ''}${RT.player.carryingFullBottle ? ' ⛽Botol' : (RT.player.carryingEmptyBottle ? ' 🧴Botol' : '')}`.trim()
-          : `🔦${RT.player.flashlightOn ? 'On' : 'Off'}${villageKeyItem.collected ? ' 🔑' : ''}${RT.story.hasChainsaw && !RT.story.treeCleared ? ' 🪚' : ''}${RT.story.hasShovel && !RT.story.landslideCleared ? ' ⛏️' : ''}${RT.player.carryingFullBottle ? ' ⛽Botol' : (RT.player.carryingEmptyBottle ? ' 🧴Botol' : '')}`;
+          ? `${wTag}${RT.story.hasShovel && !RT.story.landslideCleared ? ' ⛏️' : ''}${RT.player.carryingFullBottle ? ' ⛽Botol' : (RT.player.carryingEmptyBottle ? ' 🧴Botol' : '')}`.trim()
+          : `🔦${RT.player.flashlightOn ? 'On' : 'Off'} • ${wTag}${villageKeyItem.collected ? ' 🔑' : ''}${RT.story.hasShovel && !RT.story.landslideCleared ? ' ⛏️' : ''}${RT.player.carryingFullBottle ? ' ⛽Botol' : (RT.player.carryingEmptyBottle ? ' 🧴Botol' : '')}`;
       }
     }
   }
@@ -3191,20 +3568,36 @@ export function updateStoryUI() {
     kebun_teh: {
       done: RT.story.teaWarehouseChecked,
       label: 'Stage 2 — Perkebunan Teh & Gudang',
-      tag: RT.story.teaWarehouseChecked ? 'Tuntas ✓' : (RT.story.stage1PortalOpened ? 'Gudang Teh' : 'Portal'),
+      tag: RT.story.teaWarehouseChecked ? 'Tuntas ✓' : (RT.story.stage2BoilerDepressurized ? 'Kantor' : (RT.story.stage2HasValveWheel ? 'Gudang Teh' : (RT.story.stage1PortalOpened ? 'Lereng Teh' : 'Portal'))),
       objHint: RT.story.teaWarehouseChecked
         ? '🏁 Stage 2 Selesai! Pacu mobil melewati Gapura Keluar menuju Stage 3 (Rawa & Kuburan)!'
         : (RT.story.stage1PortalOpened
-          ? (RT.story.stage1WarehouseOfficePrized
-            ? '📄 Ambil Surat Jalan & Kunci Sektor 3 di Kantor Kepala Gudang!'
-            : '🏭 Masuki Gudang Pengeringan Teh & congkel pintu Kantor dengan Linggis [E]!')
+          ? (RT.story.stage2HasValveWheel
+            ? (RT.story.stage2BoilerDepressurized
+              ? (RT.story.stage1WarehouseOfficePrized
+                ? '📄 Ambil Surat Jalan & Kunci Sektor 3 di Kantor Kepala Gudang!'
+                : '🧰 Uap sudah padam! Congkel pintu Kantor Kepala Gudang dengan Linggis [E]!')
+              : `⚙️ Di Gudang Teh: Tutup 2 katup pipa (${((RT.story.stage2BoilerValvesMask || 0) & 1) + (((RT.story.stage2BoilerValvesMask || 0) >> 1) & 1)}/2) & matikan Mesin Ketel Uap!`)
+            : '🛠️ Periksa Pos Timbangan lalu ambil Katup Roda Besi di Gubuk Panen Lereng Kebun Teh!')
           : '🚧 Buka Palang Portal Besi Perkebunan Teh pakai Kunci Mandor [E]!')
     },
     kuburan: {
       done: RT.story.cemeterySearched,
-      label: 'Misi Makam Agung: Prasasti Cungkup',
-      tag: RT.story.cemeterySearched ? 'Selesai ✓' : 'Kuburan Agung',
-      objHint: '🪦 Mampir Kios Pak Mamat & periksa Cungkup Makam Kuburan Keramat!'
+      label: 'Stage 3 — Dusun Kosong & Kuburan Keramat',
+      tag: RT.story.cemeterySearched ? 'Tuntas ✓' : (RT.story.stage3HasCungkupSeal ? 'Cungkup' : ((RT.story.stage3GravesMask || 0) >= 7 ? 'Jagal Tanah' : (RT.story.stage3PendopoRead ? '3 Nisan' : (RT.story.stage3HasPendopoKey ? 'Pendopo' : 'Dusun Kosong')))),
+      objHint: RT.story.cemeterySearched
+        ? '🏁 Stage 3 Selesai! Terobos gapura ke mobil & pacu menuju Gardu Timur (Stage 4)!'
+        : (!RT.story.treeCleared
+          ? '🪚 Tebas pohon tumbang Lembah Timur pakai Gergaji Mesin, lalu masuk Stage 3!'
+          : (!RT.story.stage3HasPendopoKey
+            ? '🧟 Rebut Kunci Pendopo dari penjaga terinfeksi di Dusun Kosong (cek rumah batu juga)!'
+            : (!RT.story.stage3PendopoRead
+              ? '📖 Matikan senter [L] hindari The Watcher, baca Buku Nisan di Pendopo Juru Kunci!'
+              : ((RT.story.stage3GravesMask || 0) < 7
+                ? `🪦 Periksa 3 Nisan Kain Merah [1942, 1968, 1984] (${((RT.story.stage3GravesMask || 0) & 1) + (((RT.story.stage3GravesMask || 0) >> 1) & 1) + (((RT.story.stage3GravesMask || 0) >> 2) & 1)}/3)!`
+                : (!RT.story.stage3HasCungkupSeal
+                  ? '👹 Kalahkan Jagal Tanah di depan Cungkup (lempar peti + Linggis/Gergaji [3]) & ambil Segel Besi!'
+                  : '🗝️ Buka kotak Cungkup Makam Agung untuk mengambil Kunci Gardu Timur (Stage 4)!')))))
     },
     gardu: {
       done: RT.story.substationFixed,
@@ -3248,18 +3641,25 @@ export function updateStoryUI() {
       ];
     }
     if (key === 'kebun_teh') {
+      const valveCnt = ((RT.story.stage2BoilerValvesMask || 0) & 1) + (((RT.story.stage2BoilerValvesMask || 0) >> 1) & 1);
       return [
-        { done: activeSecKey === 'kebun_teh' || RT.story.stage1PortalOpened, active: activeSecKey !== 'kebun_teh' && !RT.story.stage1PortalOpened, label: 'Masuk Gapura Kebun Teh', tag: 'Stage 2' },
         { done: RT.story.stage1PortalOpened, active: !RT.story.stage1PortalOpened, label: 'Buka Portal Besi Kebun Teh', tag: 'Kunci Mandor' },
-        { done: RT.story.stage1WarehouseOfficePrized, active: RT.story.stage1PortalOpened && !RT.story.stage1WarehouseOfficePrized, label: 'Congkel Kantor Gudang (Linggis)', tag: 'Gudang Teh' },
-        { done: RT.story.teaWarehouseChecked, active: RT.story.stage1WarehouseOfficePrized && !RT.story.teaWarehouseChecked, label: 'Ambil Surat Jalan -> Buka Stage 3', tag: 'Kantor Gudang' }
+        { done: RT.story.stage2WeighNoteRead, active: RT.story.stage1PortalOpened && !RT.story.stage2WeighNoteRead, label: 'Cek Pos Timbangan & Penjaga', tag: 'Pos Portal' },
+        { done: RT.story.stage2HasValveWheel, active: RT.story.stage1PortalOpened && !RT.story.stage2HasValveWheel, label: 'Ambil Katup Roda di Gubuk Panen', tag: 'Lereng Teh' },
+        { done: RT.story.stage2BoilerDepressurized, active: RT.story.stage2HasValveWheel && !RT.story.stage2BoilerDepressurized, label: `Tutup 2 Katup Uap (${valveCnt}/2) & Ketel`, tag: 'Gudang Teh' },
+        { done: RT.story.stage1WarehouseOfficePrized, active: RT.story.stage2BoilerDepressurized && !RT.story.stage1WarehouseOfficePrized, label: 'Congkel Kantor Gudang (Linggis)', tag: 'Kantor' },
+        { done: RT.story.teaWarehouseChecked, active: RT.story.stage1WarehouseOfficePrized && !RT.story.teaWarehouseChecked, label: 'Ambil Surat Jalan -> Buka Stage 3', tag: 'Stage 3' }
       ];
     }
     if (key === 'kuburan') {
+      const grvCnt = ((RT.story.stage3GravesMask || 0) & 1) + (((RT.story.stage3GravesMask || 0) >> 1) & 1) + (((RT.story.stage3GravesMask || 0) >> 2) & 1);
       return [
-        { done: RT.story.treeCleared, active: !RT.story.treeCleared, label: 'Singkirkan Pohon Tumbang', tag: 'Lembah Timur' },
-        { done: activeSecKey === 'kuburan' || RT.story.cemeterySearched, active: RT.story.treeCleared && activeSecKey !== 'kuburan' && !RT.story.cemeterySearched, label: 'Masuk Gapura Rawa & Kuburan', tag: 'Stage 3' },
-        { done: RT.story.cemeterySearched, active: !RT.story.cemeterySearched, label: 'Periksa Cungkup Kuburan Keramat', tag: 'Kunci Stage 4' }
+        { done: RT.story.treeCleared, active: !RT.story.treeCleared, label: 'Tebas Pohon Tumbang Lembah Timur', tag: 'Lembah Timur' },
+        { done: RT.story.stage3HasPendopoKey, active: RT.story.treeCleared && !RT.story.stage3HasPendopoKey, label: 'Rebut Kunci Pendopo di Dusun Kosong', tag: 'Dusun Kosong' },
+        { done: RT.story.stage3PendopoRead, active: RT.story.stage3HasPendopoKey && !RT.story.stage3PendopoRead, label: 'Baca Buku Nisan di Pendopo Juru Kunci', tag: 'Pendopo Makam' },
+        { done: (RT.story.stage3GravesMask || 0) >= 7, active: RT.story.stage3PendopoRead && (RT.story.stage3GravesMask || 0) < 7, label: `Periksa 3 Nisan Kain Merah (${grvCnt}/3)`, tag: 'Kuburan Keramat' },
+        { done: RT.story.stage3HasCungkupSeal, active: (RT.story.stage3GravesMask || 0) >= 7 && !RT.story.stage3HasCungkupSeal, label: 'Kalahkan Jagal Tanah & Ambil Segel', tag: 'Mini-Boss' },
+        { done: RT.story.cemeterySearched, active: RT.story.stage3HasCungkupSeal && !RT.story.cemeterySearched, label: 'Buka Cungkup Agung -> Kunci Stage 4', tag: 'Stage 4' }
       ];
     }
     if (key === 'gardu') {
@@ -3289,19 +3689,118 @@ export function updateStoryUI() {
   };
 
   const mlEl = document.getElementById('mission-list');
+  const listStageNum = (RT.devTeleportEnabled && devInspectStageNum) ? devInspectStageNum : stageNumNow;
+  const listStageKey = (RT.devTeleportEnabled && devInspectStageNum) ? (DEV_STAGE_KEY_BY_NUM[devInspectStageNum] || stageFocusKey) : stageFocusKey;
+
+  document.querySelectorAll('#dev-stage-buttons .dev-stage-btn').forEach((btn) => {
+    const sNum = Number((btn as HTMLElement).dataset.stage || 0);
+    btn.classList.toggle('active', sNum === listStageNum);
+    btn.classList.toggle('unlocked', sNum <= (RT.story.unlockedStage || 1));
+  });
+
   if (mlEl) {
-    const steps = buildStageSteps(stageFocusKey);
-    const sig = `${stageFocusKey}|` + steps.map((s) => `${s.done ? 1 : 0}${s.active ? 1 : 0}:${s.label}`).join('|');
+    const steps = buildStageSteps(listStageKey);
+    const devFlag = RT.devTeleportEnabled ? 1 : 0;
+    const sig = `${devFlag}|${listStageKey}|` + steps.map((s) => `${s.done ? 1 : 0}${s.active ? 1 : 0}:${s.label}`).join('|');
     if (mlEl.dataset.sig !== sig) {
       mlEl.dataset.sig = sig;
-      mlEl.innerHTML = steps.map((s) => {
+      mlEl.innerHTML = steps.map((s, idx) => {
         const cls = s.done ? 'done' : (s.active ? 'active' : '');
         const icon = s.done ? '✅' : (s.active ? '➤' : '⬜');
-        return `<div class="mission-item ${cls}"><span>${icon}</span><span>${formatMobileUiText(s.label, false)}</span><span class="mission-tag">${s.tag}</span></div>`;
+        const devBtn = (RT.devTeleportEnabled && !s.done)
+          ? `<button type="button" class="dev-step-btn" data-step-key="${listStageKey}" data-step-idx="${idx}" title="Selesaikan misi ini (Mode Dev)">✓</button>`
+          : '';
+        return `<div class="mission-item ${cls}"><span>${icon}</span><span>${formatMobileUiText(s.label, false)}</span><span class="mission-tag">${s.tag}</span>${devBtn}</div>`;
       }).join('');
     }
   }
 }
+
+// Developer Stage & Mission UI Bindings
+document.getElementById('mission-list')?.addEventListener('click', (e) => {
+  const target = e.target as HTMLElement | null;
+  const btn = target?.closest('.dev-step-btn') as HTMLElement | null;
+  if (!btn || !RT.devTeleportEnabled) return;
+  const sKey = btn.dataset.stepKey || 'pasar';
+  const sIdx = Number(btn.dataset.stepIdx || 0);
+  devCompleteStepByKey(sKey, sIdx, true);
+  RT.sound?.playUnlock?.();
+  showToast('✅ Misi ditandai selesai (Mode Dev)');
+});
+
+document.querySelectorAll('#dev-stage-buttons .dev-stage-btn').forEach((el) => {
+  el.addEventListener('click', () => {
+    if (!RT.devTeleportEnabled) return;
+    const stg = Number((el as HTMLElement).dataset.stage || 1);
+    const tpChk = document.getElementById('dev-stage-tp-chk') as HTMLInputElement | null;
+    devSelectOrUnlockStage(stg, !!(tpChk && tpChk.checked));
+  });
+});
+
+const handleDevNextStepClick = () => {
+  if (!RT.devTeleportEnabled) return;
+  const activeSecKey = window.__GAME_SECTOR_SYS ? window.__GAME_SECTOR_SYS.getActiveSectorKey() : null;
+  const stageNumNow = Math.max(1, Math.min(7, RT.story.unlockedStage || 1));
+  const curNum = devInspectStageNum || stageNumNow;
+  const curKey = devInspectStageNum ? (DEV_STAGE_KEY_BY_NUM[curNum] || 'pasar') : (activeSecKey || DEV_STAGE_KEY_BY_NUM[stageNumNow] || 'pasar');
+  const rows = document.querySelectorAll('#mission-list .dev-step-btn');
+  if (rows.length > 0) {
+    const first = rows[0] as HTMLElement;
+    devCompleteStepByKey(first.dataset.stepKey || curKey, Number(first.dataset.stepIdx || 0), true);
+    RT.sound?.playUnlock?.();
+    showToast('✅ Misi berikutnya diselesaikan (Mode Dev)');
+  } else {
+    devCompleteStage(curNum, true);
+    showToast(`🏁 Stage ${curNum} selesai!`);
+  }
+};
+
+document.getElementById('dev-btn-complete-next')?.addEventListener('click', handleDevNextStepClick);
+document.getElementById('dev-btn-complete-stage')?.addEventListener('click', () => {
+  if (!RT.devTeleportEnabled) return;
+  const stageNumNow = Math.max(1, Math.min(7, RT.story.unlockedStage || 1));
+  const curNum = devInspectStageNum || stageNumNow;
+  devCompleteStage(curNum, true);
+  if (curNum < 7) {
+    RT.story.currentStage = curNum + 1;
+    devInspectStageNum = curNum + 1;
+  }
+  syncAfterDevStoryMutation(false);
+  RT.sound?.playCheckpointChime?.();
+  showToast(`🏁 Stage ${curNum} ditamatkan! Stage ${Math.min(7, curNum + 1)} terbuka!`);
+});
+document.getElementById('dev-btn-unlock-all')?.addEventListener('click', () => devUnlockAllStages());
+
+document.getElementById('tile-dev-open-missions')?.addEventListener('click', () => {
+  toggleModeModal(false);
+  document.getElementById('mission-modal')?.classList.add('open');
+  updateStoryUI();
+  updatePauseState();
+});
+document.getElementById('tile-dev-next-step')?.addEventListener('click', () => {
+  updateStoryUI();
+  handleDevNextStepClick();
+});
+document.getElementById('tile-dev-finish-stage')?.addEventListener('click', () => {
+  if (!RT.devTeleportEnabled) return;
+  const curNum = devInspectStageNum || Math.max(1, Math.min(7, RT.story.unlockedStage || 1));
+  devCompleteStage(curNum, true);
+  if (curNum < 7) {
+    RT.story.currentStage = curNum + 1;
+    devInspectStageNum = curNum + 1;
+  }
+  syncAfterDevStoryMutation(false);
+  RT.sound?.playCheckpointChime?.();
+  showToast(`🏁 Stage ${curNum} ditamatkan!`);
+});
+document.getElementById('tile-dev-unlock-all')?.addEventListener('click', () => devUnlockAllStages());
+document.querySelectorAll('#mode-dev-stage-tiles .mode-tile[data-dev-stage]').forEach((el) => {
+  el.addEventListener('click', () => {
+    if (!RT.devTeleportEnabled) return;
+    const stg = Number((el as HTMLElement).dataset.devStage || 1);
+    devSelectOrUnlockStage(stg, true);
+  });
+});
 
 export function openEndingModal() {
   const em = document.getElementById('ending-modal');
@@ -3380,6 +3879,7 @@ export function resetHorrorCampaign() {
   RT.story.teaWarehouseChecked = false; RT.story.cemeterySearched = false; RT.story.substationFixed = false;
   RT.story.hasSchoolKey = false; RT.story.schoolArchiveRead = false;
   RT.story.currentStage = 1; RT.story.unlockedStage = 1;
+  devInspectStageNum = null;
   RT.story.hp = 100; RT.story.bandages = 0; RT.story.hasCrowbar = false; RT.story.hasCameraRaka = false; RT.story.activeGear = 'flashlight';
   RT.story.stage1KangAsepMet = false;
   RT.story.stage1HasPanelKeys = false;
@@ -3389,6 +3889,13 @@ export function resetHorrorCampaign() {
   RT.story.stage1ReceiptRead = false; RT.story.stage1CalendarRead = false;
   RT.story.stage1SafeUnlocked = false; RT.story.stage1HasPortalKey = false;
   RT.story.stage1PortalOpened = false; RT.story.stage1WarehouseOfficePrized = false;
+  RT.story.stage2WeighNoteRead = false; RT.story.stage2HasValveWheel = false;
+  RT.story.stage2BoilerValvesMask = 0; RT.story.stage2BoilerDepressurized = false;
+  RT.story.stage2RakaTraceFound = false;
+  RT.story.stage3RakaTraceFound = false; RT.story.stage3MedkitTaken = false;
+  RT.story.stage3HasPendopoKey = false; RT.story.stage3PendopoRead = false;
+  RT.story.stage3GravesMask = 0; RT.story.stage3BruteSpawned = false;
+  RT.story.stage3HasCungkupSeal = false;
   RT.story.sompralCount = 0; RT.story.stage1PowerMask = 0; RT.story.stage1MarketPowerOn = false;
   RT.story.stage1MandorPhotoFound = false; RT.story.stage1FrontDoorLocked = false; RT.story.stage1CarTwistShown = false;
   RT.story.collectedDocs = [];

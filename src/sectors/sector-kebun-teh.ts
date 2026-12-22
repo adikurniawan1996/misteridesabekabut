@@ -8,6 +8,7 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     THREE: T, BRANCH_ROADS, EXPLORE_ANCHORS, exploreZones, HIDING_SPOTS,
     computeWorldTerrainHeight, addSolidObstacle, registerCarOnlyBox,
     addWorldWallCollider, registerWarmLight, createZoneBase,
+    createVillagerNPC, spawnZombie,
     activeSectorInteractables, mats, getStory, sound, showToast,
     showSubtitle, updateStoryUI, triggerAmbushAt, openDocumentModal
   } = api;
@@ -15,7 +16,21 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
   const frames = BRANCH_ROADS[9].frames;
   const h = createSectorEnvHelpers(api);
   const rackBambooMat = new T.MeshStandardMaterial({ color: 0x5c472e, roughness: 0.90, envMapIntensity: 0.03 });
-  const emberGlowMat = new T.MeshBasicMaterial({ color: 0xf97316 });
+  const buildValveWheelMesh = (rimHex = 0x991b1b) => {
+    const wg = new T.Group();
+    const rimMat = new T.MeshStandardMaterial({ color: rimHex, roughness: 0.56, metalness: 0.52 });
+    const hubMat = new T.MeshStandardMaterial({ color: 0x374151, roughness: 0.62, metalness: 0.65 });
+    wg.add(new T.Mesh(new T.TorusGeometry(0.18, 0.026, 8, 16), rimMat));
+    for (let si = 0; si < 2; si++) {
+      const spoke = new T.Mesh(new T.CylinderGeometry(0.016, 0.016, 0.34, 6), rimMat);
+      spoke.rotation.z = si * (Math.PI * 0.5);
+      wg.add(spoke);
+    }
+    const hub = new T.Mesh(new T.CylinderGeometry(0.048, 0.048, 0.06, 10), hubMat);
+    hub.rotation.x = Math.PI * 0.5;
+    wg.add(hub);
+    return wg;
+  };
 
   const portalStoneMat = (mats.expStoneWellMat || mats.rockMat).clone();
   portalStoneMat.color.setHex(0x4b5147);
@@ -110,6 +125,133 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     h.spawnDynamicProp(wGrp, 1.8, 0.6, ph, 'crate', 0.3);
     h.addCobwebCornerCluster(wGrp, -2.9, 2.9, -2.4, 2.4, ph + wh - 0.05, 0.78);
     h.floorZones.push({ wx, wz, cosR: Math.cos(wRot), sinR: Math.sin(wRot), hx: 3.2, hz: 2.7, floorY: wy + ph, darkIndoor: false });
+
+    // Babak 1: NPC Penjaga Timbangan + Buku Catatan Timbangan (petunjuk Ketel Uap & Katup Roda)
+    createVillagerNPC({
+      id: 'kangYantoKebun', name: 'Kang Yanto', role: 'Penjaga Timbangan Kebun',
+      parentGroup: wGrp, lx: 1.55, ly: ph, lz: -1.45, rotY: -0.25,
+      shirtHex: 0x365314, pantsHex: 0x1e293b, scarfHex: 0xb45309, hatStyle: 'cap', capHex: 0x3f6212, hasLantern: true,
+      greeting: '"Akhirnya ada orang datang! Jangan langsung dobrak kantor gudang di atas—pipa ketel uapnya bocor menyembur tepat di depan pintu! Para pekerja gudang juga mendadak buas sejak kabut turun. Ambil Katup Roda Besi cadangan di Gubuk Panen lereng tengah kebun teh dulu!"',
+      loreLines: [
+        '"Tadi malam aku melihat beberapa orang menyeret mobil dari arah Pasar ke jalan menuju Gudang Atas, lalu mereka menutup katup cadangan di Gubuk Panen (u ~ 44%)."',
+        '"Di dalam gudang ada 2 katup pipa merah di balik rak pengering bambu. Tutup keduanya dulu sebelum memasang Katup Roda Besi ke Mesin Ketel Uap di pojok kiri belakang!"'
+      ],
+      tipText: '"Baca buku catatan timbangan di meja ini, lalu mampir ke Gubuk Panen lereng tengah untuk mengambil Katup Roda Besi!"'
+    });
+
+    const weighLog = new T.Mesh(new T.BoxGeometry(0.42, 0.05, 0.30), h.paperNoteMat);
+    weighLog.position.set(0.15, ph + 0.90, -1.42);
+    wGrp.add(weighLog);
+    const weighAura = api.createItemAura({ radius: 0.34, height: 1.05 });
+    weighAura.position.set(0.15, ph + 0.88, -1.42);
+    if (getStory().stage2WeighNoteRead) weighAura.visible = false;
+    wGrp.add(weighAura);
+    wGrp.updateMatrixWorld(true);
+    const weighWp = new T.Vector3(0.15, ph, -1.42).applyMatrix4(wGrp.matrixWorld);
+    activeSectorInteractables.push({
+      id: 'stage2-weigh-log',
+      label: () => getStory().stage2WeighNoteRead ? '📖 Baca Ulang Catatan Pos Timbangan' : '📖 Baca Buku Catatan Timbangan',
+      x: weighWp.x, z: weighWp.z, radius: 2.6,
+      canInteract: () => true,
+      onInteract: () => {
+        const st = getStory();
+        st.stage2WeighNoteRead = true;
+        weighAura.visible = false;
+        sound.playUnlock();
+        updateStoryUI();
+        if (openDocumentModal) {
+          openDocumentModal({
+            id: 'doc-timbangan-teh',
+            title: 'Catatan Teknisi Ketel Uap Kebun Teh',
+            source: 'Pos Timbangan Portal Kebun',
+            style: 'handwritten',
+            header: 'PROSEDUR DARURAT KETEL PENGERINGAN',
+            subHeader: 'Catatan Harian Penjaga Kebun Malam',
+            lines: [
+              '1. Roda utama ketel uap dilepas & disimpan di [[GUBUK PANEN LERENG TENGAH]] (sebelah kanan jalan menanjak).',
+              '2. Waspadai pekerja gudang yang berkeliaran di lereng—matikan senter [L] atau siapkan [[LINGGIS]].',
+              '3. Di Gudang Pengeringan: tutup [[2 KATUP PIPA MERAH]] di balik rak bambu, lalu pasang roda ke [[MESIN KETEL UAP]] di pojok gudang!'
+            ],
+            stamp: 'RAHASIA MANDOR',
+            footerNote: 'Tinta biru agak luntur terkena embun kebun teh.',
+            targetX: weighWp.x, targetY: wy + ph + 0.96, targetZ: weighWp.z
+          });
+        }
+      }
+    });
+  }
+
+  // Babak 2: Gubuk Panen Lereng Kebun Teh Berteras (u = 0.44) — Katup Roda Besi + Patroli Zombie Kebun
+  const fShed = frames[Math.floor(0.44 * (frames.length - 1))];
+  const shX = fShed.x + fShed.rx * (fShed.halfW + 7.2);
+  const shZ = fShed.z + fShed.rz * (fShed.halfW + 7.2);
+  {
+    const shRot = fShed.heading - Math.PI / 2;
+    const shY = h.sampleFootprintMaxY(shX, shZ, shRot, 3.4, 2.8);
+    const shGrp = new T.Group();
+    shGrp.position.set(shX, shY, shZ);
+    shGrp.rotation.y = shRot;
+    sectorGrp.add(shGrp);
+
+    const sp = 0.28, shH = 2.65;
+    h.addBox(shGrp, 0, 0, shRot, 6.2, 5.0, sp + 1.4, sp - (sp + 1.4), portalStoneMat, false);
+    const shFl = new T.Mesh(new T.PlaneGeometry(5.9, 4.7), mats.expPlankMat);
+    shFl.rotation.x = -Math.PI / 2; shFl.position.y = sp + 0.02; shGrp.add(shFl);
+    for (const [px, pz] of [[-2.7, -2.1], [2.7, -2.1], [-2.7, 2.1], [2.7, 2.1]]) {
+      h.addBox(shGrp, px, pz, shRot, 0.22, 0.22, shH, sp, h.timberDarkMat, true, 'tea-shed-post');
+    }
+    h.addBox(shGrp, 0, -2.2, shRot, 5.8, 0.22, shH, sp, mats.expWallMat, true, 'tea-shed-back');
+    const shRoof = new T.Mesh(new T.BoxGeometry(6.8, 0.14, 5.6), mats.tinRustMat);
+    shRoof.position.set(0, sp + shH + 0.14, 0); shRoof.rotation.x = 0.12; shGrp.add(shRoof);
+    h.addBox(shGrp, 0.4, -1.25, shRot, 2.4, 0.85, 0.82, sp, mats.expPlankMat, true, 'tea-shed-bench');
+
+    // Bamboo harvest baskets & throwable crates/barrels for combat
+    for (const bx of [-1.7, -1.1]) {
+      const basket = new T.Mesh(new T.CylinderGeometry(0.32, 0.22, 0.56, 10), rackBambooMat);
+      basket.position.set(bx, sp + 0.28, -1.35);
+      shGrp.add(basket);
+    }
+    h.spawnDynamicProp(shGrp, -2.1, 1.3, sp, 'barrel', 0);
+    h.spawnDynamicProp(shGrp, 2.1, 1.4, sp, 'crate', 0.4);
+    h.floorZones.push({ wx: shX, wz: shZ, cosR: Math.cos(shRot), sinR: Math.sin(shRot), hx: 3.1, hz: 2.5, floorY: shY + sp, darkIndoor: false });
+    registerWarmLight(shX, shY + sp + 2.3, shZ, 0xfbbf24, 0.88, 13);
+
+    const valveWheelPickup = buildValveWheelMesh(0xb91c1c);
+    valveWheelPickup.position.set(0.4, sp + 0.96, -1.25);
+    valveWheelPickup.rotation.x = -Math.PI * 0.35;
+    shGrp.add(valveWheelPickup);
+    const valveAura = api.createItemAura({ radius: 0.36, height: 1.12 });
+    valveAura.position.set(0.4, sp + 0.82, -1.25);
+    if (getStory().stage2HasValveWheel) {
+      valveWheelPickup.visible = false;
+      valveAura.visible = false;
+    }
+    shGrp.add(valveAura);
+
+    shGrp.updateMatrixWorld(true);
+    const valveWp = new T.Vector3(0.4, sp, -1.25).applyMatrix4(shGrp.matrixWorld);
+    activeSectorInteractables.push({
+      id: 'stage2-take-valve',
+      label: '⚙️ Ambil Katup Roda Besi Boiler',
+      x: valveWp.x, z: valveWp.z, radius: 2.7,
+      canInteract: () => !getStory().stage2HasValveWheel,
+      onInteract: () => {
+        const st = getStory();
+        st.stage2HasValveWheel = true;
+        valveWheelPickup.visible = false;
+        valveAura.visible = false;
+        sound.playUnlock();
+        sound.playCheckpointChime();
+        showToast('⚙️ Katup Roda Besi Boiler diambil! Lanjut ke Gudang Pengeringan Teh!');
+        showSubtitle('Pengemudi', '"Ini roda katup besinya! Sekarang aku harus ke Gudang Pengeringan Teh di puncak lereng dan menutup 2 katup pipa sebelum mematikan mesin ketel uap."', null, 5.2);
+        updateStoryUI();
+      }
+    });
+
+    if (!getStory().stage2HasValveWheel && spawnZombie) {
+      spawnZombie(fShed.x - fShed.rx * 2.4, fShed.z - fShed.rz * 2.4, fShed.heading, { variant: 'chained-armless', hp: 95, speedMult: 0.86, aggroRange: 25 });
+      spawnZombie(shX - fShed.rx * 2.2, shZ - fShed.rz * 2.2, shRot + Math.PI, { variant: 'chained-armless', hp: 105, speedMult: 0.90, aggroRange: 24 });
+    }
   }
 
   // 2. HAMPARAN KEBUN TEH BERTERAS RAPAT DI SEPANJANG JALAN (u = 0.08..0.95) — tea-1..3.glb + stems + chunk frustum culling
@@ -133,6 +275,7 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
         const bz = f.z + f.rz * dist * s + f.tz * jLon;
         if (Math.hypot(bx - at.x, bz - at.z) < 25.5) continue;
         if (Math.hypot(bx - fPortal.x, bz - fPortal.z) < 13.5) continue;
+        if (Math.hypot(bx - shX, bz - shZ) < 11.5) continue;
         // Blend center & footprint terrain height so tea bushes anchor on slopes without sinking on mounds
         const hc = computeWorldTerrainHeight(bx, bz);
         const minH = Math.min(
@@ -191,6 +334,7 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     const tz = f.z + f.rz * dist * side + f.tz * ((seed % 5) - 2) * 0.9;
     if (Math.hypot(tx - at.x, tz - at.z) < 28.0) continue;
     if (Math.hypot(tx - fPortal.x, tz - fPortal.z) < 16.0) continue;
+    if (Math.hypot(tx - shX, tz - shZ) < 13.0) continue;
     const ty = computeWorldTerrainHeight(tx, tz) - 0.18;
     const sc = 0.88 + (seed % 6) * 0.06;
     shadeTreeSpots.push({
@@ -222,7 +366,12 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
   for (let s = 0; s < 3; s++) {
     const st = new T.Mesh(new T.BoxGeometry(3.8, 0.14, 0.42), mats.industrialConcreteMat);
     st.position.set(0, (s + 0.5) * 0.14, 8.2 + (2 - s) * 0.38); whGrp.add(st);
+    // Back exit stairs at z = -7.9 for escape climax
+    const bst = new T.Mesh(new T.BoxGeometry(2.6, 0.14, 0.40), mats.industrialConcreteMat);
+    bst.position.set(0.1, (s + 0.5) * 0.14, -8.2 - (2 - s) * 0.36); whGrp.add(bst);
   }
+  const backExitSign = new T.Mesh(new T.BoxGeometry(2.0, 0.42, 0.08), h.makeSignMat('PINTU BELAKANG', '#450a0a', '#f87171', '#fef2f2', 20));
+  backExitSign.position.set(0.1, whP + 2.85, -7.68); whGrp.add(backExitSign);
 
   h.addBox(whGrp, -10.0, 0, tRot, 0.42, 16.2, whH, whP, mats.tinGalvMat, true, 'tea-wh-l');
   h.addBox(whGrp, 10.0, 0, tRot, 0.42, 16.2, whH, whP, mats.tinGalvMat, true, 'tea-wh-r');
@@ -259,7 +408,26 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     }
   }
 
-  // Detailed Tea-Withering Steam Boiler Furnace ("Mesin Pengeringan Teh") + Chimney + Copper Pipes
+  // Detailed Tea-Withering Steam Boiler Furnace ("Mesin Pengeringan Teh") + 2 Pipe Valves + Office Steam Jet
+  let emberMatRef: any = null;
+  let boilerWheelInstalledMesh: THREE.Group | null = null;
+  let boilerSteamPlume: THREE.Mesh | null = null;
+  let officeSteamPlume: THREE.Mesh | null = null;
+  const pipeValveWheels: Array<{ wheel: THREE.Group; plume: THREE.Mesh; bit: number }> = [];
+  let warehouseAmbushSpawned = false;
+  const triggerWarehouseCorridorAmbush = () => {
+    if (warehouseAmbushSpawned || !spawnZombie) return;
+    warehouseAmbushSpawned = true;
+    whGrp.updateMatrixWorld(true);
+    const z1Wp = new T.Vector3(-0.2, whP, 5.2).applyMatrix4(whGrp.matrixWorld);
+    const z2Wp = new T.Vector3(-4.2, whP, 0.4).applyMatrix4(whGrp.matrixWorld);
+    spawnZombie(z1Wp.x, z1Wp.z, tRot + Math.PI, { variant: 'chained-armless', hp: 115, speedMult: 0.94, aggroRange: 44 });
+    spawnZombie(z2Wp.x, z2Wp.z, tRot, { variant: 'chained-armless', hp: 110, speedMult: 0.92, aggroRange: 44 });
+    sound.playNoiseTrap(true);
+    showToast('🧟 Suara katup berdecit memancing Pekerja Gudang dari balik rak bambu!');
+    showSubtitle('Pengemudi', '"Sial, suara katup uapnya menarik perhatian sosok pekerja di lorong rak! Pakai Linggis atau lempar tong besi!"', null, 5.2);
+  };
+
   {
     const boilG = new T.Group();
     boilG.position.set(-8.3, whP, -5.8);
@@ -280,17 +448,116 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     dialRim.rotation.x = Math.PI / 2; dialRim.position.set(0.55, 1.95, 1.22); boilG.add(dialRim);
     const dialFace = new T.Mesh(new T.CircleGeometry(0.13, 12), new T.MeshStandardMaterial({ color: 0x6f6c64, roughness: 0.88 }));
     dialFace.position.set(0.55, 1.95, 1.265); boilG.add(dialFace);
-    const wheel = new T.Mesh(new T.TorusGeometry(0.16, 0.025, 6, 12), brassDialMat);
-    wheel.position.set(-0.62, 1.48, 1.24); boilG.add(wheel);
+    // Main boiler wheel socket (hidden until player installs stage2HasValveWheel!)
+    const socketPeg = new T.Mesh(new T.CylinderGeometry(0.036, 0.036, 0.16, 8), brassDialMat);
+    socketPeg.rotation.x = Math.PI * 0.5;
+    socketPeg.position.set(-0.62, 1.48, 1.24);
+    boilG.add(socketPeg);
+    boilerWheelInstalledMesh = buildValveWheelMesh(0xb91c1c);
+    boilerWheelInstalledMesh.position.set(-0.62, 1.48, 1.32);
+    boilerWheelInstalledMesh.visible = !!getStory().stage2BoilerDepressurized;
+    boilG.add(boilerWheelInstalledMesh);
+
     const steamPipe = new T.Mesh(new T.CylinderGeometry(0.08, 0.08, 4.4, 8), copperPipeMat);
     steamPipe.rotation.z = Math.PI / 2; steamPipe.position.set(2.2, 2.35, 0); boilG.add(steamPipe);
-    const ember = new T.Mesh(new T.BoxGeometry(0.75, 0.42, 0.10), new T.MeshStandardMaterial({ color: 0x7c2d12, emissive: 0xea580c, emissiveIntensity: 0.45 }));
+    const steamMat = new T.MeshBasicMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.36, depthWrite: false });
+    boilerSteamPlume = new T.Mesh(new T.ConeGeometry(0.45, 1.65, 10), steamMat);
+    boilerSteamPlume.position.set(1.25, 2.85, 0);
+    boilerSteamPlume.visible = !getStory().stage2BoilerDepressurized;
+    boilG.add(boilerSteamPlume);
+
+    emberMatRef = new T.MeshStandardMaterial({
+      color: 0x7c2d12,
+      emissive: 0xea580c,
+      emissiveIntensity: getStory().stage2BoilerDepressurized ? 0.03 : 0.65
+    });
+    const ember = new T.Mesh(new T.BoxGeometry(0.75, 0.42, 0.10), emberMatRef);
     ember.position.set(0, 0.56, 1.38); boilG.add(ember);
     whGrp.add(boilG);
     addWorldWallCollider(whGrp, -8.3, -5.8, tRot, 1.35, 1.45, 'tea-boiler', -999, 999, true);
     whGrp.updateMatrixWorld(true);
     const bGlowWp = new T.Vector3(-8.3, whP + 0.9, -4.2).applyMatrix4(whGrp.matrixWorld);
     registerWarmLight(bGlowWp.x, bGlowWp.y, bGlowWp.z, 0xf97316, 0.48, 7.5);
+    const boilerFrontWp = new T.Vector3(-7.6, whP, -4.0).applyMatrix4(whGrp.matrixWorld);
+
+    activeSectorInteractables.push({
+      id: 'stage2-shut-boiler',
+      label: () => {
+        const st = getStory();
+        const vCnt = ((st.stage2BoilerValvesMask || 0) & 1) + (((st.stage2BoilerValvesMask || 0) >> 1) & 1);
+        if (!st.stage2HasValveWheel) return '⚙️ Ketel Uap Panas (Butuh Katup Roda dari Gubuk Panen!)';
+        if (vCnt < 2) return `⚙️ Tekanan Terlalu Tinggi! Tutup 2 Katup Pipa Dulu (${vCnt}/2)`;
+        return '⚙️ Pasang Katup Roda & Matikan Mesin Ketel Uap';
+      },
+      x: boilerFrontWp.x, z: boilerFrontWp.z, radius: 3.1,
+      canInteract: () => !getStory().stage2BoilerDepressurized,
+      onInteract: () => {
+        const st = getStory();
+        if (!st.stage2HasValveWheel) {
+          sound.playNoiseTrap(false);
+          showSubtitle('Roda Katup Hilang!', '"Tuas roda mesin ketel uap ini dicopot! Ambil Katup Roda Besi cadangan di Gubuk Panen lereng tengah kebun teh dulu!"', null, 5.0);
+          return;
+        }
+        const vCnt = ((st.stage2BoilerValvesMask || 0) & 1) + (((st.stage2BoilerValvesMask || 0) >> 1) & 1);
+        if (vCnt < 2) {
+          sound.playNoiseTrap(false);
+          showSubtitle('Tekanan Pipa Masih Penuh!', `"Baru ${vCnt}/2 katup pipa yang tertutup! Tutup 2 katup pipa merah di lorong rak pengering teh dulu sebelum memutar katup utama."`, null, 5.0);
+          return;
+        }
+        st.stage2BoilerDepressurized = true;
+        if (boilerWheelInstalledMesh) boilerWheelInstalledMesh.visible = true;
+        if (boilerSteamPlume) boilerSteamPlume.visible = false;
+        if (officeSteamPlume) officeSteamPlume.visible = false;
+        if (emberMatRef) emberMatRef.emissiveIntensity = 0.03;
+        sound.playUnlock();
+        sound.playCheckpointChime();
+        showToast('✅ Mesin Ketel Uap Dimatikan! Semburan uap di Pintu Kantor berhenti!');
+        showSubtitle('Pengemudi', '"Desisan uapnya berhenti! Sekarang pintu Kantor Kepala Gudang sudah aman dicongkel pakai Linggis!"', null, 5.0);
+        triggerWarehouseCorridorAmbush();
+        updateStoryUI();
+      }
+    });
+
+    // 2 Steam Pipe Valves along the drying rack corridors
+    const pipeSpecs: Array<[number, number, number, string]> = [
+      [-6.8, 2.2, 1, 'Katup Pipa Barat (Lorong Rak)'],
+      [4.2, 3.2, 2, 'Katup Pipa Timur (Lorong Rak)']
+    ];
+    pipeSpecs.forEach(([vx, vz, bit, vLabel]) => {
+      const vg = new T.Group();
+      vg.position.set(vx, whP, vz);
+      const riser = new T.Mesh(new T.CylinderGeometry(0.08, 0.09, 3.6, 8), copperPipeMat);
+      riser.position.y = 1.8;
+      vg.add(riser);
+      const wMesh = buildValveWheelMesh(0xdc2626);
+      wMesh.position.set(0, 1.35, 0.14);
+      vg.add(wMesh);
+      const vPlume = new T.Mesh(new T.ConeGeometry(0.28, 1.05, 8), steamMat);
+      vPlume.position.set(0, 1.85, 0.22);
+      vPlume.visible = (getStory().stage2BoilerValvesMask & bit) === 0;
+      vg.add(vPlume);
+      whGrp.add(vg);
+      pipeValveWheels.push({ wheel: wMesh, plume: vPlume, bit });
+
+      whGrp.updateMatrixWorld(true);
+      const vWp = new T.Vector3(vx, whP, vz).applyMatrix4(whGrp.matrixWorld);
+      activeSectorInteractables.push({
+        id: `stage2-pipe-valve-${bit}`,
+        label: `🔧 Tutup ${vLabel}`,
+        x: vWp.x, z: vWp.z, radius: 2.6,
+        canInteract: () => ((getStory().stage2BoilerValvesMask || 0) & bit) === 0,
+        onInteract: () => {
+          const st = getStory();
+          st.stage2BoilerValvesMask = (st.stage2BoilerValvesMask || 0) | bit;
+          vPlume.visible = false;
+          sound.playUnlock();
+          const vCnt = (st.stage2BoilerValvesMask & 1) + ((st.stage2BoilerValvesMask >> 1) & 1);
+          showToast(`🔧 ${vLabel} ditutup (${vCnt}/2)!`);
+          triggerWarehouseCorridorAmbush();
+          updateStoryUI();
+        }
+      });
+    });
   }
 
   h.addBox(whGrp, 3.8, -4.6, tRot, 0.36, 6.4, whH, whP, h.plasterDarkMat, true, 'tea-office-w');
@@ -311,6 +578,47 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
   whGrp.add(ledgerAura);
   const offPlaque = new T.Mesh(new T.BoxGeometry(2.4, 0.52, 0.08), h.makeSignMat('KANTOR KEPALA GUDANG', '#181410', '#d97706', '#fef3c7', 22));
   offPlaque.position.set(7.15, whP + 2.85, -1.28); whGrp.add(offPlaque);
+
+  // Scalding steam blast blocking the office padlock until the boiler is depressurized
+  officeSteamPlume = new T.Mesh(
+    new T.ConeGeometry(0.42, 1.85, 10),
+    new T.MeshBasicMaterial({ color: 0xf1f5f9, transparent: true, opacity: 0.46, depthWrite: false })
+  );
+  officeSteamPlume.position.set(7.15, whP + 1.28, -1.18);
+  officeSteamPlume.rotation.x = Math.PI * 0.55;
+  officeSteamPlume.visible = !getStory().stage2BoilerDepressurized;
+  whGrp.add(officeSteamPlume);
+
+  // Raka's cracked wristwatch trace behind east drying rack
+  const rakaWatchGrp = new T.Group();
+  rakaWatchGrp.position.set(4.8, whP + 0.16, 4.4);
+  const wStrap = new T.Mesh(new T.BoxGeometry(0.16, 0.025, 0.05), new T.MeshStandardMaterial({ color: 0x3b2316, roughness: 0.88 }));
+  const wDial = new T.Mesh(new T.CylinderGeometry(0.055, 0.055, 0.032, 12), new T.MeshStandardMaterial({ color: 0x9ca3af, metalness: 0.72, roughness: 0.35 }));
+  rakaWatchGrp.add(wStrap, wDial);
+  const rakaWatchAura = api.createItemAura({ radius: 0.34, height: 1.05 });
+  rakaWatchAura.position.set(4.8, whP + 0.02, 4.4);
+  if (getStory().stage2RakaTraceFound) { rakaWatchGrp.visible = false; rakaWatchAura.visible = false; }
+  whGrp.add(rakaWatchGrp, rakaWatchAura);
+  whGrp.updateMatrixWorld(true);
+  const rakaWatchWp = new T.Vector3(4.8, whP, 4.4).applyMatrix4(whGrp.matrixWorld);
+  activeSectorInteractables.push({
+    id: 'stage2-raka-trace',
+    label: '⌚ Periksa Jam Tangan Retak Raka',
+    x: rakaWatchWp.x, z: rakaWatchWp.z, radius: 2.5,
+    canInteract: () => !getStory().stage2RakaTraceFound,
+    onInteract: () => {
+      const st = getStory();
+      st.stage2RakaTraceFound = true;
+      st.cluesFound = (st.cluesFound || 0) + 1;
+      st.sanity = Math.min(100, (st.sanity ?? 100) + 12);
+      rakaWatchGrp.visible = false;
+      rakaWatchAura.visible = false;
+      sound.playCheckpointChime();
+      showToast('⌚ Jam Tangan Retak Raka ditemukan! (+12% Fokus)');
+      showSubtitle('Pengemudi', '"Ini jam tangan Raka! Talinya putus tersangkut rak pengering teh—ia sempat melawan sebelum diseret dari gudang ini!"', null, 5.2);
+      updateStoryUI();
+    }
+  });
 
   for (const [px, pz, k, yaw] of [
     [-4.1, 5.8, 'crate', 0.3], [0.8, 5.2, 'barrel', 0], [4.5, 5.4, 'crate', 0.1],
@@ -334,20 +642,32 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
   }
   h.scatterPerimeterWeeds(whGrp, at.x, at.z, whY, tRot, whWeeds);
   HIDING_SPOTS.push({ x: at.x, z: at.z, r: 3.0, label: 'Balik Rak Pengering Teh', sectorTag: 'kebun_teh' });
+  whGrp.updateMatrixWorld(true);
+  const backExitLightWp = new T.Vector3(0.1, whP + 2.3, -8.4).applyMatrix4(whGrp.matrixWorld);
+  const frontAmbushWp = new T.Vector3(0, whP, 9.8).applyMatrix4(whGrp.matrixWorld);
   registerWarmLight(at.x, whY + whP + 2.2, at.z + 9.2, 0xfde047, 0.65, 12);
+  registerWarmLight(backExitLightWp.x, backExitLightWp.y, backExitLightWp.z, 0xf87171, 0.68, 10);
   exploreZones.push({ id: at.id, name: at.name, peaceful: false, group: tg, x: at.x, y: at.y, z: at.z, radius: 32, patPts: [], sectorTag: 'kebun_teh' });
 
-  whGrp.updateMatrixWorld(true);
   const offDoorWp = new T.Vector3(7.15, whP, -1.5).applyMatrix4(whGrp.matrixWorld);
   const ledgerWp = new T.Vector3(7.2, whP, -6.1).applyMatrix4(whGrp.matrixWorld);
 
   activeSectorInteractables.push({
     id: 'stage1-pry-office',
-    label: () => getStory().hasCrowbar ? '🧰 Congkel Pintu Kantor dengan Linggis' : '🔒 Dipaku Rapat (Butuh Linggis dari Kampung Teh)',
+    label: () => {
+      const st = getStory();
+      if (!st.stage2BoilerDepressurized) return '🔥 Terhalang Uap Panas Boiler (Matikan Ketel Uap Dulu!)';
+      return st.hasCrowbar ? '🧰 Congkel Pintu Kantor dengan Linggis' : '🔒 Dipaku Rapat (Butuh Linggis dari Kampung Teh)';
+    },
     x: offDoorWp.x, z: offDoorWp.z, radius: 2.7,
     canInteract: () => !getStory().stage1WarehouseOfficePrized,
     onInteract: () => {
       const st = getStory();
+      if (!st.stage2BoilerDepressurized) {
+        sound.playNoiseTrap(false);
+        showSubtitle('Semburan Uap Panas!', '"Uap panas dari pipa boiler menyembur tepat ke gerendel pintu! Tutup 2 katup pipa merah & matikan Mesin Ketel Uap di pojok gudang dulu!"', null, 5.2);
+        return;
+      }
       if (!st.hasCrowbar) {
         sound.playNoiseTrap(false);
         showSubtitle('Pintu Kantor Dipaku', '"Pintunya dipaku rapat! Linggis Besi ada di Gudang Perkakas Kampung Pemetik Teh (Stage 1)."', null, 4.8);
@@ -397,8 +717,8 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
           footerNote: 'Dokumen cetak kantor kepala gudang perkebunan teh.',
           targetX: ledgerWp.x, targetY: whY + whP + 0.96, targetZ: ledgerWp.z,
           onAfterClose: () => {
-            showSubtitle('Surat Jalan Sektor 3', '"Catatan membuktikan mobil Raka ditarik menuju Rawa & Kuburan Keramat! Tunggu—ada sesuatu mengejar di lorong rak teh! Lari ke mobil menuju Stage 3!"', null, 6.2);
-            if (triggerAmbushAt) triggerAmbushAt(at.x, at.z + 10.5, true);
+            showSubtitle('Pocong di Pintu Depan!', '"Surat jalan membuktikan mobil Raka ditarik ke Rawa & Kuburan Keramat! Awas—sosok pocong muncul di pintu depan! Kabur lewat PINTU BELAKANG menuju mobil ke Stage 3!"', null, 6.4);
+            if (triggerAmbushAt) triggerAmbushAt(frontAmbushWp.x, frontAmbushWp.z, true);
           }
         });
       }
@@ -410,6 +730,21 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
       const tgtArm = getStory().stage1PortalOpened ? 1.35 : 0;
       portalArmAngle += (tgtArm - portalArmAngle) * Math.min(1, dt * 5.5);
       portalArmPivot.rotation.z = portalArmAngle;
+    }
+    const st = getStory();
+    const pulse = 0.85 + Math.sin(performance.now() * 0.012) * 0.18;
+    if (boilerSteamPlume && boilerSteamPlume.visible) boilerSteamPlume.scale.set(pulse, 0.9 + pulse * 0.18, pulse);
+    if (officeSteamPlume && officeSteamPlume.visible) officeSteamPlume.scale.set(pulse, 0.95 + pulse * 0.14, pulse);
+    for (let i = 0; i < pipeValveWheels.length; i++) {
+      const pv = pipeValveWheels[i];
+      const closed = (st.stage2BoilerValvesMask & pv.bit) !== 0;
+      const tgtZ = closed ? Math.PI * 1.5 : 0;
+      pv.wheel.rotation.z += (tgtZ - pv.wheel.rotation.z) * Math.min(1, dt * 6);
+      if (pv.plume.visible) pv.plume.scale.set(pulse, 0.9 + pulse * 0.15, pulse);
+    }
+    if (boilerWheelInstalledMesh && boilerWheelInstalledMesh.visible) {
+      const tgtB = st.stage2BoilerDepressurized ? Math.PI * 2 : 0;
+      boilerWheelInstalledMesh.rotation.z += (tgtB - boilerWheelInstalledMesh.rotation.z) * Math.min(1, dt * 5);
     }
   });
 }

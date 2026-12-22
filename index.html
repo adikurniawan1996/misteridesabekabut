@@ -530,6 +530,20 @@
           <button class="mode-tile" id="tile-horn"><strong>📢 Klakson</strong><span>Bunyikan klakson mobil</span></button>
           <button class="mode-tile" id="tile-reset"><strong>🏁 Ke Checkpoint</strong><span>Kembali ke checkpoint terakhir</span></button>
         </div>
+        <div class="mode-section-title" style="margin-top:12px;">Stage &amp; Misi Cepat (Mode Dev)</div>
+        <div class="mode-tiles" id="mode-dev-stage-tiles">
+          <button class="mode-tile" id="tile-dev-open-missions"><strong>📋 Panel Misi &amp; Stage</strong><span>Selesaikan misi per baris / pilih stage</span></button>
+          <button class="mode-tile" id="tile-dev-next-step"><strong>✅ Selesaikan 1 Misi</strong><span>Tuntaskan misi aktif saat ini</span></button>
+          <button class="mode-tile" id="tile-dev-finish-stage"><strong>🏁 Tamatkan Stage Ini</strong><span>Selesaikan stage &amp; buka berikutnya</span></button>
+          <button class="mode-tile" id="tile-dev-unlock-all"><strong>🔓 Buka Semua Stage</strong><span>Buka Stage 1–7 + semua alat</span></button>
+          <button class="mode-tile" data-dev-stage="1"><strong>🛒 Buka &amp; Ke Stage 1</strong><span>Pasar Malam &amp; Kampung Teh</span></button>
+          <button class="mode-tile" data-dev-stage="2"><strong>🍃 Buka &amp; Ke Stage 2</strong><span>Kebun Teh &amp; Gudang</span></button>
+          <button class="mode-tile" data-dev-stage="3"><strong>🪦 Buka &amp; Ke Stage 3</strong><span>Rawa &amp; Kuburan Keramat</span></button>
+          <button class="mode-tile" data-dev-stage="4"><strong>⚡ Buka &amp; Ke Stage 4</strong><span>Terowongan &amp; Gardu Timur</span></button>
+          <button class="mode-tile" data-dev-stage="5"><strong>🏭 Buka &amp; Ke Stage 5</strong><span>Pabrik Kayu Tua</span></button>
+          <button class="mode-tile" data-dev-stage="6"><strong>🗼 Buka &amp; Ke Stage 6</strong><span>Kota Selatan &amp; Menara</span></button>
+          <button class="mode-tile" data-dev-stage="7"><strong>🏫 Buka &amp; Ke Stage 7</strong><span>Sekolah Kolonial 1938</span></button>
+        </div>
       </div>
     </div>
   </div>
@@ -582,13 +596,33 @@
 
   <!-- Dedicated Clean Mission Checklist Modal -->
   <div id="mission-modal">
-    <div class="mode-panel" style="max-width:460px;">
+    <div class="mode-panel" style="max-width:520px;">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
         <div>
           <div class="badge-tag" style="margin-bottom:4px;">Progres Petualangan</div>
           <h2 style="margin:0; font-size:18px;">📋 Daftar Misi Aktif</h2>
         </div>
         <button class="pill-btn" id="btn-close-mission" style="padding:8px 14px;">Tutup ✕</button>
+      </div>
+      <div id="dev-mission-controls" class="dev-mission-box mode-dev-only">
+        <div class="dev-mission-head">
+          <span>🛠️ Mode Developer: Pilih &amp; Selesaikan Stage</span>
+          <label class="dev-tp-toggle"><input type="checkbox" id="dev-stage-tp-chk" checked /> Teleport saat klik Stage</label>
+        </div>
+        <div class="dev-stage-row" id="dev-stage-buttons">
+          <button type="button" class="dev-stage-btn" data-stage="1">S1 Pasar</button>
+          <button type="button" class="dev-stage-btn" data-stage="2">S2 Teh</button>
+          <button type="button" class="dev-stage-btn" data-stage="3">S3 Kuburan</button>
+          <button type="button" class="dev-stage-btn" data-stage="4">S4 Gardu</button>
+          <button type="button" class="dev-stage-btn" data-stage="5">S5 Pabrik</button>
+          <button type="button" class="dev-stage-btn" data-stage="6">S6 Menara</button>
+          <button type="button" class="dev-stage-btn" data-stage="7">S7 Sekolah</button>
+        </div>
+        <div class="dev-mission-actions">
+          <button type="button" class="dev-act-btn" id="dev-btn-complete-next">✅ Selesaikan Misi Aktif</button>
+          <button type="button" class="dev-act-btn" id="dev-btn-complete-stage">🏁 Selesaikan Stage Ini</button>
+          <button type="button" class="dev-act-btn warn" id="dev-btn-unlock-all">🔓 Buka Semua (1–7)</button>
+        </div>
       </div>
       <div class="mission-list" id="mission-list"></div>
     </div>

@@ -3211,7 +3211,7 @@ export function createLurikClothTexture() {
   return tex;
 }
 
-export let mbahChestMesh = null, mbahHeadGroup = null;
+export let mbahChestMesh: THREE.Group | null = null, mbahHeadGroup: THREE.Group | null = null, mbahBodyGroup: THREE.Group | null = null;
 export const warungGroup = new THREE.Group();
 warungGroup.position.set(WARUNG_POS.x, WARUNG_POS.y - 0.16, WARUNG_POS.z);
 warungGroup.rotation.y = WARUNG_POS.heading;
@@ -3266,6 +3266,7 @@ warungGroup.rotation.y = WARUNG_POS.heading;
 
   // Realistic sculpted 3D Mbah Sari behind counter (facing road / -X)
   const mbahGroup = new THREE.Group();
+  mbahBodyGroup = mbahGroup;
   mbahGroup.position.set(1.18, 0.08, 0.12);
   mbahGroup.rotation.y = -Math.PI / 2; // Local +Z faces counter & oncoming customer
 
@@ -4968,9 +4969,12 @@ export const glbSharedItemAssets: {
   crowbarTemplate: any;
   onCrowbarReady: ((tpl: any) => void) | null;
   crowbarSwapHolders: any[];
+  chainsawTemplate: any;
+  onChainsawReady: ((tpl: any) => void) | null;
   oilDrumTemplate: any;
   metalBarrelTemplate: any;
   gasDrumHolders: Array<{ holder: any; kind: 'oil' | 'metal' }>;
+  sectorDrumHolders: any[];
   cardboardTemplates: any[];
   cardboardSwapHolders: Array<{ holder: any; seed: number }>;
   protectedGeos: any[];
@@ -4982,6 +4986,8 @@ export const glbSharedItemAssets: {
   crowbarTemplate: null,
   onCrowbarReady: null,
   crowbarSwapHolders: [],
+  chainsawTemplate: null,
+  onChainsawReady: null,
   oilDrumTemplate: null,
   metalBarrelTemplate: null,
   gasDrumHolders: [],
@@ -5947,7 +5953,7 @@ export function createVillagerNPC(cfg) {
   g.getWorldQuaternion(q);
   const eul = new THREE.Euler().setFromQuaternion(q, 'YXZ');
 
-  registerWalkBox(wp.x, wp.z, 0, 0.42, 0.42);
+  const npcWalkBox = registerWalkBox(wp.x, wp.z, 0, 0.42, 0.42);
   if (cfg.hasLantern) registerWarmLight(wp.x, wp.y - 0.55, wp.z, 0xff9c38, 0.75, 11);
   const npcObj = {
     id: cfg.id,
@@ -5960,6 +5966,7 @@ export function createVillagerNPC(cfg) {
     chestMesh: chest,
     headGroup: head,
     group: g,
+    walkBox: npcWalkBox,
     loreLines: cfg.loreLines,
     loreIdx: 0,
     greeting: cfg.greeting,
@@ -8360,7 +8367,7 @@ CLUES.forEach((cl) => {
     targetGroup: any,
     url: string,
     targetSize: number,
-    opts: { rotX?: number; rotY?: number; rotZ?: number; emissiveHex?: number; emissiveIntensity?: number } = {}
+    opts: { rotX?: number; rotY?: number; rotZ?: number; emissiveHex?: number; emissiveIntensity?: number; onReady?: (holder: any) => void } = {}
   ) => {
     if (!targetGroup) return;
     itemLoader.load(
@@ -8401,6 +8408,7 @@ CLUES.forEach((cl) => {
         targetGroup.scale.setScalar(1);
         while (targetGroup.children.length > 0) targetGroup.remove(targetGroup.children[0]);
         targetGroup.add(holder);
+        opts.onReady?.(holder);
         RT.needsPausedRender = true;
       },
       undefined,
@@ -8409,7 +8417,17 @@ CLUES.forEach((cl) => {
   };
 
   swapGroupWithGlb(chainsawPickup.spinGroup, getModelUrl('./assets/models/items/chainsaw.glb'), 1.06, {
-    rotX: 0.14, rotY: 0.2, rotZ: 0.12, emissiveHex: 0x3b220d, emissiveIntensity: 0.20
+    rotX: 0.14,
+    rotY: 0.2,
+    rotZ: 0.12,
+    emissiveHex: 0x3b220d,
+    emissiveIntensity: 0.20,
+    onReady: (holder) => {
+      const tpl = holder.clone(true);
+      tpl.rotation.set(0, 0, 0);
+      glbSharedItemAssets.chainsawTemplate = tpl;
+      if (glbSharedItemAssets.onChainsawReady) glbSharedItemAssets.onChainsawReady(tpl);
+    }
   });
   // Floor-standing tripod projector (proportional ~1.24m height, bottom-anchored so legs hover cleanly above floor!)
   {

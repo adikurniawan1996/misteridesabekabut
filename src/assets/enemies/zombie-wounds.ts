@@ -14,7 +14,26 @@ export function getWoundTexture(kind: WeaponDamageType): THREE.CanvasTexture {
   const ctx = c.getContext('2d')!;
   ctx.clearRect(0, 0, 128, 128);
 
-  if (kind === 'thrown') {
+  if (kind === 'fist') {
+    // Deep purple-indigo bruised hematoma + dark red skin abrasion (luka lebam tinju)
+    const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 52);
+    g.addColorStop(0, 'rgba(46, 12, 58, 0.92)');
+    g.addColorStop(0.45, 'rgba(72, 16, 48, 0.78)');
+    g.addColorStop(0.75, 'rgba(98, 18, 28, 0.42)');
+    g.addColorStop(1, 'rgba(60, 12, 24, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(64, 64, 52, 0, Math.PI * 2);
+    ctx.fill();
+    for (let s = 0; s < 5; s++) {
+      ctx.strokeStyle = 'rgba(136, 16, 24, 0.72)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(34 + s * 12, 42 + (s % 2) * 10);
+      ctx.lineTo(48 + s * 10, 82 - (s % 3) * 8);
+      ctx.stroke();
+    }
+  } else if (kind === 'thrown') {
     // Wide purple-crimson bruised impact welt & scraped blood (efek kebentur benda)
     const g = ctx.createRadialGradient(64, 64, 6, 64, 64, 56);
     g.addColorStop(0, 'rgba(72, 12, 22, 0.92)');
@@ -33,14 +52,15 @@ export function getWoundTexture(kind: WeaponDamageType): THREE.CanvasTexture {
       ctx.stroke();
     }
   } else if (kind === 'blunt') {
-    // Split flesh laceration from crowbar / blunt strike
-    const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 44);
-    g.addColorStop(0, 'rgba(110, 8, 12, 0.95)');
-    g.addColorStop(0.6, 'rgba(62, 10, 16, 0.72)');
-    g.addColorStop(1, 'rgba(40, 4, 8, 0)');
+    // Bruised purple-crimson hematoma halo + split flesh laceration from crowbar / blunt strike
+    const g = ctx.createRadialGradient(64, 64, 6, 64, 64, 52);
+    g.addColorStop(0, 'rgba(108, 8, 14, 0.96)');
+    g.addColorStop(0.48, 'rgba(62, 12, 42, 0.80)');
+    g.addColorStop(0.80, 'rgba(48, 14, 48, 0.36)');
+    g.addColorStop(1, 'rgba(34, 6, 14, 0)');
     ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.arc(64, 64, 44, 0, Math.PI * 2);
+    ctx.arc(64, 64, 52, 0, Math.PI * 2);
     ctx.fill();
     ctx.strokeStyle = '#380306';
     ctx.lineWidth = 9;
@@ -103,7 +123,7 @@ export function getWoundTexture(kind: WeaponDamageType): THREE.CanvasTexture {
 /** Projects a wound decal onto any ZombieVisualRig torso surface at local hit coordinates. */
 export function attachWoundDecal(rig: ZombieVisualRig, kind: WeaponDamageType, hitLocalOffset: THREE.Vector3) {
   const tex = getWoundTexture(kind);
-  const size = kind === 'thrown' ? 0.34 : (kind === 'sharp' ? 0.28 : (kind === 'blunt' ? 0.26 : 0.18));
+  const size = kind === 'thrown' ? 0.34 : (kind === 'sharp' ? 0.28 : (kind === 'blunt' ? 0.28 : (kind === 'fist' ? 0.25 : 0.18)));
   const decalMat = new THREE.MeshBasicMaterial({
     map: tex,
     transparent: true,
@@ -122,4 +142,22 @@ export function attachWoundDecal(rig: ZombieVisualRig, kind: WeaponDamageType, h
   if (frontZ < 0) decal.rotation.y = Math.PI;
   decal.rotation.z = (Math.random() - 0.5) * 0.7;
   rig.woundLayer.add(decal);
+
+  // Also add visible facial/cheek hematoma bruise on the zombie's head on high/melee strikes
+  if (rig.headPivot && (kind === 'fist' || kind === 'blunt' || kind === 'thrown') && hitLocalOffset.y >= 0.45) {
+    const hTex = getWoundTexture(kind === 'blunt' ? 'blunt' : 'fist');
+    const hMat = new THREE.MeshBasicMaterial({
+      map: hTex,
+      transparent: true,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      side: THREE.DoubleSide
+    });
+    const hDecal = new THREE.Mesh(new THREE.PlaneGeometry(0.11, 0.11), hMat);
+    const side = Math.random() < 0.5 ? -1 : 1;
+    hDecal.position.set(side * 0.075, 0.11, 0.125);
+    hDecal.lookAt(side * 0.15, 0.11, 0.25);
+    rig.headPivot.add(hDecal);
+  }
 }

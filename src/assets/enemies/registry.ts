@@ -1,12 +1,20 @@
 import type { ZombieVariantId, ZombieVisualRig } from './zombie-types';
 import { buildChainedZombieVisual } from './chained-zombie';
 import { buildChainsawZombieVisual } from './zombie-chainsaw';
+import {
+  buildBruteZombieVisual,
+  buildCrawlerZombieVisual,
+  buildWatcherZombieVisual
+} from './zombie-mutants';
 
 type ZombieRigBuilder = (scale?: number) => ZombieVisualRig;
 
 export const ZOMBIE_VARIANTS: Record<string, ZombieRigBuilder> = {
   'chained-armless': buildChainedZombieVisual,
-  'chainsaw': buildChainsawZombieVisual
+  'chainsaw': buildChainsawZombieVisual,
+  'crawler': buildCrawlerZombieVisual,
+  'watcher': buildWatcherZombieVisual,
+  'brute': buildBruteZombieVisual
 };
 
 /** Instantiates any registered zombie visual rig by variant id, falling back cleanly. */

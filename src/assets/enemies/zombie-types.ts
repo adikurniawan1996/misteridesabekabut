@@ -1,8 +1,14 @@
 import type * as THREE from 'three';
 
-export type WeaponDamageType = 'thrown' | 'blunt' | 'sharp' | 'firearm';
+export type WeaponDamageType = 'thrown' | 'blunt' | 'sharp' | 'firearm' | 'fist';
 
-export type ZombieVariantId = 'chained-armless' | 'chainsaw' | string;
+export type ZombieVariantId = 'chained-armless' | 'chainsaw' | 'crawler' | 'watcher' | 'brute' | string;
+
+export interface ZombieDropPickupOpts {
+  id?: string;
+  kind: 'panel-keys' | 'chainsaw' | 'shovel' | 'fuel-can' | 'pendopo-key' | 'cungkup-seal';
+  label: string;
+}
 
 export interface ZombieSpawnOptions {
   variant?: ZombieVariantId;
@@ -10,6 +16,8 @@ export interface ZombieSpawnOptions {
   speedMult?: number;
   aggroRange?: number;
   scale?: number;
+  dropPickup?: ZombieDropPickupOpts;
+  patrolPoints?: Array<{ x: number; z: number }>;
 }
 
 /** Shared articulated 3D rig contract implemented by all zombie asset variants. */

@@ -2,15 +2,28 @@ import * as THREE from 'three';
 import { RT } from './runtime';
 import { camera, computeWorldTerrainHeight, queryNearestRoad, scene, skyUniforms } from './world-data-audio';
 import {
+  chainsawPickup,
   colonialProps,
+  createItemYellowAura,
+  createRealisticKeyModel,
+  glbSharedItemAssets,
+  HIDING_SPOTS,
+  hunterPocong,
+  mbahBodyGroup,
+  mbahChestMesh,
+  mbahHeadGroup,
+  NPCS,
   resolveCircleObstacles,
   resolveWalkBoxes,
-  sampleVisualTerrainSurfaceY
+  sampleVisualTerrainSurfaceY,
+  shovelPickup,
+  warungGroup
 } from './world-geometry';
 import { createZombieRig } from '../assets/enemies/registry';
-import { attachWoundDecal } from '../assets/enemies/zombie-wounds';
+import { attachWoundDecal, getWoundTexture } from '../assets/enemies/zombie-wounds';
 import type {
   WeaponDamageType,
+  ZombieDropPickupOpts,
   ZombieSpawnOptions,
   ZombieVisualRig
 } from '../assets/enemies/zombie-types';
@@ -41,6 +54,12 @@ interface ZombieEntity extends ZombieVisualRig {
   lastCarWarnAt: number;
   slideDir: number;
   slideTimer: number;
+  dropPickup?: ZombieDropPickupOpts;
+  patrolPoints?: Array<{ x: number; z: number }>;
+  patrolIdx: number;
+  watcherAlertLevel: number;
+  watcherScreamCd: number;
+  watcherAlerted: boolean;
 }
 
 interface ThrownProjectile {
@@ -63,16 +82,69 @@ interface BloodDroplet {
   vy: number;
   vz: number;
   life: number;
+  canDecal: boolean;
+  baseScale: number;
+}
+
+interface BloodMist {
+  sprite: THREE.Sprite;
+  mat: THREE.SpriteMaterial;
+  vx: number;
+  vy: number;
+  vz: number;
+  age: number;
+  maxAge: number;
+  startScale: number;
+  endScale: number;
+}
+
+interface BloodDecal {
+  mesh: THREE.Mesh;
+  mat: THREE.MeshStandardMaterial;
+  age: number;
+  maxAge: number;
+  baseOpacity: number;
+}
+
+export interface DroppedNpcPickup {
+  id: string;
+  kind: 'panel-keys' | 'chainsaw' | 'shovel' | 'fuel-can' | 'pendopo-key' | 'cungkup-seal';
+  label: string;
+  x: number;
+  y: number;
+  z: number;
+  mesh: THREE.Group;
+  spinGroup: THREE.Group;
+  collected: boolean;
+  sectorTag: string | null;
 }
 
 export const activeZombies: ZombieEntity[] = [];
 const thrownProjectiles: ThrownProjectile[] = [];
 const bloodDroplets: BloodDroplet[] = [];
+const bloodMists: BloodMist[] = [];
+const bloodDecals: BloodDecal[] = [];
+const droppedNpcPickups: DroppedNpcPickup[] = [];
+const MAX_BLOOD_DECALS = 36;
+const MELEE_SWING_DURATION = 0.48;
 let nextZombieId = 1;
 let meleeSwingTimer = 0;
 let meleeCooldown = 0;
 let meleeSwingHitApplied = false;
+let meleeCombo = 0;
+let meleeHitImpulse = 0;
+let meleeHitCombo = 0;
 let lastZombieDanger = 0;
+
+let sharedBloodDropGeo: THREE.SphereGeometry | null = null;
+let sharedBloodMats: THREE.MeshLambertMaterial[] | null = null;
+let sharedBloodMistTex: THREE.CanvasTexture | null = null;
+let sharedBloodDecalTex: THREE.CanvasTexture | null = null;
+let sharedBloodDecalGeo: THREE.PlaneGeometry | null = null;
+let mbahNpcActor: any = null;
+const _npcTmpEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+const _npcTmpQuat = new THREE.Quaternion();
+const _npcTmpVec = new THREE.Vector3();
 
 // 3D Parabolic Throw Trajectory & Landing/Target Ring
 const ARC_STEPS = 22;
@@ -176,20 +248,141 @@ export function resolveZombieCarCollision(carX: number, carZ: number, carHeading
   return { hit, rammed };
 }
 
-function spawnBloodBurst(wx: number, wy: number, wz: number, dirX: number, dirZ: number, count: number) {
-  const mat = new THREE.MeshBasicMaterial({ color: 0x8a070b });
-  const geo = new THREE.SphereGeometry(0.038, 5, 5);
+function ensureBloodAssets() {
+  if (!sharedBloodDropGeo) {
+    sharedBloodDropGeo = new THREE.SphereGeometry(0.025, 5, 5);
+  }
+  if (!sharedBloodMats) {
+    sharedBloodMats = [
+      new THREE.MeshLambertMaterial({ color: 0x3b0204 }),
+      new THREE.MeshLambertMaterial({ color: 0x5c0509 }),
+      new THREE.MeshLambertMaterial({ color: 0x76090e })
+    ];
+  }
+  if (!sharedBloodMistTex) {
+    const c = document.createElement('canvas');
+    c.width = 128; c.height = 128;
+    const ctx = c.getContext('2d')!;
+    const g = ctx.createRadialGradient(64, 64, 6, 64, 64, 60);
+    g.addColorStop(0, 'rgba(96, 6, 10, 0.72)');
+    g.addColorStop(0.45, 'rgba(64, 4, 7, 0.42)');
+    g.addColorStop(1, 'rgba(30, 2, 4, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 128, 128);
+    sharedBloodMistTex = new THREE.CanvasTexture(c);
+    sharedBloodMistTex.encoding = THREE.sRGBEncoding;
+  }
+  if (!sharedBloodDecalTex) {
+    const c = document.createElement('canvas');
+    c.width = 256; c.height = 256;
+    const ctx = c.getContext('2d')!;
+    ctx.clearRect(0, 0, 256, 256);
+    const g = ctx.createRadialGradient(128, 128, 10, 128, 128, 92);
+    g.addColorStop(0, 'rgba(42, 2, 4, 0.94)');
+    g.addColorStop(0.55, 'rgba(68, 4, 7, 0.78)');
+    g.addColorStop(0.82, 'rgba(54, 4, 6, 0.35)');
+    g.addColorStop(1, 'rgba(36, 2, 3, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(128, 128, 92, 0, Math.PI * 2);
+    ctx.fill();
+    for (let i = 0; i < 16; i++) {
+      const ang = (i / 16) * Math.PI * 2 + (i % 3) * 0.19;
+      const dist = 42 + ((i * 37) % 62);
+      const r = 6 + ((i * 19) % 14);
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(48, 3, 5, 0.86)' : 'rgba(78, 6, 9, 0.72)';
+      ctx.beginPath();
+      ctx.ellipse(128 + Math.cos(ang) * dist, 128 + Math.sin(ang) * dist, r * 1.35, r * 0.75, ang, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    sharedBloodDecalTex = new THREE.CanvasTexture(c);
+    sharedBloodDecalTex.encoding = THREE.sRGBEncoding;
+  }
+  if (!sharedBloodDecalGeo) {
+    sharedBloodDecalGeo = new THREE.PlaneGeometry(1, 1);
+  }
+}
+
+function spawnGroundBloodDecal(wx: number, wy: number, wz: number, scale = 0.52) {
+  ensureBloodAssets();
+  if (!sharedBloodDecalTex || !sharedBloodDecalGeo) return;
+  if (bloodDecals.length >= MAX_BLOOD_DECALS) {
+    const oldest = bloodDecals.shift();
+    if (oldest) {
+      scene.remove(oldest.mesh);
+      oldest.mat.dispose();
+    }
+  }
+  const baseOpacity = 0.78 + Math.random() * 0.16;
+  const mat = new THREE.MeshStandardMaterial({
+    map: sharedBloodDecalTex,
+    transparent: true,
+    opacity: baseOpacity,
+    roughness: 0.22,
+    metalness: 0.08,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -2
+  });
+  const m = new THREE.Mesh(sharedBloodDecalGeo, mat);
+  m.position.set(wx, wy + 0.018, wz);
+  m.rotation.set(-Math.PI / 2, 0, Math.random() * Math.PI * 2);
+  m.scale.set(scale * (0.85 + Math.random() * 0.45), scale * (0.85 + Math.random() * 0.45), 1);
+  scene.add(m);
+  bloodDecals.push({ mesh: m, mat, age: 0, maxAge: 14.0, baseOpacity });
+}
+
+function spawnBloodBurst(wx: number, wy: number, wz: number, dirX: number, dirZ: number, count: number, allowDecals = true) {
+  ensureBloodAssets();
+  if (!sharedBloodDropGeo || !sharedBloodMats) return;
+  const dLen = Math.hypot(dirX, dirZ) || 1;
+  const nx = dirX / dLen, nz = dirZ / dLen;
   for (let i = 0; i < count; i++) {
-    const m = new THREE.Mesh(geo, mat);
-    m.position.set(wx + (Math.random() - 0.5) * 0.18, wy + (Math.random() - 0.5) * 0.20, wz + (Math.random() - 0.5) * 0.18);
+    const isBackSpatter = i >= Math.ceil(count * 0.78);
+    const sign = isBackSpatter ? -0.45 : 1.0;
+    const mat = sharedBloodMats[i % sharedBloodMats.length];
+    const m = new THREE.Mesh(sharedBloodDropGeo, mat);
+    const sz = 0.75 + Math.random() * 0.85;
+    m.position.set(wx + (Math.random() - 0.5) * 0.16, wy + (Math.random() - 0.5) * 0.18, wz + (Math.random() - 0.5) * 0.16);
+    m.scale.set(sz * 0.75, sz * 0.75, sz * 2.8);
     scene.add(m);
     bloodDroplets.push({
       mesh: m,
-      vx: dirX * (2.5 + Math.random() * 2.5) + (Math.random() - 0.5) * 3.0,
-      vy: 1.4 + Math.random() * 2.6,
-      vz: dirZ * (2.5 + Math.random() * 2.5) + (Math.random() - 0.5) * 3.0,
-      life: 0.45 + Math.random() * 0.25
+      vx: nx * sign * (2.6 + Math.random() * 3.6) + (Math.random() - 0.5) * 2.8,
+      vy: (isBackSpatter ? 1.8 : 1.2) + Math.random() * 3.1,
+      vz: nz * sign * (2.6 + Math.random() * 3.6) + (Math.random() - 0.5) * 2.8,
+      life: 0.75 + Math.random() * 0.35,
+      canDecal: allowDecals && i % 3 === 0,
+      baseScale: sz
     });
+  }
+  if (sharedBloodMistTex) {
+    const mistCount = count >= 8 ? 3 : 2;
+    for (let mi = 0; mi < mistCount; mi++) {
+      const mat = new THREE.SpriteMaterial({
+        map: sharedBloodMistTex,
+        transparent: true,
+        opacity: 0.65,
+        depthWrite: false,
+        color: mi === 0 ? 0x880b10 : 0x560609
+      });
+      const sp = new THREE.Sprite(mat);
+      const startScale = 0.18 + Math.random() * 0.10;
+      sp.position.set(wx + nx * 0.08 + (Math.random() - 0.5) * 0.14, wy + (Math.random() - 0.5) * 0.14, wz + nz * 0.08 + (Math.random() - 0.5) * 0.14);
+      sp.scale.set(startScale, startScale, 1);
+      scene.add(sp);
+      bloodMists.push({
+        sprite: sp,
+        mat,
+        vx: nx * (1.2 + Math.random() * 1.4) + (Math.random() - 0.5) * 0.9,
+        vy: 0.25 + Math.random() * 0.6,
+        vz: nz * (1.2 + Math.random() * 1.4) + (Math.random() - 0.5) * 0.9,
+        age: 0,
+        maxAge: 0.36 + Math.random() * 0.14,
+        startScale,
+        endScale: startScale * 3.1
+      });
+    }
   }
 }
 
@@ -318,7 +511,13 @@ export function spawnZombie(x: number, z: number, heading = 0, opts: ZombieSpawn
     bangCarTimer: 0.35,
     lastCarWarnAt: 0,
     slideDir: Math.random() < 0.5 ? 1 : -1,
-    slideTimer: 0
+    slideTimer: 0,
+    dropPickup: opts.dropPickup,
+    patrolPoints: opts.patrolPoints,
+    patrolIdx: 0,
+    watcherAlertLevel: 0,
+    watcherScreamCd: 0,
+    watcherAlerted: false
   };
   activeZombies.push(ent);
   return ent;
@@ -342,6 +541,20 @@ export function clearCombatZombies() {
     scene.remove(bloodDroplets[i].mesh);
   }
   bloodDroplets.length = 0;
+  for (let i = bloodMists.length - 1; i >= 0; i--) {
+    scene.remove(bloodMists[i].sprite);
+    bloodMists[i].mat.dispose();
+  }
+  bloodMists.length = 0;
+  for (let i = bloodDecals.length - 1; i >= 0; i--) {
+    scene.remove(bloodDecals[i].mesh);
+    bloodDecals[i].mat.dispose();
+  }
+  bloodDecals.length = 0;
+  for (let i = droppedNpcPickups.length - 1; i >= 0; i--) {
+    scene.remove(droppedNpcPickups[i].mesh);
+  }
+  droppedNpcPickups.length = 0;
   RT.carriedProp = null;
   lastZombieDanger = 0;
   if (throwArcGroup) throwArcGroup.visible = false;
@@ -355,8 +568,777 @@ export function getZombieDangerLevel() {
   return lastZombieDanger;
 }
 
+/** Determines the active first-person melee weapon equipped by the player. */
+export function getEquippedMeleeWeapon(): 'fist' | 'crowbar' | 'chainsaw' {
+  const s = RT.story;
+  if (!s) return 'fist';
+  const g = s.activeGear;
+  if (g === 'chainsaw' && s.hasChainsaw) return 'chainsaw';
+  if (g === 'fist') return 'fist';
+  if (g === 'crowbar' && s.hasCrowbar) return 'crowbar';
+  if (s.hasCrowbar) return 'crowbar';
+  if (s.hasChainsaw) return 'chainsaw';
+  return 'fist';
+}
+
 export function getMeleeSwingProgress(): number {
-  return meleeSwingTimer > 0 ? (1 - meleeSwingTimer / 0.42) : 0;
+  const dur = getEquippedMeleeWeapon() === 'chainsaw' ? 0.62 : MELEE_SWING_DURATION;
+  return meleeSwingTimer > 0 ? (1 - meleeSwingTimer / dur) : 0;
+}
+
+export function getMeleeSwingState() {
+  const weapon = getEquippedMeleeWeapon();
+  return {
+    active: meleeSwingTimer > 0,
+    progress: getMeleeSwingProgress(),
+    combo: meleeHitCombo,
+    isCrowbar: weapon === 'crowbar',
+    isChainsaw: weapon === 'chainsaw',
+    weapon,
+    hitImpulse: meleeHitImpulse
+  };
+}
+
+export function getMeleeCameraKick(): { pitch: number; yaw: number; roll: number } {
+  const p = getMeleeSwingProgress();
+  if (p <= 0 && meleeHitImpulse <= 0.001) return { pitch: 0, yaw: 0, roll: 0 };
+  const weapon = getEquippedMeleeWeapon();
+  const isSaw = weapon === 'chainsaw';
+  const isCb = weapon === 'crowbar';
+  const comboSign = meleeHitCombo % 2 === 0 ? 1 : -1;
+  let pitch = 0, yaw = 0, roll = 0;
+  if (p > 0) {
+    if (p < 0.22) {
+      const k = Math.sin((p / 0.22) * Math.PI * 0.5);
+      pitch += k * (isSaw ? 0.036 : (isCb ? 0.032 : 0.018));
+      roll -= k * comboSign * (isSaw ? 0.028 : (isCb ? 0.024 : 0.014));
+    } else if (p < 0.52) {
+      const k = Math.sin(((p - 0.22) / 0.30) * Math.PI);
+      pitch -= k * (isSaw ? 0.064 : (isCb ? 0.056 : 0.032));
+      yaw += k * comboSign * (isSaw ? 0.044 : (isCb ? 0.036 : 0.022));
+      roll += k * comboSign * (isSaw ? 0.052 : (isCb ? 0.044 : 0.026));
+    }
+  }
+  if (meleeHitImpulse > 0.001) {
+    const shk = Math.sin(meleeHitImpulse * Math.PI * (isSaw ? 5 : 3)) * meleeHitImpulse;
+    pitch += shk * (isSaw ? 0.052 : (isCb ? 0.038 : 0.024));
+    roll += shk * comboSign * (isSaw ? 0.042 : (isCb ? 0.032 : 0.020));
+  }
+  return { pitch, yaw, roll };
+}
+
+function getOrInitMbahNpcActor() {
+  if (!mbahBodyGroup || !warungGroup) return null;
+  if (!mbahNpcActor) {
+    warungGroup.updateMatrixWorld(true);
+    mbahNpcActor = {
+      id: 'mbah-sari',
+      name: 'Mbah Sari',
+      isMbah: true,
+      group: mbahBodyGroup,
+      chestMesh: mbahChestMesh,
+      headGroup: mbahHeadGroup,
+      yawBase: mbahBodyGroup.rotation.y,
+      x: 0, y: 0, z: 0
+    };
+  }
+  return mbahNpcActor;
+}
+
+function getParentWorldYaw(obj: THREE.Object3D | null | undefined): number {
+  if (!obj || !obj.parent) return 0;
+  obj.parent.updateMatrixWorld(true);
+  const q = new THREE.Quaternion();
+  obj.parent.getWorldQuaternion(q);
+  return new THREE.Euler().setFromQuaternion(q, 'YXZ').y;
+}
+
+function ensureNpcCombatFields(n: any) {
+  if (!n || !n.group || n._combatInited) return;
+  n.group.parent?.updateMatrixWorld(true);
+  const wp = new THREE.Vector3();
+  n.group.getWorldPosition(wp);
+  n.homeWorldX = wp.x;
+  n.homeWorldY = wp.y;
+  n.homeWorldZ = wp.z;
+  n.curWx = wp.x;
+  n.curWy = wp.y;
+  n.curWz = wp.z;
+  n.homeLocalRotY = n.group.rotation.y;
+  n.hitState = 'idle';
+  n.hitTimer = 0;
+  n.hp = 100;
+  n.maxHp = 100;
+  n.hitCount = 0;
+  n.dead = false;
+  n.fallAngle = 0;
+  n.fallRoll = 0;
+  n.knockVx = 0;
+  n.knockVy = 0;
+  n.knockVz = 0;
+  n.lastHitReactionAt = -99;
+  n.x = wp.x;
+  n.z = wp.z;
+  n.group.rotation.order = 'YXZ';
+  n._combatInited = true;
+}
+
+function createDroppedPickupVisual(kind: DroppedNpcPickup['kind']): { root: THREE.Group; spin: THREE.Group } {
+  const root = new THREE.Group();
+  root.add(createItemYellowAura({ radius: 0.40, height: 1.35 }));
+
+  const spin = new THREE.Group();
+  spin.position.y = 0.36;
+  if (kind === 'panel-keys' || kind === 'pendopo-key') {
+    if (glbSharedItemAssets.keyTemplate) {
+      const heroKey = glbSharedItemAssets.keyTemplate.clone(true);
+      heroKey.scale.setScalar(0.88);
+      heroKey.rotation.set(0.88, 0.25, 0.22);
+      spin.add(heroKey);
+    } else {
+      const keyMesh = createRealisticKeyModel();
+      keyMesh.scale.setScalar(0.62);
+      spin.add(keyMesh);
+    }
+  } else if (kind === 'cungkup-seal') {
+    const ironMat = new THREE.MeshStandardMaterial({ color: 0x9ca3af, metalness: 0.72, roughness: 0.32 });
+    const brassMat = new THREE.MeshStandardMaterial({ color: 0xd97706, emissive: 0x78350f, emissiveIntensity: 0.28, metalness: 0.80, roughness: 0.26 });
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.028, 10, 20), brassMat);
+    const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.095, 0), ironMat);
+    spin.add(ring, core);
+  } else if (kind === 'chainsaw' && chainsawPickup?.spinGroup) {
+    const cm = chainsawPickup.spinGroup.clone(true);
+    cm.position.set(0, 0, 0);
+    spin.add(cm);
+  } else if (kind === 'shovel' && shovelPickup?.spinGroup) {
+    const sm = shovelPickup.spinGroup.clone(true);
+    sm.position.set(0, 0, 0);
+    spin.add(sm);
+  } else {
+    const redMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.45, metalness: 0.12 });
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65, metalness: 0.25 });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.28, 0.15), redMat);
+    spin.add(body);
+    const handle = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.05, 0.05), redMat);
+    handle.position.set(-0.04, 0.15, 0);
+    spin.add(handle);
+    const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.028, 0.10, 8), darkMat);
+    spout.position.set(0.07, 0.16, 0);
+    spout.rotation.z = -0.45;
+    spin.add(spout);
+  }
+  root.add(spin);
+  return { root, spin };
+}
+
+function spawnNpcDroppedPickup(
+  n: any,
+  kind: DroppedNpcPickup['kind'],
+  label: string,
+  wx: number,
+  wy: number,
+  wz: number
+) {
+  const existing = droppedNpcPickups.find((d) => !d.collected && d.id === `${n.id || 'npc'}-${kind}`);
+  if (existing) return existing;
+  const { root, spin } = createDroppedPickupVisual(kind);
+  root.position.set(wx, wy + 0.02, wz);
+  scene.add(root);
+  const entry: DroppedNpcPickup = {
+    id: `${n.id || 'npc'}-${kind}`,
+    kind,
+    label,
+    x: wx,
+    y: wy,
+    z: wz,
+    mesh: root,
+    spinGroup: spin,
+    collected: false,
+    sectorTag: n.sectorTag ?? RT.activeOuterSectorKey ?? null
+  };
+  droppedNpcPickups.push(entry);
+  return entry;
+}
+
+export function getNearbyDroppedPickup(px: number, pz: number, py: number, maxDist = 2.7): DroppedNpcPickup | null {
+  let best: DroppedNpcPickup | null = null;
+  let bestD = maxDist;
+  for (let i = 0; i < droppedNpcPickups.length; i++) {
+    const dp = droppedNpcPickups[i];
+    if (!dp || dp.collected) continue;
+    if (Math.abs(dp.y - py) > 2.2) continue;
+    const d = Math.hypot(px - dp.x, pz - dp.z);
+    if (d < bestD) { bestD = d; best = dp; }
+  }
+  return best;
+}
+
+export function collectDroppedPickup(dp: DroppedNpcPickup) {
+  if (!dp || dp.collected) return;
+  dp.collected = true;
+  dp.mesh.visible = false;
+  if (dp.kind === 'panel-keys') {
+    if (RT.story) {
+      RT.story.stage1KangAsepMet = true;
+      RT.story.stage1HasPanelKeys = true;
+    }
+    RT.sound?.playUnlock?.();
+    RT.hooks.showToast('🔑 Kunci 3 Rumah Panel Pasar diambil & disimpan ke Tas!');
+    RT.hooks.showSubtitle('Pengemudi', '"Kunci rumah panel milik Kang Asep... Sekarang aku bisa membuka Rumah Indische, Kios Pak Wira, dan Ruang Genset Bianglala."', null, 4.8);
+  } else if (dp.kind === 'chainsaw') {
+    if (RT.story) RT.story.hasChainsaw = true;
+    if (chainsawPickup) {
+      chainsawPickup.collected = true;
+      chainsawPickup.mesh.visible = false;
+    }
+    RT.sound?.playCheckpointChime?.();
+    RT.hooks.showToast('🪚 Gergaji Mesin diambil!');
+  } else if (dp.kind === 'shovel') {
+    if (RT.story) RT.story.hasShovel = true;
+    if (shovelPickup) {
+      shovelPickup.collected = true;
+      shovelPickup.mesh.visible = false;
+    }
+    RT.sound?.playCheckpointChime?.();
+    RT.hooks.showToast('⛏️ Sekop & Linggis diambil!');
+  } else if (dp.kind === 'pendopo-key') {
+    if (RT.story) RT.story.stage3HasPendopoKey = true;
+    RT.sound?.playUnlock?.();
+    RT.hooks.showToast('🔑 Kunci Pendopo Juru Kunci diambil & disimpan ke Tas!');
+    RT.hooks.showSubtitle('Pengemudi', '"Ini kunci gembok Pendopo Juru Kunci di dalam Kompleks Kuburan Keramat!"', null, 4.8);
+  } else if (dp.kind === 'cungkup-seal') {
+    if (RT.story) RT.story.stage3HasCungkupSeal = true;
+    RT.sound?.playUnlock?.();
+    RT.hooks.showToast('🗝️ Segel Besi Cungkup Makam diambil! Segera periksa Cungkup Agung!');
+    RT.hooks.showSubtitle('Pengemudi', '"Segel besi Cungkup akhirnya jatuh! Sekarang periksa Prasasti Cungkup Makam Agung di ujung utara!"', null, 5.0);
+  } else if (dp.kind === 'fuel-can') {
+    if (RT.player.carryingEmptyBottle) {
+      RT.player.carryingEmptyBottle = false;
+      RT.player.carryingFullBottle = true;
+      RT.sound?.playCheckpointChime?.();
+      RT.hooks.showToast('⛽ Bensin dari jerigen dituang penuh ke botolmu! Bawa ke mobil.');
+    } else if (RT.story) {
+      RT.story.fuel = Math.min(100, (RT.story.fuel || 0) + 55);
+      RT.story.lowFuelWarned = false;
+      RT.story.emptyFuelWarned = false;
+      RT.player.carryingFullBottle = true;
+      RT.sound?.playCheckpointChime?.();
+      RT.hooks.showToast('⛽ Jerigen Bensin Darurat diambil! Tuang ke tangki mobil.');
+    }
+  }
+  RT.hooks.updateStoryUI?.();
+}
+
+function handleFatalNpcDrops(n: any, wx: number, gy: number, wz: number, dirX: number, dirZ: number): string | null {
+  const [dropX, dropZ] = resolveNpcPoint(wx + dirX * 0.28, wz + dirZ * 0.28, gy + 0.10, 0.26, !!n.isMbah);
+  const dropY = n.isMbah ? Math.max(resolveGroundY(dropX, dropZ, gy), n.homeWorldY) : resolveGroundY(dropX, dropZ, gy);
+
+  if (n.id === 'kangAsep' && RT.story && !RT.story.stage1HasPanelKeys) {
+    spawnNpcDroppedPickup(n, 'panel-keys', '🔑 Ambil Kunci Rumah Panel (Kang Asep)', dropX, dropY, dropZ);
+    return `💀 ${n.name} tewas! 🔑 Kunci Rumah Panel terjatuh di lantai — tekan [E] untuk ambil!`;
+  }
+  if (n.id === 'mangUjang' && RT.story && !RT.story.treeCleared && !RT.story.hasChainsaw) {
+    spawnNpcDroppedPickup(n, 'chainsaw', '🪚 Ambil Gergaji Mesin (Mang Ujang)', dropX, dropY, dropZ);
+    return `💀 ${n.name} tewas! 🪚 Gergaji Mesin terjatuh — tekan [E] untuk ambil!`;
+  }
+  if (n.id === 'pakHendra' && RT.story && !RT.story.landslideCleared && !RT.story.hasShovel) {
+    spawnNpcDroppedPickup(n, 'shovel', '⛏️ Ambil Sekop & Linggis (Pak Hendra)', dropX, dropY, dropZ);
+    return `💀 ${n.name} tewas! ⛏️ Sekop & Linggis terjatuh — tekan [E] untuk ambil!`;
+  }
+  if ((n.isGasKeeper || n.isMbah) && !n._fuelDropped) {
+    n._fuelDropped = true;
+    spawnNpcDroppedPickup(n, 'fuel-can', '⛽ Ambil Jerigen Bensin Darurat', dropX, dropY, dropZ);
+    return `💀 ${n.name || 'Penjaga'} tewas! ⛽ Jerigen Bensin Darurat terjatuh di dekatnya!`;
+  }
+  return null;
+}
+
+const NPC_HIT_QUOTES = [
+  '"Aduh!! Apa-apaan kamu ini main pukul?!"',
+  '"Tolong! Kenapa saya dihantam begini?!"',
+  '"Aduh pinggangku... Jangan sembarangan mukul orang!"',
+  '"Astaga! Kamu kesurupan apa gimana?!"'
+];
+
+export function hitNpc(n: any, dirX: number, dirZ: number, powerKind: 'fist' | 'crowbar' | 'thrown') {
+  if (!n || !n.group) return;
+  ensureNpcCombatFields(n);
+  if (n.dead) return;
+
+  if (RT.player.inDialogue) {
+    RT.hooks.closeWarungDialogue?.();
+    RT.hooks.hideSubtitle?.();
+  }
+  if (n.walkBox) n.walkBox.enabled = false;
+  if (n.isMbah) RT.mbahDown = true;
+
+  n.hitCount = (n.hitCount || 0) + 1;
+  const dmg = powerKind === 'crowbar' ? 46 : (powerKind === 'thrown' ? 34 : 24);
+  n.hp = Math.max(0, (n.hp ?? 100) - dmg);
+  const fatal = n.hp <= 0;
+
+  const dLen = Math.hypot(dirX, dirZ) || 1;
+  const nx = dirX / dLen, nz = dirZ / dLen;
+  const wasDown = n.hitState === 'down' || n.hitState === 'fall';
+  const mult = wasDown ? 0.45 : 1.0;
+  const hSpeed = (powerKind === 'crowbar' ? 8.2 : (powerKind === 'thrown' ? 6.8 : 5.2)) * mult;
+  const vSpeed = wasDown ? 0.9 : (powerKind === 'crowbar' ? 3.2 : (powerKind === 'thrown' ? 2.4 : 2.0));
+
+  n.knockVx = nx * hSpeed;
+  n.knockVz = nz * hSpeed;
+  n.knockVy = Math.max(n.knockVy || 0, vSpeed);
+  n.hitTimer = 0;
+
+  if (!wasDown) {
+    n.hitState = fatal ? 'dead' : 'fall';
+    n.fallRoll = (Math.random() < 0.5 ? 1 : -1) * (0.12 + Math.random() * 0.14);
+    const parentYaw = getParentWorldYaw(n.group);
+    const faceAttackerWorldYaw = Math.atan2(-nx, -nz);
+    n.hitWorldYaw = faceAttackerWorldYaw;
+    n.hitLocalYaw = wrapWorldAngle(faceAttackerWorldYaw - parentYaw);
+    n.group.rotation.y = n.hitLocalYaw;
+    n.fallDirX = nx;
+    n.fallDirZ = nz;
+  } else if (fatal) {
+    n.hitState = 'dead';
+  }
+
+  // Hit location: chest/head area (lower when already lying on the floor)
+  const hitPos = getNpcSpineWorldOffset(n, wasDown ? 1.05 : 0);
+  const hitWx = n.curWx + hitPos.x;
+  const hitWz = n.curWz + hitPos.z;
+  const hitWy = n.curWy + (wasDown ? 0.22 : 1.28);
+
+  // Repeated hits or heavy crowbar hits cause progressive real arterial bleeding & ground blood pools
+  if (fatal || n.hitCount >= 2 || powerKind === 'crowbar') {
+    const dropCount = fatal ? 22 : (n.hitCount >= 3 ? 16 : 10);
+    spawnBloodBurst(hitWx, hitWy, hitWz, nx, nz, dropCount, true);
+  } else {
+    spawnBloodBurst(hitWx, hitWy, hitWz, nx, nz, 4, false);
+  }
+
+  attachNpcBruise(n, powerKind, n.hitCount >= 2);
+  RT.sound?.playZombieHit?.(powerKind === 'thrown' ? 'thrown' : (powerKind === 'crowbar' || n.hitCount >= 2 ? 'blunt' : 'fist'));
+
+  if (fatal) {
+    n.dead = true;
+    n.hitState = 'dead';
+    const gy = resolveGroundY(hitWx, hitWz, n.curWy);
+    const groundDropY = n.isMbah ? Math.max(gy, n.homeWorldY) : gy;
+    spawnGroundBloodDecal(hitWx, groundDropY, hitWz, 0.92);
+    const dropMsg = handleFatalNpcDrops(n, hitWx, groundDropY, hitWz, nx, nz);
+    RT.hooks.showToast(dropMsg || `💀 ${n.name || 'Warga'} tewas!`);
+    RT.hooks.hideSubtitle?.();
+    return;
+  }
+
+  const nowSec = performance.now() * 0.001;
+  if (nowSec - (n.lastHitReactionAt || -99) > 2.0) {
+    n.lastHitReactionAt = nowSec;
+    const line = n.isMbah
+      ? '"Astagfirullah!! Nak, kenapa kamu mukul Mbah?!"'
+      : NPC_HIT_QUOTES[Math.floor(Math.random() * NPC_HIT_QUOTES.length)];
+    RT.hooks.showSubtitle(n.name || 'Warga', line, null, 3.6);
+  }
+}
+
+function attachNpcBruise(n: any, powerKind: 'fist' | 'crowbar' | 'thrown', bloody = false) {
+  if (!n) return;
+  if (!Array.isArray(n.bruiseDecals)) n.bruiseDecals = [];
+  if (n.bruiseDecals.length >= 8) {
+    const old = n.bruiseDecals.shift();
+    if (old && old.mesh) {
+      old.mesh.parent?.remove(old.mesh);
+      old.mat?.dispose?.();
+    }
+  }
+  const hitIdx = n.bruiseDecals.length;
+  const kind = (bloody && hitIdx >= 2) ? 'blunt' : (powerKind === 'crowbar' ? 'blunt' : (powerKind === 'thrown' ? 'thrown' : 'fist'));
+  const tex = getWoundTexture(kind);
+  const putOnFace = !!n.headGroup && (hitIdx < 2 || hitIdx % 2 === 0);
+
+  if (putOnFace && n.headGroup) {
+    const spots: Array<[number, number, number, number]> = [
+      [-0.074, -0.022, 0.122, 0.090], // Left cheek hematoma
+      [0.074, 0.014, 0.123, 0.088],  // Right cheek/brow
+      [-0.052, 0.068, 0.118, 0.082], // Left temple/forehead
+      [0.044, -0.064, 0.116, 0.080]  // Jaw/chin scrape
+    ];
+    const [sx, sy, sz, size] = spots[hitIdx % spots.length];
+    const mat = new THREE.MeshStandardMaterial({
+      map: tex,
+      transparent: true,
+      opacity: 0.90,
+      roughness: 0.45,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -3,
+      side: THREE.DoubleSide
+    });
+    const decal = new THREE.Mesh(new THREE.PlaneGeometry(size, size), mat);
+    decal.position.set(sx, sy, sz);
+    decal.lookAt(sx * 2.2, sy * 2.2, sz * 2.2);
+    decal.rotateZ((Math.random() - 0.5) * 0.8);
+    n.headGroup.add(decal);
+    n.bruiseDecals.push({ mesh: decal, mat });
+  } else if (n.chestMesh) {
+    const torsoSpots: Array<[number, number, number, number]> = [
+      [-0.07, 0.08, 0.195, 0.24],
+      [0.08, -0.02, 0.190, 0.24],
+      [0.0, 0.12, -0.192, 0.24]
+    ];
+    const [sx, sy, sz, size] = torsoSpots[hitIdx % torsoSpots.length];
+    const mat = new THREE.MeshStandardMaterial({
+      map: tex,
+      transparent: true,
+      opacity: 0.86,
+      roughness: 0.65,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -3,
+      side: THREE.DoubleSide
+    });
+    const decal = new THREE.Mesh(new THREE.PlaneGeometry(size, size), mat);
+    decal.position.set(sx, sy, sz);
+    decal.lookAt(sx * 2.2, sy, sz * 2.2);
+    decal.rotateZ((Math.random() - 0.5) * 0.7);
+    n.chestMesh.add(decal);
+    n.bruiseDecals.push({ mesh: decal, mat });
+  }
+}
+
+function getNpcSpineWorldOffset(n: any, spineH: number): { x: number; z: number } {
+  if (!n || spineH <= 0.001) return { x: 0, z: 0 };
+  const worldYaw = n.hitWorldYaw !== undefined ? n.hitWorldYaw : getParentWorldYaw(n.group) + (n.group?.rotation?.y || 0);
+  const roll = (n.hitState === 'fall' || n.hitState === 'down' || n.hitState === 'dead')
+    ? (n.fallRoll || 0) * Math.min(1, (n.fallAngle || 0) / 1.44)
+    : (n.group?.rotation?.z || 0);
+  _npcTmpEuler.set(-(n.fallAngle || 0), worldYaw, roll);
+  _npcTmpQuat.setFromEuler(_npcTmpEuler);
+  _npcTmpVec.set(0, spineH, 0).applyQuaternion(_npcTmpQuat);
+  return { x: _npcTmpVec.x, z: _npcTmpVec.z };
+}
+
+function resolveNpcPoint(px: number, pz: number, refY: number, rad: number, isMbah: boolean): [number, number] {
+  if (isMbah && warungGroup) {
+    warungGroup.updateMatrixWorld(true);
+    const inv = warungGroup.matrixWorld.clone().invert();
+    const lp = new THREE.Vector3(px, refY, pz).applyMatrix4(inv);
+    lp.x = Math.max(0.84, Math.min(2.04, lp.x));
+    lp.z = Math.max(-2.06, Math.min(2.06, lp.z));
+    const wp = lp.applyMatrix4(warungGroup.matrixWorld);
+    return [wp.x, wp.z];
+  }
+  const resC = resolveCircleObstacles(px, pz, rad);
+  let [rwx, rwz] = resolveWalkBoxes(resC.x, resC.z, rad, false, refY);
+  if (RT.activeSectorWalkResolveFn) {
+    [rwx, rwz] = RT.activeSectorWalkResolveFn(rwx, rwz, refY, rad);
+  }
+  const carOut = pushOutsideCarOBB(rwx, rwz, RT.car.x, RT.car.z, RT.car.heading, rad + 0.06);
+  return [carOut.x, carOut.z];
+}
+
+function pushNpcBodyOutsideObstacles(n: any, refY: number) {
+  let blockedAny = false;
+  // Pass 1: Keep feet grounded cleanly outside obstacles first
+  const [fx0, fz0] = resolveNpcPoint(n.curWx, n.curWz, refY, 0.36, !!n.isMbah);
+  if (Math.hypot(fx0 - n.curWx, fz0 - n.curWz) <= 0.55) {
+    n.curWx = fx0;
+    n.curWz = fz0;
+  }
+
+  if ((n.fallAngle || 0) <= 0.16) return blockedAny;
+
+  const spineHeights = [0.56, 1.14, 1.72];
+  const fdx = n.fallDirX || 0, fdz = n.fallDirZ || 0;
+  for (let pass = 0; pass < 3; pass++) {
+    for (let fi = 0; fi < spineHeights.length; fi++) {
+      const off = getNpcSpineWorldOffset(n, spineHeights[fi]);
+      const sx = n.curWx + off.x;
+      const sz = n.curWz + off.z;
+      const [rx, rz] = resolveNpcPoint(sx, sz, refY, 0.38, !!n.isMbah);
+      let dx = rx - sx, dz = rz - sz;
+      const dLen = Math.hypot(dx, dz);
+      if (dLen <= 0.004) continue;
+      blockedAny = true;
+
+      // Guard against thin-counter wrap-around: if resolveWalkBoxes tried pushing forward past centerline,
+      // push backward (-fallDir) instead so the NPC never teleports onto the far side of a desk!
+      const alongFall = dx * fdx + dz * fdz;
+      if (alongFall > 0.05 || dLen > 0.45) {
+        const backStep = Math.min(0.32, dLen + 0.06);
+        dx = -fdx * backStep;
+        dz = -fdz * backStep;
+      }
+      const candX = n.curWx + dx, candZ = n.curWz + dz;
+      const [checkFx, checkFz] = resolveNpcPoint(candX, candZ, refY, 0.34, !!n.isMbah);
+      if (Math.hypot(checkFx - candX, checkFz - candZ) < 0.08) {
+        n.curWx = candX;
+        n.curWz = candZ;
+      } else {
+        // Caught in a tight space between two obstacles: keep feet fixed & fold torso slightly against obstacle
+        n.fallAngle = Math.max(0.45, (n.fallAngle || 1.44) - 0.14);
+      }
+    }
+  }
+  return blockedAny;
+}
+
+/** Multi-angle 2-step lookahead steering so zombies & hunter ghosts cleanly walk around counters, walls, and cars. */
+export function stepChaseWithObstacleAvoidance(
+  curX: number,
+  curZ: number,
+  curY: number,
+  tgtX: number,
+  tgtZ: number,
+  speed: number,
+  dt: number,
+  rad: number,
+  stateObj: any,
+  useZombieCollider = true
+): { x: number; z: number; yaw: number } {
+  const dist = Math.hypot(tgtX - curX, tgtZ - curZ);
+  if (dist < 0.05 || dt <= 0) return { x: curX, z: curZ, yaw: stateObj?.yaw || 0 };
+  const dirX = (tgtX - curX) / dist;
+  const dirZ = (tgtZ - curZ) / dist;
+  const desiredStep = speed * dt;
+
+  const resolvePos = (px: number, pz: number): [number, number] => {
+    let [rx, rz] = useZombieCollider
+      ? resolveZombieStaticAndProps(px, pz, curY, rad)
+      : (() => {
+          const rc = resolveCircleObstacles(px, pz, rad);
+          let [wx, wz] = resolveWalkBoxes(rc.x, rc.z, rad, false, curY);
+          if (RT.activeSectorWalkResolveFn) [wx, wz] = RT.activeSectorWalkResolveFn(wx, wz, curY, rad);
+          return [wx, wz];
+        })();
+    const co = pushOutsideCarOBB(rx, rz, RT.car.x, RT.car.z, RT.car.heading, rad + 0.08);
+    return [co.x, co.z];
+  };
+
+  if (stateObj.steerTimer > 0) stateObj.steerTimer = Math.max(0, stateObj.steerTimer - dt);
+
+  // Check immediate step + short 1.1m whisker straight toward target
+  const probeDist = Math.min(dist, 1.15);
+  const [pxDirect, pzDirect] = resolvePos(curX + dirX * probeDist, curZ + dirZ * probeDist);
+  const directProbeClear = Math.hypot(pxDirect - (curX + dirX * probeDist), pzDirect - (curZ + dirZ * probeDist)) < 0.14;
+  const [stepX, stepZ] = resolvePos(curX + dirX * desiredStep, curZ + dirZ * desiredStep);
+  const stepMoved = Math.hypot(stepX - curX, stepZ - curZ);
+
+  let moveX = dirX, moveZ = dirZ;
+  if (directProbeClear && stepMoved >= desiredStep * 0.72 && (stateObj.steerTimer || 0) <= 0) {
+    // Clear path straight toward player
+    return { x: stepX, z: stepZ, yaw: Math.atan2(dirX, dirZ) };
+  }
+
+  // Re-evaluate best obstacle-clearing tangent angle using 9 radial whiskers
+  if ((stateObj.steerTimer || 0) <= 0 || stepMoved < desiredStep * 0.35) {
+    const baseAng = Math.atan2(dirX, dirZ);
+    const candDegs = [0, 28, -28, 56, -56, 86, -86, 118, -118];
+    let bestScore = Infinity;
+    let bestAng = baseAng;
+    let bestSide = stateObj.steerSide || 1;
+    const prefSide = stateObj.steerSide || 1;
+
+    for (let ci = 0; ci < candDegs.length; ci++) {
+      const deg = candDegs[ci];
+      const relRad = (deg * Math.PI) / 180;
+      const candYaw = baseAng + relRad;
+      const vx = Math.sin(candYaw), vz = Math.cos(candYaw);
+
+      // Two-stage probe (0.85m then 1.75m) so wide counters/cars get properly rounded
+      const [p1x, p1z] = resolvePos(curX + vx * 0.85, curZ + vz * 0.85);
+      const err1 = Math.hypot(p1x - (curX + vx * 0.85), p1z - (curZ + vz * 0.85));
+      const [p2x, p2z] = resolvePos(curX + vx * 1.75, curZ + vz * 1.75);
+      const err2 = Math.hypot(p2x - (curX + vx * 1.75), p2z - (curZ + vz * 1.75));
+
+      const moved1 = Math.hypot(p1x - curX, p1z - curZ);
+      const blockPenalty = err1 * 18.0 + err2 * 8.5 + (moved1 < 0.45 ? 14.0 : 0);
+      const distAfter = Math.hypot(tgtX - p2x, tgtZ - p2z);
+      const sideSign = deg === 0 ? prefSide : (deg > 0 ? 1 : -1);
+      const sideBias = sideSign === prefSide ? -0.45 : 0.45;
+      const angleCost = Math.abs(relRad) * 0.75;
+      const score = distAfter + blockPenalty + sideBias + angleCost;
+
+      if (score < bestScore) {
+        bestScore = score;
+        bestAng = candYaw;
+        if (deg !== 0) bestSide = sideSign;
+      }
+    }
+
+    stateObj.steerAng = bestAng;
+    stateObj.steerSide = bestSide;
+    stateObj.steerTimer = 0.55;
+  }
+
+  const chosenAng = stateObj.steerAng !== undefined ? stateObj.steerAng : Math.atan2(dirX, dirZ);
+  moveX = Math.sin(chosenAng);
+  moveZ = Math.cos(chosenAng);
+  const [fx, fz] = resolvePos(curX + moveX * desiredStep, curZ + moveZ * desiredStep);
+  if (Math.hypot(fx - curX, fz - curZ) < desiredStep * 0.20) {
+    stateObj.steerSide = -(stateObj.steerSide || 1);
+    stateObj.steerTimer = 0;
+  }
+  return { x: fx, z: fz, yaw: chosenAng };
+}
+
+export function resolveNpcWalkCollision(nx: number, nz: number, py: number, rad = 0.40): [number, number] {
+  let rx = nx, rz = nz;
+  const checkNpc = (n: any) => {
+    if (!n || !n.hitState || n.hitState === 'idle') return;
+    if (Math.abs((n.curWy ?? py) - py) > 1.7) return;
+    const spineHeights = (n.fallAngle || 0) > 0.25 ? [0.15, 0.85, 1.45] : [0];
+    for (let si = 0; si < spineHeights.length; si++) {
+      const off = getNpcSpineWorldOffset(n, spineHeights[si]);
+      const cx = n.curWx + off.x;
+      const cz = n.curWz + off.z;
+      const dx = rx - cx, dz = rz - cz;
+      const minDist = rad + 0.35;
+      const d = Math.hypot(dx, dz);
+      if (d < minDist && d > 1e-4) {
+        const push = minDist - d;
+        rx += (dx / d) * push;
+        rz += (dz / d) * push;
+      }
+    }
+  };
+  for (let i = 0; i < NPCS.length; i++) checkNpc(NPCS[i]);
+  if (mbahNpcActor) checkNpc(mbahNpcActor);
+  return [rx, rz];
+}
+
+function wrapWorldAngle(a: number): number {
+  let r = (a + Math.PI) % (Math.PI * 2);
+  if (r < 0) r += Math.PI * 2;
+  return r - Math.PI;
+}
+
+function updateSingleNpcCombat(n: any, dt: number, clockTime: number) {
+  if (!n || !n.group) return;
+  if (!n.hitState || n.hitState === 'idle') return;
+  ensureNpcCombatFields(n);
+
+  n.hitTimer += dt;
+  const isAirborne = Math.abs(n.knockVy) > 0.05 || n.curWy > resolveGroundY(n.curWx, n.curWz, n.curWy) + 0.04;
+
+  let gy = resolveGroundY(n.curWx, n.curWz, n.curWy);
+  if (n.isMbah) gy = Math.max(gy, n.homeWorldY);
+  const colCheckY = Math.min(n.curWy, gy + 0.14);
+
+  // Integrate horizontal knockback in fine 0.12m substeps so NPCs never cross thin counters or walls
+  const kbHorizDist = Math.hypot(n.knockVx, n.knockVz) * dt;
+  if (kbHorizDist > 0.002) {
+    const subSteps = Math.min(6, Math.max(1, Math.ceil(kbHorizDist / 0.12)));
+    const sx = (n.knockVx * dt) / subSteps;
+    const sz = (n.knockVz * dt) / subSteps;
+    for (let ss = 0; ss < subSteps; ss++) {
+      const prevX = n.curWx, prevZ = n.curWz;
+      n.curWx += sx;
+      n.curWz += sz;
+      const [rx, rz] = resolveNpcPoint(n.curWx, n.curWz, colCheckY, 0.36, !!n.isMbah);
+      const pushErr = Math.hypot(rx - n.curWx, rz - n.curWz);
+      n.curWx = rx;
+      n.curWz = rz;
+      const hitObs = pushNpcBodyOutsideObstacles(n, colCheckY) || pushErr > 0.015;
+      if (hitObs && Math.hypot(n.curWx - prevX, n.curWz - prevZ) < Math.hypot(sx, sz) * 0.35) {
+        n.knockVx *= -0.15;
+        n.knockVz *= -0.15;
+        break;
+      }
+    }
+  } else if (n.hitState === 'fall' || n.hitState === 'down' || n.hitState === 'getup' || n.hitState === 'dead') {
+    pushNpcBodyOutsideObstacles(n, colCheckY);
+  }
+
+  gy = resolveGroundY(n.curWx, n.curWz, n.curWy);
+  if (n.isMbah) gy = Math.max(gy, n.homeWorldY);
+
+  n.knockVy -= 17.5 * dt;
+  n.curWy += n.knockVy * dt;
+  if (n.curWy <= gy) {
+    n.curWy = gy;
+    if (n.knockVy < -2.6) {
+      n.knockVy = -n.knockVy * 0.16;
+      RT.sound?.playNoiseTrap?.(false);
+    } else {
+      n.knockVy = 0;
+    }
+  }
+  const drag = Math.exp(-dt * (isAirborne ? 1.8 : 7.8));
+  n.knockVx *= drag;
+  n.knockVz *= drag;
+
+  if (n.hitState === 'fall' || n.hitState === 'dead') {
+    const t = Math.min(1, n.hitTimer / 0.44);
+    const ease = 1 - Math.pow(1 - t, 2.2);
+    n.fallAngle = Math.max(n.fallAngle || 0, ease * 1.44);
+    pushNpcBodyOutsideObstacles(n, gy + 0.12);
+    if (n.chestMesh) n.chestMesh.rotation.x = -0.22 * (n.fallAngle / 1.44);
+    if (n.headGroup) n.headGroup.rotation.x = -0.28 * (n.fallAngle / 1.44);
+    if (n.hitState === 'fall' && n.hitTimer >= 0.48 && n.curWy <= gy + 0.03) {
+      n.hitState = 'down';
+      n.hitTimer = 0;
+    }
+  } else if (n.hitState === 'down') {
+    n.fallAngle = 1.44;
+    pushNpcBodyOutsideObstacles(n, gy + 0.12);
+    if (n.chestMesh) n.chestMesh.scale.y = 1 + Math.sin(clockTime * 3.8) * 0.03;
+    if (n.headGroup) {
+      n.headGroup.rotation.y = Math.sin(clockTime * 5.2) * 0.14;
+      n.headGroup.rotation.x = -0.18;
+    }
+    if (n.hitTimer >= 2.15) {
+      n.hitState = 'getup';
+      n.hitTimer = 0;
+    }
+  } else if (n.hitState === 'getup') {
+    const t = Math.min(1, n.hitTimer / 0.95);
+    const smooth = t * t * (3 - 2 * t);
+    n.fallAngle = 1.44 * (1 - smooth);
+    const curRoll = (n.fallRoll || 0) * (1 - smooth);
+    n.group.rotation.z = curRoll;
+    if (n.chestMesh) n.chestMesh.rotation.x = Math.sin(t * Math.PI) * 0.34;
+    if (n.headGroup) {
+      n.headGroup.rotation.x = Math.sin(t * Math.PI) * -0.18;
+      n.headGroup.rotation.y *= Math.max(0, 1 - dt * 5);
+    }
+    if (t >= 1) {
+      // Stand right back up where the NPC fell instead of snapping/walking back behind counters
+      const [rx, rz] = resolveNpcPoint(n.curWx, n.curWz, gy + 0.12, 0.38, !!n.isMbah);
+      n.curWx = rx;
+      n.curWz = rz;
+      n.curWy = n.isMbah ? Math.max(resolveGroundY(n.curWx, n.curWz, n.curWy), n.homeWorldY) : resolveGroundY(n.curWx, n.curWz, n.curWy);
+      n.fallAngle = 0;
+      n.fallRoll = 0;
+      n.group.rotation.x = 0;
+      n.group.rotation.z = 0;
+      if (n.chestMesh) { n.chestMesh.rotation.z = 0; n.chestMesh.rotation.x = 0; }
+      if (n.headGroup) { n.headGroup.rotation.x = 0; }
+      n.hitState = 'idle';
+      n.x = n.curWx;
+      n.z = n.curWz;
+      n.y = n.curWy + 1.53;
+      n.yawBase = getParentWorldYaw(n.group) + n.group.rotation.y;
+      if (n.walkBox) {
+        n.walkBox.cx = n.curWx;
+        n.walkBox.cz = n.curWz;
+        n.walkBox.enabled = true;
+      }
+      if (n.isMbah) RT.mbahDown = false;
+    }
+  }
+
+  if (n.hitState !== 'idle') {
+    n.x = n.curWx;
+    n.z = n.curWz;
+    n.group.rotation.x = -n.fallAngle;
+    if (n.hitState === 'fall' || n.hitState === 'down') {
+      n.group.rotation.z = (n.fallRoll || 0) * Math.min(1, n.fallAngle / 1.44);
+    }
+  }
+  const liftY = n.curWy + Math.sin(n.fallAngle || 0) * 0.17;
+  placePropMeshAtWorld({ mesh: n.group }, n.curWx, liftY, n.curWz);
 }
 
 export function damageZombie(
@@ -372,20 +1354,43 @@ export function damageZombie(
   knockUpOverride = 0
 ) {
   if (!zmb.alive) return;
-  zmb.hp = Math.max(0, zmb.hp - amount);
+  const isBrute = zmb.variant === 'brute';
+  const effAmt = (isBrute && kind === 'fist') ? Math.max(5, amount * 0.45) : amount;
+  zmb.hp = Math.max(0, zmb.hp - effAmt);
+
+  if (zmb.variant === 'watcher') {
+    zmb.watcherAlertLevel = 1.0;
+    zmb.watcherAlerted = true;
+  }
+  if (isBrute && kind === 'fist') {
+    RT.hooks.showToast('💪 Kulit Brute terlalu tebal untuk tangan kosong! Gunakan Linggis, Gergaji Mesin, atau lempar peti!');
+  }
 
   const cosY = Math.cos(zmb.yaw), sinY = Math.sin(zmb.yaw);
   const dx = hitX - zmb.x, dz = hitZ - zmb.z;
   const lx = dx * cosY - dz * sinY;
   const lz = dx * sinY + dz * cosY;
-  const ly = Math.max(0.20, Math.min(0.74, hitY - zmb.y - 0.88));
+  const ly = Math.max(0.16, Math.min(0.74, hitY - zmb.y - (zmb.variant === 'crawler' ? 0.36 : 0.88)));
   attachWoundDecal(zmb, kind, new THREE.Vector3(lx, ly, lz));
-  spawnBloodBurst(hitX, hitY, hitZ, dirX, dirZ, kind === 'thrown' ? 6 : 10);
+  const dropCount = kind === 'sharp' ? 24 : (kind === 'thrown' ? 12 : 16);
+  spawnBloodBurst(hitX, hitY, hitZ, dirX, dirZ, dropCount, true);
 
   const dLen = Math.hypot(dirX, dirZ) || 1;
   const nx = dirX / dLen, nz = dirZ / dLen;
-  const staggerDur = knockForceOverride ? Math.min(1.4, 0.55 + knockForceOverride * 0.04) : (kind === 'thrown' ? 0.78 : (kind === 'firearm' ? 0.56 : 0.48));
-  const kbForce = knockForceOverride ?? (kind === 'thrown' ? 6.2 : (kind === 'firearm' ? 4.8 : 4.2));
+  let staggerDur = knockForceOverride ? Math.min(1.4, 0.55 + knockForceOverride * 0.04) : (kind === 'thrown' ? 0.78 : (kind === 'sharp' ? 0.62 : (kind === 'firearm' ? 0.56 : 0.48)));
+  let kbForce = knockForceOverride ?? (kind === 'thrown' ? 6.2 : (kind === 'sharp' ? 5.6 : (kind === 'firearm' ? 4.8 : 4.2)));
+  if (isBrute) {
+    if (kind === 'thrown') {
+      staggerDur = 1.45;
+      kbForce = 6.8;
+    } else if (kind === 'fist') {
+      staggerDur = 0.14;
+      kbForce = 1.4;
+    } else {
+      staggerDur *= 0.68;
+      kbForce *= 0.65;
+    }
+  }
   zmb.staggerTimer = Math.max(zmb.staggerTimer, staggerDur);
   zmb.knockVx = nx * kbForce;
   zmb.knockVz = nz * kbForce;
@@ -396,7 +1401,31 @@ export function damageZombie(
   if (zmb.hp <= 0) {
     zmb.alive = false;
     zmb.deadTimer = 0;
-    RT.hooks.showToast('💀 Zombie tumbang!');
+    if (zmb.dropPickup) {
+      const dpId = zmb.dropPickup.id || `zmb-${zmb.id}-${zmb.dropPickup.kind}`;
+      const existing = droppedNpcPickups.find((d) => d.id === dpId);
+      if (!existing) {
+        const dropY = resolveGroundY(zmb.x, zmb.z, zmb.y);
+        const { root, spin } = createDroppedPickupVisual(zmb.dropPickup.kind);
+        root.position.set(zmb.x, dropY + 0.02, zmb.z);
+        scene.add(root);
+        droppedNpcPickups.push({
+          id: dpId,
+          kind: zmb.dropPickup.kind,
+          label: zmb.dropPickup.label,
+          x: zmb.x,
+          y: dropY,
+          z: zmb.z,
+          mesh: root,
+          spinGroup: spin,
+          collected: false,
+          sectorTag: RT.activeOuterSectorKey ?? null
+        });
+        RT.hooks.showToast(`💀 ${isBrute ? 'Grave Brute' : 'Mutan'} tumbang & menjatuhkan item penting! Tekan [E] untuk mengambil!`);
+        return;
+      }
+    }
+    RT.hooks.showToast(isBrute ? '💀 Grave Brute tumbang!' : '💀 Zombie tumbang!');
   }
 }
 
@@ -597,20 +1626,31 @@ export function triggerFootPrimaryAttack(): boolean {
   if (!RT.player.onFoot || RT.player.inDialogue || RT.player.knockdown || RT.isPaused) return false;
   if (RT.carriedProp) return throwCarriedProp();
   if (meleeCooldown > 0) return false;
-  meleeSwingTimer = 0.42;
-  meleeCooldown = 0.58;
+  const weapon = getEquippedMeleeWeapon();
+  meleeSwingTimer = weapon === 'chainsaw' ? 0.62 : MELEE_SWING_DURATION;
+  meleeCooldown = weapon === 'chainsaw' ? 0.70 : 0.54;
   meleeSwingHitApplied = false;
-  RT.player.stamina = Math.max(0, (RT.player.stamina || 100) - 7);
-  RT.sound?.playNoiseTrap?.(true);
+  meleeHitCombo = meleeCombo;
+  meleeCombo = (meleeCombo + 1) % 2;
+  RT.player.stamina = Math.max(0, (RT.player.stamina || 100) - (weapon === 'chainsaw' ? 11 : 7));
+  if (weapon === 'chainsaw') {
+    RT.sound?.playZombieHit?.('sharp');
+  } else {
+    RT.sound?.playNoiseTrap?.(true);
+  }
   return true;
 }
 
 function applyMeleeHitCheck() {
-  const hasCrowbar = !!RT.story?.hasCrowbar;
-  const range = hasCrowbar ? 2.65 : 2.15;
-  const dmg = hasCrowbar ? 38 : 12;
+  const weapon = getEquippedMeleeWeapon();
+  const hasCrowbar = weapon === 'crowbar';
+  const hasChainsaw = weapon === 'chainsaw';
+  const range = hasChainsaw ? 2.85 : (hasCrowbar ? 2.70 : 2.20);
+  const dmg = hasChainsaw ? 68 : (hasCrowbar ? 38 : 14);
+  const dmgKind: WeaponDamageType = hasChainsaw ? 'sharp' : (hasCrowbar ? 'blunt' : 'fist');
   const fx = -Math.sin(RT.player.yaw);
   const fz = -Math.cos(RT.player.yaw);
+  let struckSomething = false;
 
   let hitTarget: ZombieEntity | null = null;
   let bestD = range;
@@ -622,23 +1662,109 @@ function applyMeleeHitCheck() {
     const d = Math.hypot(dx, dz);
     if (d > range || d < 0.01) continue;
     const dot = (dx / d) * fx + (dz / d) * fz;
-    if (dot > 0.34 && d < bestD) {
+    if (dot > 0.28 && d < bestD) {
       bestD = d;
       hitTarget = zmb;
     }
   }
   if (hitTarget) {
-    damageZombie(hitTarget, dmg, hitTarget.x, hitTarget.y + 1.32, hitTarget.z, fx, fz, 'blunt');
+    const hitY = hitTarget.y + (hitTarget.variant === 'crawler' ? 0.52 : (Math.random() < 0.55 ? 1.54 : 1.24));
+    damageZombie(hitTarget, dmg, hitTarget.x, hitY, hitTarget.z, fx, fz, dmgKind);
+    struckSomething = true;
+  }
+
+  // Also check living NPCs & Mbah Sari within melee strike arc (including knocked-down bodies!)
+  const npcList: any[] = [...NPCS];
+  const mbah = getOrInitMbahNpcActor();
+  if (mbah) npcList.push(mbah);
+  let hitNpcTarget: any = null;
+  let bestNpcD = range + 0.25;
+  for (let i = 0; i < npcList.length; i++) {
+    const n = npcList[i];
+    if (!n || !n.group) continue;
+    ensureNpcCombatFields(n);
+    if (n.dead) continue;
+    const midOff = (n.fallAngle || 0) > 0.25 ? getNpcSpineWorldOffset(n, 0.85) : { x: 0, z: 0 };
+    const dxF = n.curWx - RT.player.x, dzF = n.curWz - RT.player.z;
+    const dxM = (n.curWx + midOff.x) - RT.player.x, dzM = (n.curWz + midOff.z) - RT.player.z;
+    const dF = Math.hypot(dxF, dzF), dM = Math.hypot(dxM, dzM);
+    const useMid = dM < dF;
+    const dx = useMid ? dxM : dxF, dz = useMid ? dzM : dzF, d = useMid ? dM : dF;
+    if (d > range + 0.25 || d < 0.01) continue;
+    if (Math.abs(n.curWy - RT.player.y) > 2.2) continue;
+    const dot = (dx / d) * fx + (dz / d) * fz;
+    if (dot > 0.22 && d < bestNpcD) {
+      bestNpcD = d;
+      hitNpcTarget = n;
+    }
+  }
+  if (hitNpcTarget) {
+    const dx = hitNpcTarget.curWx - RT.player.x;
+    const dz = hitNpcTarget.curWz - RT.player.z;
+    const npcPowerKind = hasChainsaw || hasCrowbar ? 'crowbar' : 'fist';
+    hitNpc(hitNpcTarget, dx, dz, npcPowerKind);
+    struckSomething = true;
+  }
+
+  // Allow punching/crowbar hitting hunterPocong — knocks it back temporarily while keeping it hunting!
+  const hpGhost: any = hunterPocong;
+  if (hpGhost && hpGhost.active) {
+    const gdx = hpGhost.x - RT.player.x;
+    const gdz = hpGhost.z - RT.player.z;
+    const gd = Math.hypot(gdx, gdz);
+    if (gd <= range + 0.25 && gd > 0.01) {
+      const dot = (gdx / gd) * fx + (gdz / gd) * fz;
+      if (dot > 0.26) {
+        const force = hasChainsaw ? 8.8 : (hasCrowbar ? 7.8 : 4.8);
+        hpGhost.knockVx = (gdx / gd) * force;
+        hpGhost.knockVz = (gdz / gd) * force;
+        hpGhost.staggerTimer = hasChainsaw ? 0.80 : (hasCrowbar ? 0.65 : 0.42);
+        hpGhost.state = 'chase';
+        hpGhost.alertTimer = 0;
+        hpGhost.targetX = RT.player.x;
+        hpGhost.targetZ = RT.player.z;
+        spawnBloodBurst(hpGhost.x, (hpGhost.y || RT.player.y) + 1.25, hpGhost.z, gdx, gdz, hasChainsaw || hasCrowbar ? 12 : 6, true);
+        RT.sound?.playZombieHit?.(hasChainsaw ? 'sharp' : (hasCrowbar ? 'blunt' : 'fist'));
+        RT.hooks.showToast('💥 Pocong terpental — dia tetap memburumu!');
+        struckSomething = true;
+      }
+    }
+  }
+
+  if (struckSomething) {
+    meleeHitImpulse = 1.0;
   }
 }
 
 export function updateCombatZombies(dt: number, clockTime: number) {
+  if (meleeHitImpulse > 0 && dt > 0) meleeHitImpulse = Math.max(0, meleeHitImpulse - dt * 4.5);
   if (meleeCooldown > 0 && dt > 0) meleeCooldown = Math.max(0, meleeCooldown - dt);
   if (meleeSwingTimer > 0 && dt > 0) {
     meleeSwingTimer = Math.max(0, meleeSwingTimer - dt);
-    if (!meleeSwingHitApplied && meleeSwingTimer <= 0.25) {
+    if (!meleeSwingHitApplied && meleeSwingTimer <= MELEE_SWING_DURATION * 0.60) {
       meleeSwingHitApplied = true;
       applyMeleeHitCheck();
+    }
+  }
+
+  // Update knocked-down / getting-up NPCs, Mbah Sari, & dropped NPC keys/items
+  if (dt > 0) {
+    for (let i = 0; i < NPCS.length; i++) {
+      updateSingleNpcCombat(NPCS[i], dt, clockTime);
+    }
+    const mbah = getOrInitMbahNpcActor();
+    if (mbah) updateSingleNpcCombat(mbah, dt, clockTime);
+    for (let i = droppedNpcPickups.length - 1; i >= 0; i--) {
+      const dp = droppedNpcPickups[i];
+      if (dp.sectorTag && dp.sectorTag !== RT.activeOuterSectorKey) {
+        scene.remove(dp.mesh);
+        droppedNpcPickups.splice(i, 1);
+        continue;
+      }
+      if (!dp.collected) {
+        dp.spinGroup.position.y = 0.36 + Math.sin(clockTime * 3.0 + i) * 0.045;
+        dp.spinGroup.rotation.y = clockTime * 1.45;
+      }
     }
   }
 
@@ -709,7 +1835,8 @@ export function updateCombatZombies(dt: number, clockTime: number) {
       throwArcGroup.visible = false;
     }
 
-    // 2. Raycast check for melee / future weapon target highlight
+    // 2. Raycast check for melee / future weapon target highlight (Zombies + NPCs)
+    let aimLockedNpc = false;
     if (!aimLockedZombie) {
       for (let zi = 0; zi < activeZombies.length; zi++) {
         const zmb = activeZombies[zi];
@@ -725,17 +1852,48 @@ export function updateCombatZombies(dt: number, clockTime: number) {
           break;
         }
       }
+      if (!aimLockedZombie) {
+        const npcScan: any[] = [...NPCS];
+        const mbah = getOrInitMbahNpcActor();
+        if (mbah) npcScan.push(mbah);
+        for (let ni = 0; ni < npcScan.length; ni++) {
+          const n = npcScan[ni];
+          if (!n || !n.group) continue;
+          ensureNpcCombatFields(n);
+          if (n.dead) continue;
+          const midOff = (n.fallAngle || 0) > 0.25 ? getNpcSpineWorldOffset(n, 0.85) : { x: 0, z: 0 };
+          const dx = (n.curWx + midOff.x) - camera.position.x, dz = (n.curWz + midOff.z) - camera.position.z;
+          const proj = dx * fx + dz * fz;
+          if (proj <= 0.3 || proj > (RT.story?.hasCrowbar ? 3.2 : 2.6)) continue;
+          const rayY = camera.position.y + fy * proj;
+          const perp = Math.hypot(dx - fx * proj, dz - fz * proj);
+          const maxH = (n.fallAngle || 0) > 0.25 ? 0.65 : 1.78;
+          if (perp < 0.56 && rayY >= n.curWy && rayY <= n.curWy + maxH) {
+            aimLockedNpc = true;
+            aimTargetDist = proj;
+            break;
+          }
+        }
+      }
     }
 
+    const activeWeap = getEquippedMeleeWeapon();
+    const meleeMaxReach = activeWeap === 'chainsaw' ? 2.85 : (activeWeap === 'crowbar' ? 2.75 : 2.25);
     if (retEl) {
       retEl.classList.add('active');
-      retEl.classList.toggle('locked', aimLockedZombie);
+      retEl.classList.toggle('locked', aimLockedZombie || aimLockedNpc);
       retEl.classList.toggle('carrying', !!RT.carriedProp);
       if (retLblEl) {
         if (RT.carriedProp) {
           retLblEl.textContent = aimLockedZombie ? `🎯 BIDIK ZOMBIE (${aimTargetDist.toFixed(1)}m) • Klik Kiri Lempar!` : '📦 Klik Kiri: Lempar ke Lingkaran';
-        } else if (aimLockedZombie && aimTargetDist <= (RT.story?.hasCrowbar ? 2.8 : 2.3)) {
-          retLblEl.textContent = RT.story?.hasCrowbar ? '🎯 JANGKAUAN LINGGIS • Klik Kiri Hantam!' : '🎯 JANGKAUAN DEKAT • Klik Kiri Dorong!';
+        } else if (aimLockedZombie && aimTargetDist <= meleeMaxReach) {
+          retLblEl.textContent = activeWeap === 'chainsaw'
+            ? '🪚 JANGKAUAN GERGAJI • Klik Kiri Tebas!'
+            : (activeWeap === 'crowbar' ? '🎯 JANGKAUAN LINGGIS • Klik Kiri Hantam!' : '🎯 JANGKAUAN DEKAT • Klik Kiri Pukul!');
+        } else if (aimLockedNpc) {
+          retLblEl.textContent = activeWeap === 'chainsaw'
+            ? '🪚 Klik Kiri: Ayun Gergaji'
+            : (activeWeap === 'crowbar' ? '💢 Klik Kiri: Ayun Linggis' : '✊ Klik Kiri: Pukul');
         } else if (aimLockedZombie) {
           retLblEl.textContent = `🎯 TARGET (${aimTargetDist.toFixed(1)}m)`;
         } else {
@@ -775,6 +1933,42 @@ export function updateCombatZombies(dt: number, clockTime: number) {
           break;
         }
       }
+      if (!pr.hitZombie) {
+        const npcScan: any[] = [...NPCS];
+        const mbah = getOrInitMbahNpcActor();
+        if (mbah) npcScan.push(mbah);
+        for (let ni = 0; ni < npcScan.length; ni++) {
+          const n = npcScan[ni];
+          if (!n || !n.group) continue;
+          ensureNpcCombatFields(n);
+          if (n.dead) continue;
+          const dH = Math.hypot(pr.wx - n.curWx, pr.wz - n.curWz);
+          if (dH < 0.82 && pr.wy >= n.curWy + 0.10 && pr.wy <= n.curWy + 1.85) {
+            pr.hitZombie = true;
+            hitNpc(n, pr.vx, pr.vz, 'thrown');
+            pr.vx *= -0.28; pr.vz *= -0.28; pr.vy = 2.2;
+            break;
+          }
+        }
+      }
+      if (!pr.hitZombie) {
+        const hpGhost: any = hunterPocong;
+        if (hpGhost && hpGhost.active) {
+          const dG = Math.hypot(pr.wx - hpGhost.x, pr.wz - hpGhost.z);
+          if (dG < 0.92 && pr.wy >= (hpGhost.y || RT.player.y) + 0.1 && pr.wy <= (hpGhost.y || RT.player.y) + 2.0) {
+            pr.hitZombie = true;
+            const dLen = Math.hypot(pr.vx, pr.vz) || 1;
+            hpGhost.knockVx = (pr.vx / dLen) * 6.8;
+            hpGhost.knockVz = (pr.vz / dLen) * 6.8;
+            hpGhost.staggerTimer = 0.65;
+            hpGhost.state = 'chase';
+            hpGhost.alertTimer = 0;
+            spawnBloodBurst(pr.wx, pr.wy, pr.wz, pr.vx, pr.vz, 10, true);
+            RT.sound?.playZombieHit?.('thrown');
+            pr.vx *= -0.28; pr.vz *= -0.28; pr.vy = 2.2;
+          }
+        }
+      }
     }
 
     const pRad = p.halfR || 0.36;
@@ -802,13 +1996,51 @@ export function updateCombatZombies(dt: number, clockTime: number) {
   for (let i = bloodDroplets.length - 1; i >= 0; i--) {
     const bd = bloodDroplets[i];
     bd.life -= dt;
-    bd.vy -= 14.5 * dt;
+    bd.vy -= 15.5 * dt;
     bd.mesh.position.x += bd.vx * dt;
     bd.mesh.position.y += bd.vy * dt;
     bd.mesh.position.z += bd.vz * dt;
-    if (bd.life <= 0) {
+    bd.mesh.lookAt(
+      bd.mesh.position.x + bd.vx,
+      bd.mesh.position.y + bd.vy,
+      bd.mesh.position.z + bd.vz
+    );
+    const gy = resolveGroundY(bd.mesh.position.x, bd.mesh.position.z, bd.mesh.position.y);
+    if (bd.mesh.position.y <= gy + 0.02 || bd.life <= 0) {
+      if (bd.canDecal && bd.mesh.position.y <= gy + 0.12) {
+        spawnGroundBloodDecal(bd.mesh.position.x, gy, bd.mesh.position.z, 0.34 + bd.baseScale * 0.24);
+      }
       scene.remove(bd.mesh);
       bloodDroplets.splice(i, 1);
+    }
+  }
+  for (let i = bloodMists.length - 1; i >= 0; i--) {
+    const bm = bloodMists[i];
+    bm.age += dt;
+    const t = Math.min(1, bm.age / bm.maxAge);
+    bm.sprite.position.x += bm.vx * dt;
+    bm.sprite.position.y += bm.vy * dt;
+    bm.sprite.position.z += bm.vz * dt;
+    const sc = bm.startScale + (bm.endScale - bm.startScale) * (1 - (1 - t) * (1 - t));
+    bm.sprite.scale.set(sc, sc, 1);
+    bm.mat.opacity = 0.65 * (1 - t) * (1 - t);
+    if (bm.age >= bm.maxAge) {
+      scene.remove(bm.sprite);
+      bm.mat.dispose();
+      bloodMists.splice(i, 1);
+    }
+  }
+  for (let i = bloodDecals.length - 1; i >= 0; i--) {
+    const dc = bloodDecals[i];
+    dc.age += dt;
+    if (dc.age > dc.maxAge - 3.0) {
+      const fade = Math.max(0, (dc.maxAge - dc.age) / 3.0);
+      dc.mat.opacity = dc.baseOpacity * fade;
+    }
+    if (dc.age >= dc.maxAge) {
+      scene.remove(dc.mesh);
+      dc.mat.dispose();
+      bloodDecals.splice(i, 1);
     }
   }
 
@@ -872,9 +2104,13 @@ export function updateCombatZombies(dt: number, clockTime: number) {
 
     if (zmb.staggerTimer > 0) {
       if (!airborne) zmb.y = resolveGroundY(zmb.x, zmb.z, zmb.y);
-      zmb.torsoPivot.rotation.x = -0.34 * Math.min(1, zmb.staggerTimer / 0.65);
-      zmb.torsoPivot.rotation.z = Math.sin(clockTime * 22) * 0.14;
-      zmb.headPivot.rotation.x = -0.25;
+      if (zmb.variant !== 'crawler') {
+        zmb.torsoPivot.rotation.x = -0.34 * Math.min(1, zmb.staggerTimer / 0.65);
+        zmb.torsoPivot.rotation.z = Math.sin(clockTime * 22) * 0.14;
+        zmb.headPivot.rotation.x = -0.25;
+      } else {
+        zmb.torsoPivot.rotation.z = Math.sin(clockTime * 24) * 0.22;
+      }
       zmb.group.position.set(zmb.x, zmb.y, zmb.z);
       updateZombieGroundShadow(zmb, resolveGroundY(zmb.x, zmb.z, zmb.y));
       continue;
@@ -885,6 +2121,67 @@ export function updateCombatZombies(dt: number, clockTime: number) {
       zmb.group.position.set(zmb.x, zmb.y, zmb.z);
       updateZombieGroundShadow(zmb, zmb.y);
       continue;
+    }
+
+    // Special stealth & patrol logic for The Watcher ('watcher'): detects flashlight & sprinting noise!
+    let chaseTgtX = tgtX;
+    let chaseTgtZ = tgtZ;
+    let isPatrolling = false;
+    if (zmb.variant === 'watcher') {
+      if (zmb.watcherScreamCd > 0) zmb.watcherScreamCd = Math.max(0, zmb.watcherScreamCd - dt);
+      if (!inCar) {
+        const isHiddenInSpot = HIDING_SPOTS.some((hs: any) => Math.hypot(RT.player.x - hs.x, RT.player.z - hs.z) <= (hs.r || 2.4));
+        const flashOn = !!RT.player.flashlightOn;
+        const sprinting = !!(RT.keys?.ShiftLeft || RT.keys?.ShiftRight);
+        const crouching = !!RT.player.crouching;
+        let detectRate = -0.65;
+        if (isHiddenInSpot && !flashOn && dist > 2.4) {
+          detectRate = -1.4;
+        } else if (dist < 3.6) {
+          detectRate = 2.4;
+        } else if (flashOn && dist < 24.5) {
+          detectRate = 1.65;
+        } else if (sprinting && dist < 15.5) {
+          detectRate = 1.35;
+        } else if (!crouching && dist < 9.5) {
+          detectRate = 0.65;
+        }
+        zmb.watcherAlertLevel = Math.max(0, Math.min(1, zmb.watcherAlertLevel + detectRate * dt));
+        if (zmb.watcherAlertLevel >= 1 && !zmb.watcherAlerted) {
+          zmb.watcherAlerted = true;
+          if (zmb.watcherScreamCd <= 0) {
+            zmb.watcherScreamCd = 7.5;
+            RT.story.sanity = Math.max(10, (RT.story.sanity ?? 100) - 8);
+            RT.sound?.playCaughtScare?.();
+            RT.hooks.showToast('👁️ THE WATCHER MENGUNCI POSISIMU! Matikan Senter [L] & Sembunyi!');
+            RT.hooks.showSubtitle('The Watcher Meraung!', '"KREEAAAKK!! Mutan bermata banyak itu mendeteksi cahayamu! Matikan senter [L], jongkok [C], atau berlindung ke Pendopo/Cungkup!"', null, 5.2);
+            // Rally nearby Swamp Crawlers within 26 m
+            for (let oi = 0; oi < activeZombies.length; oi++) {
+              const oz = activeZombies[oi];
+              if (oz.alive && oz.variant === 'crawler' && Math.hypot(oz.x - zmb.x, oz.z - zmb.z) < 28) {
+                oz.aggroRange = Math.max(oz.aggroRange, 42);
+              }
+            }
+            RT.hooks.updateStoryUI?.();
+          }
+        } else if (zmb.watcherAlertLevel <= 0.05 && zmb.watcherAlerted && dist > 12) {
+          zmb.watcherAlerted = false;
+        }
+      } else if (dist > 14) {
+        zmb.watcherAlerted = false;
+        zmb.watcherAlertLevel = Math.max(0, zmb.watcherAlertLevel - dt * 0.6);
+      }
+
+      if (!zmb.watcherAlerted && zmb.patrolPoints && zmb.patrolPoints.length > 0) {
+        isPatrolling = true;
+        const wp = zmb.patrolPoints[zmb.patrolIdx % zmb.patrolPoints.length];
+        if (Math.hypot(wp.x - zmb.x, wp.z - zmb.z) < 1.6) {
+          zmb.patrolIdx = (zmb.patrolIdx + 1) % zmb.patrolPoints.length;
+        }
+        const curWp = zmb.patrolPoints[zmb.patrolIdx % zmb.patrolPoints.length];
+        chaseTgtX = curWp.x;
+        chaseTgtZ = curWp.z;
+      }
     }
 
     if (inCar && dist < 2.85) {
@@ -925,59 +2222,33 @@ export function updateCombatZombies(dt: number, clockTime: number) {
       continue;
     }
 
-    zmb.limpPhase += dt * 5.8 * zmb.speedMult;
-    const gaitPush = 0.72 + Math.max(0, Math.sin(zmb.limpPhase)) * 0.52;
-    const speedBurst = 3.25 * gaitPush * zmb.speedMult;
-    if (dist > 0.1) {
-      const dx = (tgtX - zmb.x) / dist;
-      const dz = (tgtZ - zmb.z) / dist;
-      const targetYaw = Math.atan2(dx, dz);
-      zmb.yaw = targetYaw;
-      zmb.group.rotation.y = targetYaw;
+    const isCrawler = zmb.variant === 'crawler';
+    const isWatcher = zmb.variant === 'watcher';
+    const isBrute = zmb.variant === 'brute';
 
-      if (zmb.slideTimer > 0) zmb.slideTimer = Math.max(0, zmb.slideTimer - dt);
-      const nx = zmb.x + dx * speedBurst * dt;
-      const nz = zmb.z + dz * speedBurst * dt;
-      const [rx, rz] = resolveZombieStaticAndProps(nx, nz, zmb.y, 0.40);
-      const forwardMoved = Math.hypot(rx - zmb.x, rz - zmb.z);
-      if (forwardMoved < speedBurst * dt * 0.35 && dist > 1.35) {
-        if (zmb.slideTimer <= 0) {
-          // Pick best lateral detour around wide carts/stalls/cars using 1.4m lookahead
-          const pL = resolveZombieStaticAndProps(zmb.x - dz * 1.4, zmb.z + dx * 1.4, zmb.y, 0.40);
-          const pR = resolveZombieStaticAndProps(zmb.x + dz * 1.4, zmb.z - dx * 1.4, zmb.y, 0.40);
-          const moveL = Math.hypot(pL[0] - zmb.x, pL[1] - zmb.z);
-          const moveR = Math.hypot(pR[0] - zmb.x, pR[1] - zmb.z);
-          const scoreL = moveL < 0.55 ? 999 : Math.hypot(tgtX - pL[0], tgtZ - pL[1]);
-          const scoreR = moveR < 0.55 ? 999 : Math.hypot(tgtX - pR[0], tgtZ - pR[1]);
-          zmb.slideDir = scoreL <= scoreR ? 1 : -1;
-          zmb.slideTimer = 0.90;
-        }
-        const latX = -dz * zmb.slideDir, latZ = dx * zmb.slideDir;
-        const stepLat = speedBurst * dt * 0.92;
-        const stepFwd = speedBurst * dt * 0.22;
-        const [sx, sz] = resolveZombieStaticAndProps(
-          zmb.x + latX * stepLat + dx * stepFwd,
-          zmb.z + latZ * stepLat + dz * stepFwd,
-          zmb.y,
-          0.40
-        );
-        if (Math.hypot(sx - zmb.x, sz - zmb.z) < speedBurst * dt * 0.16) {
-          zmb.slideDir *= -1;
-          zmb.slideTimer = 0.65;
-        } else {
-          zmb.x = sx; zmb.z = sz;
-        }
-      } else {
-        zmb.x = rx; zmb.z = rz;
-      }
-      // Keep zombie solid outside parked/moving car OBB and player body
-      const carOut = pushOutsideCarOBB(zmb.x, zmb.z, RT.car.x, RT.car.z, RT.car.heading, 0.46);
-      zmb.x = carOut.x; zmb.z = carOut.z;
+    zmb.limpPhase += dt * (isCrawler ? 8.2 : (isBrute ? 4.4 : 5.8)) * zmb.speedMult;
+    const gaitPush = isCrawler
+      ? (0.85 + Math.max(0, Math.sin(zmb.limpPhase)) * 0.35)
+      : (0.72 + Math.max(0, Math.sin(zmb.limpPhase)) * 0.52);
+    const baseSpd = isWatcher ? (isPatrolling ? 1.85 : 4.25) : (isCrawler ? 3.72 : (isBrute ? 2.75 : 3.25));
+    const speedBurst = baseSpd * gaitPush * zmb.speedMult;
+    const moveDist = Math.hypot(chaseTgtX - zmb.x, chaseTgtZ - zmb.z);
+    if (moveDist > 0.1) {
+      const steered = stepChaseWithObstacleAvoidance(zmb.x, zmb.z, zmb.y, chaseTgtX, chaseTgtZ, speedBurst, dt, isBrute ? 0.52 : 0.40, zmb, true);
+      zmb.x = steered.x;
+      zmb.z = steered.z;
+      const moveYaw = steered.yaw;
+      const diffY = wrapWorldAngle(moveYaw - zmb.yaw);
+      zmb.yaw = wrapWorldAngle(zmb.yaw + diffY * Math.min(1, dt * 10));
+      zmb.group.rotation.y = zmb.yaw;
+
+      // Keep zombie solid outside player body (car OBB is handled inside steering)
       if (!inCar) {
+        const minSep = isBrute ? 1.05 : 0.88;
         const dp = Math.hypot(zmb.x - RT.player.x, zmb.z - RT.player.z);
-        if (dp < 0.88 && dp > 1e-4) {
-          zmb.x = RT.player.x + ((zmb.x - RT.player.x) / dp) * 0.88;
-          zmb.z = RT.player.z + ((zmb.z - RT.player.z) / dp) * 0.88;
+        if (dp < minSep && dp > 1e-4) {
+          zmb.x = RT.player.x + ((zmb.x - RT.player.x) / dp) * minSep;
+          zmb.z = RT.player.z + ((zmb.z - RT.player.z) / dp) * minSep;
         }
       }
     }
@@ -988,30 +2259,38 @@ export function updateCombatZombies(dt: number, clockTime: number) {
     const liftL = Math.max(0, -Math.cos(ph));
     const swingR = Math.sin(ph + Math.PI * 0.86);
     const liftR = Math.max(0, -Math.cos(ph + Math.PI * 0.86));
-    zmb.legL.rotation.x = -swingL * 0.48;
-    zmb.legR.rotation.x = -swingR * 0.30 + 0.08;
-    zmb.legR.rotation.z = -0.05;
-    if (zmb.kneeL) zmb.kneeL.rotation.x = 0.14 + liftL * 0.62;
-    if (zmb.kneeR) zmb.kneeR.rotation.x = 0.20 + liftR * 0.34;
-    zmb.torsoPivot.rotation.y = swingL * 0.14;
-    zmb.torsoPivot.rotation.z = -swingL * 0.075 + 0.05;
-    zmb.torsoPivot.rotation.x = 0.16 + Math.max(0, swingR) * 0.07;
-    zmb.headPivot.rotation.y = -swingL * 0.09;
-    zmb.headPivot.rotation.z = swingL * 0.06;
-    zmb.headPivot.rotation.x = -0.10 + Math.sin(ph * 2) * 0.03;
-    if (zmb.chainTail) zmb.chainTail.rotation.z = swingL * 0.22;
-    if (zmb.armL) zmb.armL.rotation.x = -0.75 + swingL * 0.20;
-    if (zmb.armR) zmb.armR.rotation.x = -0.85 + Math.cos(ph) * 0.10;
+    let hipDrop = 0;
+    if (!isCrawler) {
+      zmb.legL.rotation.x = -swingL * 0.48;
+      zmb.legR.rotation.x = -swingR * 0.30 + 0.08;
+      zmb.legR.rotation.z = -0.05;
+      if (zmb.kneeL) zmb.kneeL.rotation.x = 0.14 + liftL * 0.62;
+      if (zmb.kneeR) zmb.kneeR.rotation.x = 0.20 + liftR * 0.34;
+      zmb.torsoPivot.rotation.y = swingL * 0.14;
+      zmb.torsoPivot.rotation.z = -swingL * 0.075 + 0.05;
+      zmb.torsoPivot.rotation.x = (isBrute ? 0.24 : 0.16) + Math.max(0, swingR) * 0.07;
+      if (!isWatcher) {
+        zmb.headPivot.rotation.y = -swingL * 0.09;
+        zmb.headPivot.rotation.z = swingL * 0.06;
+        zmb.headPivot.rotation.x = -0.10 + Math.sin(ph * 2) * 0.03;
+      }
+      if (zmb.chainTail) zmb.chainTail.rotation.z = swingL * 0.22;
+      if (zmb.armL && !isWatcher) zmb.armL.rotation.x = -0.75 + swingL * 0.20;
+      if (zmb.armR && !isWatcher && !isBrute) zmb.armR.rotation.x = -0.85 + Math.cos(ph) * 0.10;
+      hipDrop = Math.max(0, swingR) * -0.032;
+    }
     zmb.onCustomUpdate?.(dt, clockTime, true);
-    const hipDrop = Math.max(0, swingR) * -0.032;
     zmb.group.position.set(zmb.x, zmb.y + hipDrop, zmb.z);
     updateZombieGroundShadow(zmb, zmb.y);
 
-    if (!inCar && dist < 1.18 && zmb.attackCooldown <= 0 && !RT.player.inDialogue && !RT.player.knockdown && (RT.player.ghostGraceTimer || 0) <= 0) {
-      zmb.attackCooldown = 2.4;
+    const strikeRange = isBrute ? 1.48 : 1.18;
+    const canStrikePlayer = !isWatcher || zmb.watcherAlerted || dist < 1.35;
+    if (!inCar && canStrikePlayer && dist < strikeRange && zmb.attackCooldown <= 0 && !RT.player.inDialogue && !RT.player.knockdown && (RT.player.ghostGraceTimer || 0) <= 0) {
+      zmb.attackCooldown = isBrute ? 2.6 : 2.4;
       RT.story.caughtCount = (RT.story.caughtCount || 0) + 1;
-      RT.story.hp = Math.max(0, (RT.story.hp ?? 100) - 24);
-      RT.story.sanity = Math.max(10, (RT.story.sanity ?? 100) - 18);
+      const dmgHit = isBrute ? 32 : (isCrawler ? 20 : 24);
+      RT.story.hp = Math.max(0, (RT.story.hp ?? 100) - dmgHit);
+      RT.story.sanity = Math.max(10, (RT.story.sanity ?? 100) - (isBrute ? 22 : 18));
       RT.sound?.playCaughtScare?.();
       document.getElementById('jumpscare-flash')?.classList.add('active');
       const kx = (RT.player.x - zmb.x) / (dist || 1);
@@ -1022,14 +2301,17 @@ export function updateCombatZombies(dt: number, clockTime: number) {
       } else {
         RT.player.knockdown = true;
         RT.player.knockdownTimer = 0;
-        RT.player.knockbackVx = kx * 5.2;
-        RT.player.knockbackVz = kz * 5.2;
-        RT.player.knockRoll = (Math.random() < 0.5 ? 1 : -1) * 0.34;
+        const kbPower = isBrute ? 7.2 : 5.2;
+        RT.player.knockbackVx = kx * kbPower;
+        RT.player.knockbackVz = kz * kbPower;
+        RT.player.knockRoll = (Math.random() < 0.5 ? 1 : -1) * (isBrute ? 0.44 : 0.34);
         RT.player.pitch = -0.12;
         RT.player.ghostGraceTimer = 4.2;
         RT.player.caughtTimer = 0.38;
         zmb.staggerTimer = 1.3;
-        RT.hooks.showSubtitle('Pengemudi', '"AARGH—! Dia menghantamku sampai jatuh! Cepat bangkit & balas pukul atau lempar benda!"', null, 4.4);
+        RT.hooks.showSubtitle('Pengemudi', isBrute
+          ? '"AARGH—! Hantaman Jagal Tanah itu keras sekali! Lempar peti dulu biar dia sempoyongan!"'
+          : '"AARGH—! Dia menghantamku sampai jatuh! Cepat bangkit & balas pukul atau lempar benda!"', null, 4.4);
         RT.hooks.updateStoryUI();
       }
     }

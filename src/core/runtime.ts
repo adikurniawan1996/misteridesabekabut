@@ -233,6 +233,7 @@ export const RT: {
   activeSectorWalkResolveFn: ((nx: number, nz: number, curY: number, rad: number) => [number, number]) | null;
   sectorProps: any[];
   carriedProp: any | null;
+  mbahDown?: boolean;
   activeZombieHook?: {
     spawn: (x: number, z: number, heading?: number, opts?: any) => any;
     spawnChained: (x: number, z: number, heading?: number, opts?: any) => any;

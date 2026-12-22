@@ -148,6 +148,18 @@ export interface StoryState {
   stage1HasPortalKey: boolean;
   stage1PortalOpened: boolean;
   stage1WarehouseOfficePrized: boolean;
+  stage2WeighNoteRead: boolean;
+  stage2HasValveWheel: boolean;
+  stage2BoilerValvesMask: number;
+  stage2BoilerDepressurized: boolean;
+  stage2RakaTraceFound: boolean;
+  stage3RakaTraceFound: boolean;
+  stage3MedkitTaken: boolean;
+  stage3HasPendopoKey: boolean;
+  stage3PendopoRead: boolean;
+  stage3GravesMask: number;
+  stage3BruteSpawned: boolean;
+  stage3HasCungkupSeal: boolean;
   sompralCount: number;
   stage1PowerMask: number;
   stage1MarketPowerOn: boolean;
