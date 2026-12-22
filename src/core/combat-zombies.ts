@@ -60,6 +60,9 @@ interface ZombieEntity extends ZombieVisualRig {
   watcherAlertLevel: number;
   watcherScreamCd: number;
   watcherAlerted: boolean;
+  overchargeTimer: number;
+  isOvercharged: boolean;
+  stunTimer: number;
 }
 
 interface ThrownProjectile {
@@ -108,7 +111,7 @@ interface BloodDecal {
 
 export interface DroppedNpcPickup {
   id: string;
-  kind: 'panel-keys' | 'chainsaw' | 'shovel' | 'fuel-can' | 'pendopo-key' | 'cungkup-seal';
+  kind: 'panel-keys' | 'chainsaw' | 'shovel' | 'fuel-can' | 'pendopo-key' | 'cungkup-seal' | 'walkie-pistol';
   label: string;
   x: number;
   y: number;
@@ -134,6 +137,8 @@ let meleeSwingHitApplied = false;
 let meleeCombo = 0;
 let meleeHitImpulse = 0;
 let meleeHitCombo = 0;
+let pistolRecoilTimer = 0;
+let pistolMuzzleTimer = 0;
 let lastZombieDanger = 0;
 
 let sharedBloodDropGeo: THREE.SphereGeometry | null = null;
@@ -517,7 +522,10 @@ export function spawnZombie(x: number, z: number, heading = 0, opts: ZombieSpawn
     patrolIdx: 0,
     watcherAlertLevel: 0,
     watcherScreamCd: 0,
-    watcherAlerted: false
+    watcherAlerted: false,
+    overchargeTimer: opts.variant === 'mutant-korslet' ? 2.4 : 0,
+    isOvercharged: false,
+    stunTimer: 0
   };
   activeZombies.push(ent);
   return ent;
@@ -568,17 +576,52 @@ export function getZombieDangerLevel() {
   return lastZombieDanger;
 }
 
-/** Determines the active first-person melee weapon equipped by the player. */
-export function getEquippedMeleeWeapon(): 'fist' | 'crowbar' | 'chainsaw' {
+/** Determines the active first-person weapon equipped by the player (including Pistol). */
+export function getEquippedWeapon(): 'fist' | 'crowbar' | 'chainsaw' | 'pistol' {
   const s = RT.story;
   if (!s) return 'fist';
   const g = s.activeGear;
+  if (g === 'pistol' && s.hasPistol) return 'pistol';
   if (g === 'chainsaw' && s.hasChainsaw) return 'chainsaw';
   if (g === 'fist') return 'fist';
   if (g === 'crowbar' && s.hasCrowbar) return 'crowbar';
   if (s.hasCrowbar) return 'crowbar';
   if (s.hasChainsaw) return 'chainsaw';
+  if (s.hasPistol) return 'pistol';
   return 'fist';
+}
+
+/** Determines the active first-person melee weapon equipped by the player. */
+export function getEquippedMeleeWeapon(): 'fist' | 'crowbar' | 'chainsaw' {
+  const w = getEquippedWeapon();
+  return w === 'pistol' ? 'fist' : w;
+}
+
+export function getPistolShotState() {
+  return {
+    equipped: getEquippedWeapon() === 'pistol',
+    recoil: pistolRecoilTimer > 0 ? pistolRecoilTimer / 0.24 : 0,
+    muzzleFlash: pistolMuzzleTimer > 0
+  };
+}
+
+export function stunZombiesInRadius(x: number, z: number, radius = 3.2, stunSec = 2.4): number {
+  let hits = 0;
+  for (let i = 0; i < activeZombies.length; i++) {
+    const zmb = activeZombies[i];
+    if (!zmb.alive) continue;
+    if (Math.hypot(zmb.x - x, zmb.z - z) <= radius) {
+      zmb.stunTimer = Math.max(zmb.stunTimer, stunSec);
+      zmb.isOvercharged = false;
+      zmb.overchargeTimer = 0;
+      zmb.staggerTimer = Math.max(zmb.staggerTimer, stunSec * 0.72);
+      zmb.group.userData.overcharged = false;
+      zmb.group.userData.stunned = true;
+      hits++;
+    }
+  }
+  if (hits > 0) RT.sound?.playElectricShock?.();
+  return hits;
 }
 
 export function getMeleeSwingProgress(): number {
@@ -706,6 +749,22 @@ function createDroppedPickupVisual(kind: DroppedNpcPickup['kind']): { root: THRE
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.028, 10, 20), brassMat);
     const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.095, 0), ironMat);
     spin.add(ring, core);
+  } else if (kind === 'walkie-pistol') {
+    const gunMetal = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.76, roughness: 0.32 });
+    const gripMat = new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.82 });
+    const radioMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65 });
+    const slide = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.065, 0.28), gunMetal);
+    slide.position.set(-0.07, 0.04, 0.02);
+    const grip = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.14, 0.072), gripMat);
+    grip.position.set(-0.07, -0.04, -0.06);
+    grip.rotation.x = 0.22;
+    const walkie = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.18, 0.055), radioMat);
+    walkie.position.set(0.09, 0.0, 0.02);
+    const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.011, 0.16, 6), gunMetal);
+    ant.position.set(0.11, 0.16, 0.02);
+    const led = new THREE.Mesh(new THREE.SphereGeometry(0.014, 6, 6), new THREE.MeshBasicMaterial({ color: 0x22c55e }));
+    led.position.set(0.09, 0.06, 0.052);
+    spin.add(slide, grip, walkie, ant, led);
   } else if (kind === 'chainsaw' && chainsawPickup?.spinGroup) {
     const cm = chainsawPickup.spinGroup.clone(true);
     cm.position.set(0, 0, 0);
@@ -811,6 +870,17 @@ export function collectDroppedPickup(dp: DroppedNpcPickup) {
     RT.sound?.playUnlock?.();
     RT.hooks.showToast('🗝️ Segel Besi Cungkup Makam diambil! Segera periksa Cungkup Agung!');
     RT.hooks.showSubtitle('Pengemudi', '"Segel besi Cungkup akhirnya jatuh! Sekarang periksa Prasasti Cungkup Makam Agung di ujung utara!"', null, 5.0);
+  } else if (dp.kind === 'walkie-pistol') {
+    if (RT.story) {
+      RT.story.hasPistol = true;
+      RT.story.pistolAmmo = (RT.story.pistolAmmo || 0) + 9;
+      RT.story.stage4VillainDefeated = true;
+      RT.story.stage4HasWalkie = true;
+      RT.story.activeGear = 'pistol';
+    }
+    RT.sound?.playUnlock?.();
+    RT.hooks.showToast('🔫 Walkie-Talkie & Pistol [4] (+9 Peluru) diambil! Segera naik mobil & kabur keluar terowongan!');
+    RT.hooks.showSubtitle('Walkie-Talkie (Suara Raka Samar)', '"...Tolong... bawa mereka pergi ke Pabrik Kayu Tua 1928..." — Terowongan mulai runtuh! Cepat kembali ke mobil [E] & tancap gas keluar!', null, 6.2);
   } else if (dp.kind === 'fuel-can') {
     if (RT.player.carryingEmptyBottle) {
       RT.player.carryingEmptyBottle = false;
@@ -1355,7 +1425,18 @@ export function damageZombie(
 ) {
   if (!zmb.alive) return;
   const isBrute = zmb.variant === 'brute';
-  const effAmt = (isBrute && kind === 'fist') ? Math.max(5, amount * 0.45) : amount;
+  const isVillain = zmb.variant === 'human-villain';
+  const isKorslet = zmb.variant === 'mutant-korslet';
+  let effAmt = (isBrute && kind === 'fist') ? Math.max(5, amount * 0.45) : amount;
+  if (isKorslet && kind === 'firearm' && zmb.isOvercharged) {
+    effAmt *= 1.28;
+    zmb.isOvercharged = false;
+    zmb.overchargeTimer = 0;
+    zmb.stunTimer = Math.max(zmb.stunTimer, 1.1);
+    zmb.group.userData.overcharged = false;
+    zmb.group.userData.stunned = true;
+    RT.sound?.playElectricShock?.();
+  }
   zmb.hp = Math.max(0, zmb.hp - effAmt);
 
   if (zmb.variant === 'watcher') {
@@ -1401,6 +1482,14 @@ export function damageZombie(
   if (zmb.hp <= 0) {
     zmb.alive = false;
     zmb.deadTimer = 0;
+    if (isKorslet) {
+      zmb.isOvercharged = false;
+      zmb.group.userData.overcharged = false;
+      zmb.group.userData.stunned = false;
+    }
+    if (isVillain && RT.story) {
+      RT.story.stage4VillainDefeated = true;
+    }
     if (zmb.dropPickup) {
       const dpId = zmb.dropPickup.id || `zmb-${zmb.id}-${zmb.dropPickup.kind}`;
       const existing = droppedNpcPickups.find((d) => d.id === dpId);
@@ -1421,11 +1510,14 @@ export function damageZombie(
           collected: false,
           sectorTag: RT.activeOuterSectorKey ?? null
         });
-        RT.hooks.showToast(`💀 ${isBrute ? 'Grave Brute' : 'Mutan'} tumbang & menjatuhkan item penting! Tekan [E] untuk mengambil!`);
+        RT.hooks.showToast(isVillain
+          ? '💀 Penjahat tumbang & menjatuhkan Walkie-Talkie + Pistol [4]! Tekan [E] ambil!'
+          : `💀 ${isBrute ? 'Grave Brute' : (isKorslet ? 'Mutan Korslet' : 'Mutan')} tumbang & menjatuhkan item penting! Tekan [E] untuk mengambil!`);
+        RT.hooks.updateStoryUI?.();
         return;
       }
     }
-    RT.hooks.showToast(isBrute ? '💀 Grave Brute tumbang!' : '💀 Zombie tumbang!');
+    RT.hooks.showToast(isBrute ? '💀 Grave Brute tumbang!' : (isVillain ? '💀 Penjahat Terowongan dilumpuhkan!' : (isKorslet ? '⚡ Mutan Korslet padam & tumbang!' : '💀 Zombie tumbang!')));
   }
 }
 
@@ -1626,6 +1718,51 @@ export function triggerFootPrimaryAttack(): boolean {
   if (!RT.player.onFoot || RT.player.inDialogue || RT.player.knockdown || RT.isPaused) return false;
   if (RT.carriedProp) return throwCarriedProp();
   if (meleeCooldown > 0) return false;
+  const activeWeap = getEquippedWeapon();
+  if (activeWeap === 'pistol') {
+    const ammo = RT.story?.pistolAmmo ?? 0;
+    if (ammo <= 0) {
+      meleeCooldown = 0.35;
+      RT.sound?.playEmptyClick?.();
+      RT.hooks.showToast('🔫 Peluru Pistol habis! Ganti ke Linggis [2] atau cari peluru cadangan.');
+      return false;
+    }
+    if (RT.story) RT.story.pistolAmmo = Math.max(0, ammo - 1);
+    meleeCooldown = 0.38;
+    pistolRecoilTimer = 0.24;
+    pistolMuzzleTimer = 0.08;
+    meleeHitImpulse = 0.72;
+    RT.sound?.playGunshot?.();
+    const hitZmb = fireRaycastWeapon('firearm', 44, 38);
+    if (!hitZmb) {
+      // Allow pistol shots to also hit combat NPCs along sightline if no zombie was struck
+      const yaw = RT.player.camYaw ?? RT.player.yaw;
+      const pitch = RT.player.camPitch ?? RT.player.pitch ?? 0;
+      const cp = Math.cos(pitch);
+      const fx = -Math.sin(yaw) * cp, fy = Math.sin(pitch), fz = -Math.cos(yaw) * cp;
+      const npcList: any[] = [...NPCS];
+      const mbah = getOrInitMbahNpcActor();
+      if (mbah) npcList.push(mbah);
+      for (let i = 0; i < npcList.length; i++) {
+        const n = npcList[i];
+        if (!n || !n.group) continue;
+        ensureNpcCombatFields(n);
+        if (n.dead) continue;
+        const dx = n.curWx - camera.position.x, dz = n.curWz - camera.position.z;
+        const proj = dx * fx + dz * fz;
+        if (proj <= 0.4 || proj > 26) continue;
+        const rayY = camera.position.y + fy * proj;
+        const perp = Math.hypot(dx - fx * proj, dz - fz * proj);
+        if (perp < 0.52 && rayY >= n.curWy && rayY <= n.curWy + 1.85) {
+          hitNpc(n, fx, fz, 'crowbar');
+          break;
+        }
+      }
+    }
+    RT.hooks.updateStoryUI?.();
+    return true;
+  }
+
   const weapon = getEquippedMeleeWeapon();
   meleeSwingTimer = weapon === 'chainsaw' ? 0.62 : MELEE_SWING_DURATION;
   meleeCooldown = weapon === 'chainsaw' ? 0.70 : 0.54;
@@ -1668,6 +1805,21 @@ function applyMeleeHitCheck() {
     }
   }
   if (hitTarget) {
+    if (hitTarget.variant === 'mutant-korslet' && hitTarget.isOvercharged && hitTarget.stunTimer <= 0 && (hasCrowbar || hasChainsaw)) {
+      // Metal weapon receives high-voltage counter-shock when hitting Overcharged Mutan Korslet!
+      RT.sound?.playElectricShock?.();
+      if (RT.story) RT.story.hp = Math.max(5, (RT.story.hp ?? 100) - 14);
+      const kx = (RT.player.x - hitTarget.x) / (bestD || 1);
+      const kz = (RT.player.z - hitTarget.z) / (bestD || 1);
+      const [rx, rz] = resolveWalkBoxes(RT.player.x + kx * 1.15, RT.player.z + kz * 1.15, 0.42);
+      RT.player.x = rx; RT.player.z = rz;
+      document.getElementById('jumpscare-flash')?.classList.add('active');
+      setTimeout(() => document.getElementById('jumpscare-flash')?.classList.remove('active'), 220);
+      RT.hooks.showToast('⚡ KORSLETING! Mutan sedang Overcharge — senjata besi menyetrum balik! Tembak Pistol [4]!');
+      RT.hooks.updateStoryUI?.();
+      meleeHitImpulse = 1.0;
+      return;
+    }
     const hitY = hitTarget.y + (hitTarget.variant === 'crawler' ? 0.52 : (Math.random() < 0.55 ? 1.54 : 1.24));
     damageZombie(hitTarget, dmg, hitTarget.x, hitY, hitTarget.z, fx, fz, dmgKind);
     struckSomething = true;
@@ -1739,6 +1891,8 @@ function applyMeleeHitCheck() {
 export function updateCombatZombies(dt: number, clockTime: number) {
   if (meleeHitImpulse > 0 && dt > 0) meleeHitImpulse = Math.max(0, meleeHitImpulse - dt * 4.5);
   if (meleeCooldown > 0 && dt > 0) meleeCooldown = Math.max(0, meleeCooldown - dt);
+  if (pistolRecoilTimer > 0 && dt > 0) pistolRecoilTimer = Math.max(0, pistolRecoilTimer - dt);
+  if (pistolMuzzleTimer > 0 && dt > 0) pistolMuzzleTimer = Math.max(0, pistolMuzzleTimer - dt);
   if (meleeSwingTimer > 0 && dt > 0) {
     meleeSwingTimer = Math.max(0, meleeSwingTimer - dt);
     if (!meleeSwingHitApplied && meleeSwingTimer <= MELEE_SWING_DURATION * 0.60) {
@@ -1877,7 +2031,8 @@ export function updateCombatZombies(dt: number, clockTime: number) {
       }
     }
 
-    const activeWeap = getEquippedMeleeWeapon();
+    const activeWeap = getEquippedWeapon();
+    const isPistol = activeWeap === 'pistol';
     const meleeMaxReach = activeWeap === 'chainsaw' ? 2.85 : (activeWeap === 'crowbar' ? 2.75 : 2.25);
     if (retEl) {
       retEl.classList.add('active');
@@ -1885,7 +2040,12 @@ export function updateCombatZombies(dt: number, clockTime: number) {
       retEl.classList.toggle('carrying', !!RT.carriedProp);
       if (retLblEl) {
         if (RT.carriedProp) {
-          retLblEl.textContent = aimLockedZombie ? `🎯 BIDIK ZOMBIE (${aimTargetDist.toFixed(1)}m) • Klik Kiri Lempar!` : '📦 Klik Kiri: Lempar ke Lingkaran';
+          retLblEl.textContent = aimLockedZombie ? `🎯 BIDIK TARGET (${aimTargetDist.toFixed(1)}m) • Klik Kiri Lempar!` : '📦 Klik Kiri: Lempar ke Lingkaran';
+        } else if (isPistol) {
+          const ammoCnt = RT.story?.pistolAmmo ?? 0;
+          retLblEl.textContent = aimLockedZombie
+            ? `🔫 TEMBAK TARGET (${aimTargetDist.toFixed(1)}m • Peluru: ${ammoCnt})`
+            : `🔫 PISTOL SIAP (Peluru: ${ammoCnt})`;
         } else if (aimLockedZombie && aimTargetDist <= meleeMaxReach) {
           retLblEl.textContent = activeWeap === 'chainsaw'
             ? '🪚 JANGKAUAN GERGAJI • Klik Kiri Tebas!'
@@ -2087,19 +2247,40 @@ export function updateCombatZombies(dt: number, clockTime: number) {
 
     if (zmb.attackCooldown > 0) zmb.attackCooldown = Math.max(0, zmb.attackCooldown - dt);
     if (zmb.staggerTimer > 0) zmb.staggerTimer = Math.max(0, zmb.staggerTimer - dt);
+    if (zmb.stunTimer > 0) {
+      zmb.stunTimer = Math.max(0, zmb.stunTimer - dt);
+      if (zmb.stunTimer <= 0) zmb.group.userData.stunned = false;
+    }
+    if (zmb.variant === 'mutant-korslet') {
+      if (zmb.stunTimer > 0) {
+        zmb.isOvercharged = false;
+      } else {
+        zmb.overchargeTimer += dt;
+        const cycle = zmb.overchargeTimer % 6.6;
+        const nextOver = cycle >= 4.0;
+        if (nextOver && !zmb.isOvercharged && Math.hypot(RT.player.x - zmb.x, RT.player.z - zmb.z) < 22) {
+          RT.sound?.playElectricShock?.();
+        }
+        zmb.isOvercharged = nextOver;
+      }
+      zmb.group.userData.overcharged = zmb.isOvercharged;
+      zmb.group.userData.stunned = zmb.stunTimer > 0;
+    }
 
     const inCar = !RT.player.onFoot;
     const tgtX = inCar ? RT.car.x : RT.player.x;
     const tgtZ = inCar ? RT.car.z : RT.player.z;
     const dist = Math.hypot(tgtX - zmb.x, tgtZ - zmb.z);
 
-    if (dist < 28) {
+    if (dist < 28 && zmb.variant !== 'human-villain') {
       peakDanger = Math.max(peakDanger, Math.max(0, 1 - dist / 24));
       zmb.groanTimer -= dt;
       if (zmb.groanTimer <= 0) {
         zmb.groanTimer = 2.4 + Math.random() * 1.8;
         RT.sound?.playZombieGroan?.(Math.max(0.15, 1 - dist / 24));
       }
+    } else if (dist < 26 && zmb.variant === 'human-villain') {
+      peakDanger = Math.max(peakDanger, Math.max(0, 0.78 * (1 - dist / 24)));
     }
 
     if (zmb.staggerTimer > 0) {
@@ -2225,12 +2406,14 @@ export function updateCombatZombies(dt: number, clockTime: number) {
     const isCrawler = zmb.variant === 'crawler';
     const isWatcher = zmb.variant === 'watcher';
     const isBrute = zmb.variant === 'brute';
+    const isVillain = zmb.variant === 'human-villain';
+    const isKorslet = zmb.variant === 'mutant-korslet';
 
-    zmb.limpPhase += dt * (isCrawler ? 8.2 : (isBrute ? 4.4 : 5.8)) * zmb.speedMult;
-    const gaitPush = isCrawler
-      ? (0.85 + Math.max(0, Math.sin(zmb.limpPhase)) * 0.35)
+    zmb.limpPhase += dt * (isCrawler ? 8.2 : (isVillain ? 7.0 : (isBrute ? 4.4 : 5.8))) * zmb.speedMult;
+    const gaitPush = (isCrawler || isVillain)
+      ? (0.88 + Math.max(0, Math.sin(zmb.limpPhase)) * 0.30)
       : (0.72 + Math.max(0, Math.sin(zmb.limpPhase)) * 0.52);
-    const baseSpd = isWatcher ? (isPatrolling ? 1.85 : 4.25) : (isCrawler ? 3.72 : (isBrute ? 2.75 : 3.25));
+    const baseSpd = isVillain ? 4.10 : (isKorslet ? (zmb.isOvercharged ? 4.05 : 3.35) : (isWatcher ? (isPatrolling ? 1.85 : 4.25) : (isCrawler ? 3.72 : (isBrute ? 2.75 : 3.25))));
     const speedBurst = baseSpd * gaitPush * zmb.speedMult;
     const moveDist = Math.hypot(chaseTgtX - zmb.x, chaseTgtZ - zmb.z);
     if (moveDist > 0.1) {
@@ -2275,23 +2458,24 @@ export function updateCombatZombies(dt: number, clockTime: number) {
         zmb.headPivot.rotation.x = -0.10 + Math.sin(ph * 2) * 0.03;
       }
       if (zmb.chainTail) zmb.chainTail.rotation.z = swingL * 0.22;
-      if (zmb.armL && !isWatcher) zmb.armL.rotation.x = -0.75 + swingL * 0.20;
-      if (zmb.armR && !isWatcher && !isBrute) zmb.armR.rotation.x = -0.85 + Math.cos(ph) * 0.10;
+      if (zmb.armL && !isWatcher && !isVillain) zmb.armL.rotation.x = -0.75 + swingL * 0.20;
+      if (zmb.armR && !isWatcher && !isBrute && !isVillain) zmb.armR.rotation.x = -0.85 + Math.cos(ph) * 0.10;
       hipDrop = Math.max(0, swingR) * -0.032;
     }
     zmb.onCustomUpdate?.(dt, clockTime, true);
     zmb.group.position.set(zmb.x, zmb.y + hipDrop, zmb.z);
     updateZombieGroundShadow(zmb, zmb.y);
 
-    const strikeRange = isBrute ? 1.48 : 1.18;
+    const strikeRange = isBrute ? 1.48 : (isVillain ? 1.32 : 1.18);
     const canStrikePlayer = !isWatcher || zmb.watcherAlerted || dist < 1.35;
     if (!inCar && canStrikePlayer && dist < strikeRange && zmb.attackCooldown <= 0 && !RT.player.inDialogue && !RT.player.knockdown && (RT.player.ghostGraceTimer || 0) <= 0) {
-      zmb.attackCooldown = isBrute ? 2.6 : 2.4;
+      zmb.attackCooldown = isBrute ? 2.6 : (isVillain ? 1.85 : 2.4);
       RT.story.caughtCount = (RT.story.caughtCount || 0) + 1;
-      const dmgHit = isBrute ? 32 : (isCrawler ? 20 : 24);
+      const dmgHit = isBrute ? 32 : (isKorslet && zmb.isOvercharged ? 28 : (isCrawler || isVillain ? 20 : 24));
       RT.story.hp = Math.max(0, (RT.story.hp ?? 100) - dmgHit);
-      RT.story.sanity = Math.max(10, (RT.story.sanity ?? 100) - (isBrute ? 22 : 18));
-      RT.sound?.playCaughtScare?.();
+      RT.story.sanity = Math.max(10, (RT.story.sanity ?? 100) - (isBrute ? 22 : (isVillain ? 12 : 18)));
+      if (isKorslet && zmb.isOvercharged) RT.sound?.playElectricShock?.();
+      else RT.sound?.playCaughtScare?.();
       document.getElementById('jumpscare-flash')?.classList.add('active');
       const kx = (RT.player.x - zmb.x) / (dist || 1);
       const kz = (RT.player.z - zmb.z) / (dist || 1);
@@ -2311,7 +2495,11 @@ export function updateCombatZombies(dt: number, clockTime: number) {
         zmb.staggerTimer = 1.3;
         RT.hooks.showSubtitle('Pengemudi', isBrute
           ? '"AARGH—! Hantaman Jagal Tanah itu keras sekali! Lempar peti dulu biar dia sempoyongan!"'
-          : '"AARGH—! Dia menghantamku sampai jatuh! Cepat bangkit & balas pukul atau lempar benda!"', null, 4.4);
+          : (isVillain
+            ? '"AARGH—! Kunci pipanya keras sekali! Bangkit dan habisi dia!"'
+            : (isKorslet
+              ? '"AARGH—! Sengatan listrik Mutan Korslet! Pancing ke genangan kabel atau tembak dengan Pistol [4]!"'
+              : '"AARGH—! Dia menghantamku sampai jatuh! Cepat bangkit & balas pukul atau lempar benda!"')), null, 4.4);
         RT.hooks.updateStoryUI();
       }
     }

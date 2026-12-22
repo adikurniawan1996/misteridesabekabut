@@ -48,6 +48,9 @@ export interface EngineHooks {
   openDocumentModal: (opts: any) => void;
   closeDocumentModal: () => void;
   triggerSompralViolation: (reason: string, severity?: number) => void;
+  setWindshieldCracked: (cracked: boolean) => void;
+  triggerShockStunAt: (x: number, z: number, radius?: number, stunSec?: number) => number;
+  clearActiveZombies: () => void;
 }
 
 const noop = (): any => undefined;
@@ -333,6 +336,9 @@ export const RT: {
     closePadlockModal: noop,
     openDocumentModal: noop,
     closeDocumentModal: noop,
-    triggerSompralViolation: noop
+    triggerSompralViolation: noop,
+    setWindshieldCracked: noop,
+    triggerShockStunAt: () => 0,
+    clearActiveZombies: noop
   }
 };

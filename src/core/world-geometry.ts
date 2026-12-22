@@ -5,6 +5,11 @@ import { showFatalError, isMobileDevice, mulberry32, hash2D, smoothNoise2D, fbm2
 import { CIRCUIT_WAYPOINTS, routeCurve, ROUTE_LENGTH_M, ROAD_SAMPLES, roadFrames, LAKE_CENTER_X, LAKE_CENTER_Z, LAKE_WATER_Y, ZONES, CHECKPOINTS, getZoneAtT, smoothstep01, wrapAngle, GRID_MIN, GRID_MAX, GRID_CELL, GRID_DIM, roadGrid, naturalRollingH, HUB_CEN_X, HUB_CEN_Z, HUB_CEN_Y, HUB_NORTH_X, HUB_NORTH_Z, HUB_NORTH_Y, SWAMP_CENTER_X, SWAMP_CENTER_Z, SWAMP_WATER_Y, branchPoint, mainPtAtT, BRANCH_SPECS, BRANCH_ROADS, allBranchFrames, queryNearestRoad, WARUNG_FRAME, WARUNG_POS, isNearWarungArea, makeExploreAnchor, makeBranchAnchor, EXPLORE_ANCHORS, EXPLORE_ANCHOR_LIST, campHendraAnchor, LONE_CAMPS, GAS_STATIONS, MUSHOLA_LIST, distToSegmentXZ, isNearExploreZone, computeWorldTerrainHeight, SoundEngine, canvas, renderer, maxAniso, HD_TEX, HD_LEAF, scene, camera, skyUniforms, skyMat, skyDome, hemiLight, sunLight, dCam, warmLightSources, pooledWarmLights, setActiveSectorBuildTag, registerWarmLight, clearWarmLightsByTag, pmremGenerator, updateEnvironmentMap, TIME_PRESETS } from './world-data-audio';
 import { RT, getModelUrl } from './runtime';
 import { SECTOR_LOADERS } from '../sectors/registry';
+import {
+  createColonialDoorAssembly,
+  createColonialWindowAssembly,
+  pickColonialTone
+} from '../assets/buildings/colonial-doors-windows';
 // =========================================================================
 // 5. PBR MATERIALS & PROCEDURAL WORLD GEOMETRY (ZERO EXTERNAL ASSETS!)
 // =========================================================================
@@ -631,7 +636,18 @@ worldGroup.add(tunnelGroup);
     });
     const tunLampMat = new THREE.MeshBasicMaterial({ color: 0xffc164 });
     const ANG_SEGS = 10;
-    const buildSplineVault = (radX, radH, jaggedAmp, mat) => {
+    const isMainPortalCut = (u: number, c: number) => {
+      if (c >= 8 && ((u >= 0.382 && u <= 0.398) || (u >= 0.420 && u <= 0.436))) return true; // Left bypass entry/exit
+      if (c <= 1 && (u >= 0.408 && u <= 0.424)) return true; // Right oil maintenance bay entry
+      if (c <= 1 && ((u >= 0.456 && u <= 0.472) || (u >= 0.496 && u <= 0.512))) return true; // Right bypass entry/exit
+      return false;
+    };
+    const isRockPortalCut = (u: number, c: number) => {
+      if (c >= 7 && u >= 0.380 && u <= 0.438) return true;
+      if (c <= 2 && ((u >= 0.406 && u <= 0.442) || (u >= 0.454 && u <= 0.514))) return true;
+      return false;
+    };
+    const buildSplineVault = (radX, radH, jaggedAmp, mat, cutMode = 'none') => {
       const verts = [], uvs = [], indices = [];
       const cols = ANG_SEGS + 1;
       for (let r = 0; r < tunRing.length; r++) {
@@ -647,7 +663,10 @@ worldGroup.add(tunnelGroup);
         }
       }
       for (let r = 0; r < tunRing.length - 1; r++) {
+        const uMid = (tunRing[r].u + tunRing[r + 1].u) * 0.5;
         for (let c = 0; c < ANG_SEGS; c++) {
+          if (cutMode === 'main' && isMainPortalCut(uMid, c)) continue;
+          if (cutMode === 'rock' && isRockPortalCut(uMid, c)) continue;
           const a = r * cols + c, b = a + 1, d = (r + 1) * cols + c, e = d + 1;
           indices.push(a, d, b, b, d, e);
         }
@@ -661,8 +680,54 @@ worldGroup.add(tunnelGroup);
       mVault.receiveShadow = true;
       tunnelGroup.add(mVault);
     };
-    buildSplineVault(5.35, 5.25, 0, tunConcreteMat);
-    buildSplineVault(13.8, 12.2, 3.6, tunRockCapMat);
+    const buildBypassCorridor = (uStart: number, uEnd: number, latOffset: number, radX: number, radH: number, openMainSide: number) => {
+      const subRing = tunRing.filter((f) => f.u >= uStart && f.u <= uEnd);
+      if (subRing.length < 2) return;
+      const verts = [], uvs = [], indices = [];
+      const cols = ANG_SEGS + 1;
+      for (let r = 0; r < subRing.length; r++) {
+        const f = subRing[r];
+        for (let c = 0; c <= ANG_SEGS; c++) {
+          const theta = (c / ANG_SEGS) * Math.PI;
+          const lat = latOffset + Math.cos(theta) * radX;
+          const up = Math.sin(theta) * radH - 0.35;
+          verts.push(f.x + f.rx * lat, f.y + up, f.z + f.rz * lat);
+          uvs.push(c / ANG_SEGS * 2.0, r * 0.25);
+        }
+      }
+      for (let r = 0; r < subRing.length - 1; r++) {
+        const isCapPortion = (r < 5 || r > subRing.length - 7);
+        for (let c = 0; c < ANG_SEGS; c++) {
+          if (isCapPortion && ((openMainSide > 0 && c <= 2) || (openMainSide < 0 && c >= 7))) continue;
+          const a = r * cols + c, b = a + 1, d = (r + 1) * cols + c, e = d + 1;
+          indices.push(a, d, b, b, d, e);
+        }
+      }
+      const gSub = new THREE.BufferGeometry();
+      gSub.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+      gSub.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      gSub.setIndex(indices);
+      gSub.computeVertexNormals();
+      const mSub = new THREE.Mesh(gSub, tunConcreteMat);
+      mSub.receiveShadow = true;
+      tunnelGroup.add(mSub);
+      // Dark asphalt bed inside the service bypass corridor
+      for (let r = 0; r < subRing.length - 1; r += 2) {
+        const f = subRing[r];
+        const fNext = subRing[Math.min(subRing.length - 1, r + 2)];
+        const segLen = Math.hypot(fNext.x - f.x, fNext.z - f.z) + 1.8;
+        const bed = new THREE.Mesh(new THREE.BoxGeometry(radX * 2.05, 0.24, segLen), roadMat);
+        bed.position.set(f.x + f.rx * latOffset, f.y - 0.12, f.z + f.rz * latOffset);
+        bed.rotation.y = f.heading;
+        bed.receiveShadow = true;
+        tunnelGroup.add(bed);
+      }
+    };
+    buildSplineVault(5.35, 5.25, 0, tunConcreteMat, 'main');
+    buildSplineVault(13.8, 12.2, 3.6, tunRockCapMat, 'rock');
+    buildBypassCorridor(0.382, 0.436, -10.4, 5.2, 4.45, 1);
+    buildBypassCorridor(0.408, 0.440, 8.6, 3.6, 4.15, -1);
+    buildBypassCorridor(0.456, 0.512, 10.4, 5.2, 4.45, -1);
 
     [tunRing[0], tunRing[tunRing.length - 1]].forEach((pf, pIdx) => {
       for (const side of [-1, 1]) {
@@ -5191,70 +5256,58 @@ export function buildColonialHouse(parentGroup, wx, wz, rotY, opts = {}) {
     if (solid) addWorldWallCollider(g, lx, lz, totalRotY + wallYaw, bw * 0.5, bd * 0.5, wTag, -999, 999, true);
   };
 
-  // Framed window bay cutout (real glass + shutters + timber mullions, ZERO Z-fighting & 100% solid collider!)
+  // Framed colonial window using reusable Kupu/Krepyak/Kaca-Patri/Lengkung modules (ZERO Z-fighting!)
   const addShutteredWindow = (lx, lz, winW, winH, rotYaw = 0, shutters = true, panes = 3) => {
-    const wGrp = new THREE.Group();
-    wGrp.position.set(lx, plinthH + 1.0 + winH * 0.5, lz);
+    const seed = Math.abs(Math.round((wx + lx) * 17 + (wz + lz) * 31));
+    const kind = !shutters && winW < 0.8 ? 'kaca-patri' : (winW >= 2.2 ? 'lengkung' : (seed % 2 === 0 ? 'krepyak' : 'kaca-patri'));
+    const tone = pickColonialTone(seed);
+    const panelH = Math.max(1.15, winH * 0.76);
+    const bovenH = Math.max(0.38, winH * 0.24);
+    const tilt = (shutters && seed % 4 === 0) ? 0.14 : 0;
+    const wGrp = createColonialWindowAssembly(THREE, kind, {
+      tone,
+      width: winW,
+      panelH,
+      bovenH,
+      wallThick: 0.42,
+      tiltAngle: tilt
+    });
+    wGrp.position.set(lx, plinthH + 1.0 + panelH * 0.5, lz);
     wGrp.rotation.y = rotYaw;
-    const glass = new THREE.Mesh(new THREE.BoxGeometry(winW, winH, 0.14), colonialGlassDarkMat);
-    wGrp.add(glass);
-    const sill = new THREE.Mesh(new THREE.BoxGeometry(winW + 0.24, 0.10, 0.54), colonialTrimMat);
-    sill.position.y = -winH * 0.5 - 0.03; wGrp.add(sill);
-    const head = new THREE.Mesh(new THREE.BoxGeometry(winW + 0.22, 0.10, 0.52), colonialTrimMat);
-    head.position.y = winH * 0.5 + 0.04; wGrp.add(head);
-    for (let pi = 0; pi <= panes; pi++) {
-      const mx = -winW * 0.5 + (winW * pi) / panes;
-      const mul = new THREE.Mesh(new THREE.BoxGeometry(0.08, winH, 0.22), colonialShutterMat);
-      mul.position.x = mx; wGrp.add(mul);
-    }
-    const midBar = new THREE.Mesh(new THREE.BoxGeometry(winW, 0.07, 0.20), colonialShutterMat);
-    midBar.position.y = 0.22; wGrp.add(midBar);
-    if (shutters) {
-      const shW = Math.min(0.62, winW * 0.26);
-      for (const s of [-1, 1]) {
-        const sh = new THREE.Mesh(new THREE.BoxGeometry(shW, winH - 0.04, 0.09), colonialShutterMat);
-        sh.position.set(s * (winW * 0.5 + shW * 0.52), 0, 0.26);
-        wGrp.add(sh);
-      }
-    }
     g.add(wGrp);
   };
 
   const addInteractiveDoor = (lx, lz, doorRotY, doorW, doorH, label, openAngle = 1.55, isExt = false) => {
-    const dGrp = new THREE.Group();
-    dGrp.position.set(lx, plinthH, lz);
-    dGrp.rotation.y = doorRotY;
-    const frmMat = colonialShutterMat;
     const hdrMat = isExt ? colonialPlasterMat : colonialIntMat;
-    const wDepth = isExt ? 0.46 : 0.36;
-    const frameL = new THREE.Mesh(new THREE.BoxGeometry(0.14, doorH + 0.06, wDepth + 0.04), frmMat);
-    frameL.position.set(-doorW * 0.5 - 0.05, (doorH + 0.06) * 0.5, 0); dGrp.add(frameL);
-    const frameR = new THREE.Mesh(new THREE.BoxGeometry(0.14, doorH + 0.06, wDepth + 0.04), frmMat);
-    frameR.position.set(doorW * 0.5 + 0.05, (doorH + 0.06) * 0.5, 0); dGrp.add(frameR);
+    const wDepth = isExt ? 0.44 : 0.34;
+    const seed = Math.abs(Math.round((wx + lx) * 23 + (wz + lz) * 19));
+    const kind = isExt ? 'kupu-kupu' : (seed % 2 === 0 ? 'kaca-patri' : 'krepyak');
+    const tone = isExt ? 'teak' : pickColonialTone(seed);
+    const bovenH = 0.44;
+    const leafH = Math.max(2.05, doorH - 0.10);
+    const built = createColonialDoorAssembly(THREE, kind, {
+      tone,
+      width: doorW,
+      leafH,
+      bovenH,
+      wallThick: wDepth,
+      isDouble: doorW >= 1.32 || isExt,
+      totalWallH: wallH,
+      headerMat: hdrMat
+    });
+    built.group.position.set(lx, plinthH, lz);
+    built.group.rotation.y = doorRotY;
     const thr = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.22, 0.05, wDepth + 0.06), expStoneWellMat);
-    thr.position.set(0, 0.025, 0); dGrp.add(thr);
-    const hdr = new THREE.Mesh(new THREE.BoxGeometry(doorW + 0.28, Math.max(0.4, wallH - doorH), wDepth), hdrMat);
-    hdr.position.set(0, doorH + (wallH - doorH) * 0.5, 0); dGrp.add(hdr);
-
-    const pivot = new THREE.Group();
-    pivot.position.set(-doorW * 0.5, 0, 0);
-    const leaf = new THREE.Mesh(new THREE.BoxGeometry(doorW, doorH - 0.04, 0.11), colonialDoorMat);
-    leaf.position.set(doorW * 0.5, (doorH - 0.04) * 0.5, 0);
-    pivot.add(leaf);
-    for (const sideZ of [-0.075, 0.075]) {
-      const handle = new THREE.Mesh(colDoorHandleGeo, colonialHandleMat);
-      handle.position.set(doorW - 0.16, 1.05, sideZ);
-      pivot.add(handle);
-    }
-    dGrp.add(pivot);
-    g.add(dGrp);
+    thr.position.set(0, 0.025, 0);
+    built.group.add(thr);
+    g.add(built.group);
 
     g.updateMatrixWorld(true);
     const wp = new THREE.Vector3(lx, plinthH, lz).applyMatrix4(g.matrixWorld);
     registerWalkBox(wp.x, wp.z, totalRotY + doorRotY, doorW * 0.5, 0.26, 'colonial-door-wb', true, false, -999, 999);
     const wb = walkBoxes[walkBoxes.length - 1];
     colonialDoors.push({
-      wx: wp.x, wz: wp.z, pivot, walkBox: wb,
+      wx: wp.x, wz: wp.z, pivot: built.pivot, pivot2: built.pivot2, walkBox: wb,
       isOpen: false, angle: 0, targetAngle: 0, openAngle, label, sectorTag: tag
     });
   };
@@ -6971,6 +7024,7 @@ export const musholaZones = [];
     RT.activeOuterSectorKey = null;
     activeOuterSectorGroup = null;
     activeOuterSectorDispose = null;
+    document.getElementById('tunnel-chase-hud')?.classList.remove('show', 'collapse');
   }
 
   export const loadedSectorBuilders = Object.create(null);
@@ -6981,6 +7035,36 @@ export const musholaZones = [];
     exploreZones, randomLootSpots, activeSectorInteractables,
     computeWorldTerrainHeight, sampleVisualTerrainSurfaceY, addDirtTrailToAnchor, buildVillageHouse, createVillagerNPC,
     addCampfireProp, addSolidObstacle, registerWalkBox, registerCarOnlyBox, registerDamageableShack, addWorldWallCollider, resolveWalkBoxes, registerWarmLight,
+    registerColonialHouse: (opts: any) => {
+      const cosR = Math.cos(opts.rotY || 0), sinR = Math.sin(opts.rotY || 0);
+      colonialHouses.push({
+        wx: opts.wx,
+        wz: opts.wz,
+        cosR,
+        sinR,
+        halfW: opts.halfW,
+        minZ: opts.minZ,
+        maxZ: opts.maxZ,
+        floorY: opts.floorY,
+        evalLocal: opts.evalLocal || null,
+        sectorTag: RT.activeSectorBuildTag ?? RT.activeOuterSectorKey ?? null
+      });
+    },
+    registerColonialDoor: (opts: any) => {
+      colonialDoors.push({
+        wx: opts.wx,
+        wz: opts.wz,
+        pivot: opts.pivot,
+        pivot2: opts.pivot2 || null,
+        walkBox: opts.walkBox,
+        isOpen: false,
+        angle: 0,
+        targetAngle: 0,
+        openAngle: opts.openAngle ?? 1.55,
+        label: opts.label || 'Pintu',
+        sectorTag: RT.activeSectorBuildTag ?? RT.activeOuterSectorKey ?? null
+      });
+    },
     spawnZombie: (x, z, heading = 0, opts = {}) => RT.activeZombieHook?.spawn(x, z, heading, opts),
     spawnChainedZombie: (x, z, heading = 0, opts = {}) => RT.activeZombieHook?.spawnChained(x, z, heading, opts),
     setIndoorHooks: (opts = {}) => {
@@ -7014,6 +7098,110 @@ export const musholaZones = [];
       if (RT.hooks.triggerPocongAmbush) RT.hooks.triggerPocongAmbush(ax, az, null, immediateChase);
     },
     playerPos: () => ({ x: RT.player.x, y: RT.player.y, z: RT.player.z, yaw: RT.player.yaw, onFoot: !!RT.player.onFoot, flashlightOn: !!RT.player.flashlightOn }),
+    getCarState: () => ({
+      x: RT.car.x,
+      y: RT.car.y,
+      z: RT.car.z,
+      heading: RT.car.heading,
+      speed: RT.car.speed,
+      onFoot: !!RT.player.onFoot
+    }),
+    setCarPhysicsTransform: (x: number, y: number, z: number, heading: number, speed = 0) => {
+      RT.car.x = x;
+      RT.car.y = y;
+      RT.car.z = z;
+      RT.car.heading = heading;
+      RT.car.speed = speed;
+      RT.car.knockVx = 0;
+      RT.car.knockVz = 0;
+      RT.car.curRoadFrame = null;
+    },
+    placeCarAtBranchU: (branchIdx: number, u: number) => {
+      const br = BRANCH_ROADS[branchIdx];
+      if (!br || !br.frames || br.frames.length === 0) return;
+      const idx = Math.max(0, Math.min(br.frames.length - 1, Math.floor(u * (br.frames.length - 1))));
+      const f = br.frames[idx];
+      RT.car.x = f.x;
+      RT.car.y = f.y;
+      RT.car.z = f.z;
+      RT.car.heading = f.heading;
+      RT.car.speed = 0;
+      RT.car.knockVx = 0;
+      RT.car.knockVz = 0;
+      RT.car.curRoadFrame = f;
+    },
+    nudgeCarSpeed: (delta: number, shake = 0.06) => {
+      RT.car.speed += delta;
+      RT.car.shakeIntensity = Math.max(RT.car.shakeIntensity || 0, shake);
+    },
+    setWindshieldCracked: (cracked: boolean) => {
+      RT.hooks.setWindshieldCracked?.(cracked);
+    },
+    setCarElectricalDisabled: (disabled: boolean) => {
+      if (RT.story) RT.story.stage4CarDisabled = !!disabled;
+      if (disabled) {
+        RT.car.speed = Math.min(RT.car.speed, 2.0);
+        RT.cruiseEnabled = false;
+      }
+      RT.hooks.updateStoryUI?.();
+    },
+    forceExitCar: () => {
+      if (!RT.player.onFoot) RT.hooks.exitCarToFoot?.();
+    },
+    forceEnterCar: () => {
+      if (RT.player.onFoot) RT.hooks.enterCarFromFoot?.();
+    },
+    setTunnelChaseHud: (opts) => {
+      const el = document.getElementById('tunnel-chase-hud');
+      if (!el) return;
+      if (!opts || !opts.visible) {
+        el.classList.remove('show', 'collapse');
+        return;
+      }
+      el.classList.add('show');
+      el.classList.toggle('collapse', opts.phase === 'collapse');
+      const ph = document.getElementById('tch-phase');
+      const dt = document.getElementById('tch-dist');
+      const lb = document.getElementById('tch-bar-lbl');
+      const fl = document.getElementById('tch-fill');
+      const tm = document.getElementById('tch-timer');
+      if (ph) ph.textContent = opts.title || 'KEJAR MOBIL PENJAHAT';
+      if (dt) dt.textContent = typeof opts.distLeft === 'number' ? `Sisa Terowongan: ${Math.max(0, Math.round(opts.distLeft))} m` : '';
+      if (lb) lb.textContent = opts.phase === 'collapse' ? 'Kestabilan Runtuhan Terowongan' : 'Kondisi Mobil Penjahat';
+      if (fl) fl.style.width = `${Math.max(0, Math.min(100, (opts.hpFrac ?? 1) * 100))}%`;
+      if (tm) {
+        if (typeof opts.timerSec === 'number') {
+          tm.textContent = `⏱️ TEROWONGAN RUNTUH DALAM ${opts.timerSec.toFixed(1)}s — TANCAP GAS!`;
+        } else {
+          tm.textContent = '';
+        }
+      }
+    },
+    setCutsceneOverlay: (active: boolean) => {
+      const c = document.getElementById('story-curtain');
+      if (c) c.classList.toggle('active', !!active);
+    },
+    setDamageVignette: (intensity: number) => {
+      const fl = document.getElementById('jumpscare-flash');
+      if (!fl) return;
+      if (intensity > 0.15) fl.classList.add('active');
+      else fl.classList.remove('active');
+    },
+    clearActiveZombies: () => {
+      RT.hooks.clearActiveZombies?.();
+    },
+    triggerShockStunAt: (x: number, z: number, radius = 3.2, stunSec = 2.4) => {
+      return RT.hooks.triggerShockStunAt?.(x, z, radius, stunSec) ?? 0;
+    },
+    getSound: () => ({
+      playGunshot: () => RT.sound?.playGunshot?.(),
+      playEmptyClick: () => RT.sound?.playEmptyClick?.(),
+      playElectricShock: () => RT.sound?.playElectricShock?.(),
+      playWindshieldCrack: () => RT.sound?.playWindshieldCrack?.(),
+      playTunnelExplosion: () => RT.sound?.playTunnelExplosion?.(),
+      playCrash: (intensity = 0.6) => RT.sound?.playCrash?.(intensity),
+      playHorrorSting: () => RT.sound?.playHorrorSting?.()
+    }),
     mats: {
       tinRustMat, tinGalvMat, tarpBlueMat, tarpRedMat, graveyardStoneMat,
       ironRustMat, industrialConcreteMat, teaHedgeMat, townWallCremaMat, townWallTealMat,
@@ -7021,7 +7209,7 @@ export const musholaZones = [];
       expRoofMat, expRoofThatchMat, expRoofSlateMat, expStoneWellMat, colonialPlinthMat, oakBarkMat, rockMat,
       grassTuftMat, pineCrownLeafMat, treeCrownLeafMat, teaCrownLeafMat,
       colonialTileMat, mandorBorderTileMat, mandorSlateTileMat, starTileMat, ochreCarpetTileMat, plainCementTileMat,
-      colonialRoofMat, colonialPlasterMat, colonialIntMat, colonialTrimMat, colonialDoorMat, colonialShutterMat, colonialGlassDarkMat,
+      colonialRoofMat, colonialPlasterMat, colonialIntMat, colonialTrimMat, colonialDoorMat, colonialShutterMat, colonialGlassDarkMat, colonialHandleMat,
       cardboardBoxMat, woodCrateMat, wornFabricMat, wornMattressMat
     },
     geos: { grassTuftGeo, shrubGeo, compactBushGeo, forkedTrunkGeo, broadleafCrownGeo },

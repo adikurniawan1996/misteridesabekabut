@@ -1967,12 +1967,73 @@ body.is-mobile #touch-right-cluster.on-foot-arc .touch-flashlight-btn {
   right: 8px;
   bottom: 94px;
 }
+#touch-right-cluster.on-foot-arc .touch-weapon-btn,
+body.is-mobile #touch-right-cluster.on-foot-arc .touch-weapon-btn {
+  right: 88px;
+  bottom: 136px;
+}
 #touch-right-cluster.on-foot-arc .touch-action-e,
 body.is-mobile #touch-right-cluster.on-foot-arc .touch-action-e {
   position: absolute;
   right: 146px;
   bottom: 66px;
 }
+
+/* Stage 4 Tunnel Chase & Collapse HUD */
+#tunnel-chase-hud {
+  position: fixed;
+  top: 74px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(390px, 86vw);
+  background: rgba(10, 14, 18, 0.84);
+  border: 1px solid rgba(248, 113, 113, 0.55);
+  border-radius: 12px;
+  padding: 9px 14px;
+  display: none;
+  flex-direction: column;
+  gap: 6px;
+  z-index: 36;
+  pointer-events: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+}
+#tunnel-chase-hud.show { display: flex; }
+#tunnel-chase-hud.collapse { border-color: rgba(251, 191, 36, 0.78); }
+.tch-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+.tch-phase { color: #fca5a5; text-transform: uppercase; }
+#tunnel-chase-hud.collapse .tch-phase { color: #fde047; }
+.tch-dist { color: #e2e8f0; }
+.tch-bar-wrap { display: flex; flex-direction: column; gap: 3px; }
+.tch-lbl { font-size: 10px; color: #cbd5e1; }
+.tch-track {
+  width: 100%;
+  height: 8px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.tch-fill {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, #ef4444, #f97316);
+  transition: width 0.12s linear;
+}
+.tch-timer {
+  font-size: 12px;
+  font-weight: 800;
+  color: #fde047;
+  text-align: center;
+  display: none;
+}
+#tunnel-chase-hud.collapse .tch-timer { display: block; }
 #touch-right-cluster.on-drive-arc,
 body.is-mobile #touch-right-cluster.on-drive-arc {
   position: relative;

@@ -121,6 +121,17 @@
     </div>
 
     <div id="toast"></div>
+    <div id="tunnel-chase-hud">
+      <div class="tch-head">
+        <span class="tch-phase" id="tch-phase">KEJAR MOBIL PENJAHAT</span>
+        <span class="tch-dist" id="tch-dist">Jarak Pintu Keluar: 180m</span>
+      </div>
+      <div class="tch-bar-wrap">
+        <span class="tch-lbl" id="tch-bar-lbl">Kondisi Mobil Penjahat</span>
+        <div class="tch-track"><div class="tch-fill" id="tch-fill"></div></div>
+      </div>
+      <div class="tch-timer" id="tch-timer"></div>
+    </div>
     <div id="aim-reticle">
       <div class="reticle-ring"></div>
       <div class="reticle-dot"></div>
@@ -434,6 +445,10 @@
           <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="4.5" r="2"/><path d="M8 10l4-2 3 3-3 4 4 5"/><path d="M6 17l3-3"/><path d="M16 9l3-1"/></svg>
         </span>
         <span>LARI</span>
+      </button>
+      <button class="touch-btn touch-foot-btn touch-weapon-btn" id="touch-weapon" aria-label="Ganti Senjata">
+        <span style="font-size:15px;" id="ico-touch-weapon">🔫</span>
+        <span id="lbl-touch-weapon">SENJATA</span>
       </button>
       <button class="touch-btn touch-pedal-brake" id="touch-brake">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>

@@ -2,11 +2,19 @@ import type * as THREE from 'three';
 
 export type WeaponDamageType = 'thrown' | 'blunt' | 'sharp' | 'firearm' | 'fist';
 
-export type ZombieVariantId = 'chained-armless' | 'chainsaw' | 'crawler' | 'watcher' | 'brute' | string;
+export type ZombieVariantId =
+  | 'chained-armless'
+  | 'chainsaw'
+  | 'crawler'
+  | 'watcher'
+  | 'brute'
+  | 'human-villain'
+  | 'mutant-korslet'
+  | string;
 
 export interface ZombieDropPickupOpts {
   id?: string;
-  kind: 'panel-keys' | 'chainsaw' | 'shovel' | 'fuel-can' | 'pendopo-key' | 'cungkup-seal';
+  kind: 'panel-keys' | 'chainsaw' | 'shovel' | 'fuel-can' | 'pendopo-key' | 'cungkup-seal' | 'walkie-pistol';
   label: string;
 }
 

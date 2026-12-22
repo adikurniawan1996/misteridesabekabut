@@ -382,6 +382,58 @@ export const windshield = new THREE.Mesh(
 windshield.position.set(0, 1.15, -0.45); windshield.rotation.x = WINDSHIELD_TILT;
 cockpitGroup.add(windshield);
 
+export const windshieldCrackMesh = (() => {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 256;
+  const ctx = c.getContext('2d');
+  if (ctx) {
+    ctx.clearRect(0, 0, 512, 256);
+    const ox = 278, oy = 126;
+    ctx.strokeStyle = 'rgba(226, 242, 255, 0.86)';
+    for (let i = 0; i < 20; i++) {
+      const ang = (i / 20) * Math.PI * 2 + Math.sin(i * 2.1) * 0.14;
+      const len = 48 + ((i * 37) % 138);
+      ctx.lineWidth = i % 3 === 0 ? 2.2 : 1.1;
+      ctx.beginPath();
+      ctx.moveTo(ox, oy);
+      let cx = ox, cy = oy;
+      for (let s = 1; s <= 4; s++) {
+        const f = s / 4;
+        const j = Math.sin(i * 4.3 + s * 2.7) * 9;
+        cx = ox + Math.cos(ang) * len * f - Math.sin(ang) * j;
+        cy = oy + Math.sin(ang) * len * f + Math.cos(ang) * j;
+        ctx.lineTo(cx, cy);
+      }
+      ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(205, 234, 255, 0.65)';
+    for (const r of [18, 36, 64, 96]) {
+      ctx.lineWidth = r < 40 ? 1.8 : 1.0;
+      ctx.beginPath();
+      ctx.ellipse(ox, oy, r * 1.18, r * 0.82, 0.08, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(240, 249, 255, 0.72)';
+    ctx.beginPath(); ctx.arc(ox, oy, 7, 0, Math.PI * 2); ctx.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.encoding = THREE.sRGBEncoding;
+  const m = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.54, 0.80),
+    new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.92, depthWrite: false })
+  );
+  m.position.set(0, 1.152, -0.445);
+  m.rotation.x = WINDSHIELD_TILT;
+  m.visible = false;
+  return m;
+})();
+cockpitGroup.add(windshieldCrackMesh);
+
+export function setWindshieldCracked(cracked: boolean) {
+  if (RT.story) RT.story.stage4WindshieldCracked = !!cracked;
+  windshieldCrackMesh.visible = !!cracked;
+}
+
 export const wiperMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.6 });
 export const wiperPivotL = new THREE.Group(); wiperPivotL.position.set(-0.42, 0.82, -0.68); wiperPivotL.rotation.x = WINDSHIELD_TILT;
 export const wiperBladeL = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.014, 0.014), wiperMat); wiperBladeL.position.set(0.27, 0, 0);
@@ -1267,7 +1319,10 @@ export function getNextMissionMapTarget() {
     return { x: EXPLORE_ANCHORS.kuburanKeramat.x, z: EXPLORE_ANCHORS.kuburanKeramat.z - 18, label: 'Buka Cungkup Makam Agung -> Kunci Stage 4' };
   }
   if (key === 'gardu') {
-    return { x: EXPLORE_ANCHORS.garduTimur.x, z: EXPLORE_ANCHORS.garduTimur.z, label: 'Pulihkan Sakelar Gardu Timur' };
+    if (!RT.story.stage4ChaseWon) return { x: EXPLORE_ANCHORS.garduTimur.x - 160, z: EXPLORE_ANCHORS.garduTimur.z + 180, label: 'Masuki Terowongan & Kejar Mobil Penjahat' };
+    if (!RT.story.stage4VillainDefeated || !RT.story.hasPistol) return { x: EXPLORE_ANCHORS.garduTimur.x - 85, z: EXPLORE_ANCHORS.garduTimur.z + 90, label: 'Kalahkan Penjahat & Ambil Walkie/Pistol' };
+    if (!RT.story.stage4TunnelEscaped) return { x: EXPLORE_ANCHORS.garduTimur.x, z: EXPLORE_ANCHORS.garduTimur.z, label: 'Naik Mobil & Kabur Keluar Terowongan!' };
+    return { x: EXPLORE_ANCHORS.garduTimur.x, z: EXPLORE_ANCHORS.garduTimur.z, label: 'Kalahkan Mutan Korslet & Pulihkan Sakelar Gardu' };
   }
   if (key === 'pabrik') {
     if (!RT.story.landslideCleared) {
@@ -1394,9 +1449,22 @@ export function devCompleteStepByKey(stageKey: string, stepIdx: number, reloadIf
       s.currentStage = Math.max(s.currentStage || 1, 4);
     }
   } else if (stageKey === 'gardu') {
-    s.substationFixed = true;
-    s.unlockedStage = Math.max(s.unlockedStage || 1, 5);
-    s.currentStage = Math.max(s.currentStage || 1, 5);
+    if (stepIdx === 0) {
+      s.stage4IntroDone = true; s.stage4ChaseWon = true;
+    } else if (stepIdx === 1) {
+      s.stage4IntroDone = true; s.stage4ChaseWon = true; s.stage4VillainDefeated = true;
+      s.stage4HasWalkie = true; s.hasPistol = true; s.pistolAmmo = Math.max(s.pistolAmmo || 0, 9);
+    } else if (stepIdx === 2) {
+      s.stage4IntroDone = true; s.stage4ChaseWon = true; s.stage4VillainDefeated = true;
+      s.stage4HasWalkie = true; s.hasPistol = true; s.pistolAmmo = Math.max(s.pistolAmmo || 0, 9);
+      s.stage4TunnelEscaped = true;
+    } else {
+      s.stage4IntroDone = true; s.stage4ChaseWon = true; s.stage4VillainDefeated = true;
+      s.stage4HasWalkie = true; s.hasPistol = true; s.pistolAmmo = Math.max(s.pistolAmmo || 0, 9);
+      s.stage4TunnelEscaped = true; s.stage4CarDisabled = false; s.substationFixed = true;
+      s.unlockedStage = Math.max(s.unlockedStage || 1, 5);
+      s.currentStage = Math.max(s.currentStage || 1, 5);
+    }
   } else if (stageKey === 'pabrik') {
     if (stepIdx === 0) {
       s.hasShovel = true; s.landslideCleared = true;
@@ -1455,7 +1523,9 @@ export function devCompleteStage(stageNum: number, reloadIfInside = true) {
     s.cemeterySearched = true;
     s.unlockedStage = Math.max(s.unlockedStage || 1, 4);
   } else if (stageNum === 4) {
-    s.substationFixed = true;
+    s.stage4IntroDone = true; s.stage4ChaseWon = true; s.stage4VillainDefeated = true;
+    s.stage4HasWalkie = true; s.hasPistol = true; s.pistolAmmo = Math.max(s.pistolAmmo || 0, 9);
+    s.stage4TunnelEscaped = true; s.stage4CarDisabled = false; s.substationFixed = true;
     s.unlockedStage = Math.max(s.unlockedStage || 1, 5);
   } else if (stageNum === 5) {
     s.hasShovel = true; s.landslideCleared = true;
@@ -1844,6 +1914,15 @@ RT.story = {
   stage3GravesMask: 0,
   stage3BruteSpawned: false,
   stage3HasCungkupSeal: false,
+  hasPistol: false,
+  pistolAmmo: 0,
+  stage4IntroDone: false,
+  stage4ChaseWon: false,
+  stage4VillainDefeated: false,
+  stage4HasWalkie: false,
+  stage4TunnelEscaped: false,
+  stage4WindshieldCracked: false,
+  stage4CarDisabled: false,
   sompralCount: 0,
   stage1PowerMask: 0,
   stage1MarketPowerOn: false,
@@ -2004,6 +2083,8 @@ export function renderInventoryContent() {
   if (RT.story.stage3HasPendopoKey) items.push({ title: '🔑 Kunci Pendopo Juru Kunci', meta: RT.story.stage3PendopoRead ? 'Terpakai ✓' : 'Kunci • Kuburan', desc: 'Membuka kotak Buku Daftar Nisan di Pendopo Juru Kunci Kompleks Makam Keramat.' });
   if (RT.story.stage3HasCungkupSeal) items.push({ title: '🗝️ Segel Besi Cungkup Makam', meta: RT.story.cemeterySearched ? 'Terpakai ✓' : 'Segel • Kuburan', desc: 'Direbut dari Jagal Tanah Asimetris untuk membuka kotak besi di bawah Cungkup Makam Agung.' });
   if (RT.story.cemeterySearched) items.push({ title: '🔑 Kunci Gerbang Gardu Timur', meta: RT.story.substationFixed ? 'Terpakai ✓' : 'Kunci Sektor 4', desc: 'Didapat dari Cungkup Agung untuk mengakses Terowongan & Gardu Listrik Timur (Stage 4).' });
+  if (RT.story.hasPistol) items.push({ title: `🔫 Pistol [4] (${RT.story.pistolAmmo ?? 0} Peluru)`, meta: 'Senjata Api • Stage 4', desc: 'Direbut dari Penjahat Terowongan. Efektif menembak Mutan Korslet dari jarak aman saat mode Overcharge.' });
+  if (RT.story.stage4HasWalkie) items.push({ title: '📻 Walkie-Talkie Penjahat', meta: 'Jejak Raka • Stage 4', desc: 'Menangkap transmisi terakhir bahwa Raka dibawa ke Pabrik Kayu Tua 1928 (Stage 5).' });
   if (RT.story.hasShovel) items.push({ title: '⛏️ Sekop & Linggis Tebing', meta: RT.story.landslideCleared ? 'Terpakai ✓' : 'Alat Berat', desc: 'Membersihkan batu longsoran di Jurang Tebing Sempit.' });
   if (villageKeyItem.collected) items.push({ title: '🗝️ Kunci Rumah Tetua', meta: 'Kunci Kampung', desc: 'Membuka pintu rumah tergembok di Perkampungan Tua.' });
   if (RT.story.hasFactoryCard) items.push({ title: '🪪 Kartu Akses Mandor', meta: 'Kartu • Pabrik', desc: 'Membuka loker arsip besi di Hanggar Blok D Pabrik Kayu Tua.' });
@@ -2495,6 +2576,52 @@ povChainsawGroup.rotation.set(0.12, -0.18, 0.08);
 }
 povChainsawGroup.visible = false;
 camera.add(povChainsawGroup);
+
+// POV Right Hand Holding Tactical Pistol [4] + Muzzle Flash
+export const povPistolGroup = new THREE.Group();
+povPistolGroup.position.set(0.22, -0.19, -0.40);
+povPistolGroup.rotation.set(0.03, -0.06, 0.02);
+export const povPistolFlash = new THREE.Group();
+{
+  const rArm = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.038, 0.27, 12), skinMat);
+  rArm.rotation.set(Math.PI * 0.48, 0.06, -0.12);
+  rArm.position.set(0.048, -0.078, 0.16);
+  povPistolGroup.add(rArm);
+  const rPalm = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 10), skinMat);
+  rPalm.scale.set(0.84, 0.72, 1.08);
+  rPalm.position.set(0.004, -0.018, 0.024);
+  povPistolGroup.add(rPalm);
+
+  const gunSteelMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.34, metalness: 0.78 });
+  const gunFrameMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.48, metalness: 0.62 });
+  const gripWoodMat = new THREE.MeshStandardMaterial({ color: 0x5c2d16, roughness: 0.80 });
+  const sightMat = new THREE.MeshBasicMaterial({ color: 0x22c55e });
+
+  const slide = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.042, 0.21), gunSteelMat);
+  slide.position.set(0, 0.028, -0.06);
+  povPistolGroup.add(slide);
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(0.030, 0.024, 0.17), gunFrameMat);
+  frame.position.set(0, 0.004, -0.042);
+  povPistolGroup.add(frame);
+  const grip = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.095, 0.044), gripWoodMat);
+  grip.position.set(0, -0.042, 0.014);
+  grip.rotation.x = 0.24;
+  povPistolGroup.add(grip);
+  const frontSight = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.008, 0.010), sightMat);
+  frontSight.position.set(0, 0.052, -0.155);
+  povPistolGroup.add(frontSight);
+
+  const flashMat = new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.92, side: THREE.DoubleSide });
+  const f1 = new THREE.Mesh(new THREE.ConeGeometry(0.048, 0.14, 6), flashMat);
+  f1.rotation.x = -Math.PI * 0.5;
+  const f2 = new THREE.Mesh(new THREE.OctahedronGeometry(0.045, 0), new THREE.MeshBasicMaterial({ color: 0xfb923c, transparent: true, opacity: 0.88 }));
+  povPistolFlash.add(f1, f2);
+  povPistolFlash.position.set(0, 0.030, -0.21);
+  povPistolFlash.visible = false;
+  povPistolGroup.add(povPistolFlash);
+}
+povPistolGroup.visible = false;
+camera.add(povPistolGroup);
 
 export const povCarriedGroup = new THREE.Group();
 povCarriedGroup.position.set(0.21, -0.22, -0.48);
@@ -3001,13 +3128,22 @@ export function syncTouchLayoutForFoot() {
     const el = document.getElementById(id);
     if (el) el.classList.toggle('show', RT.player.onFoot);
   });
+  const weapBtn = document.getElementById('touch-weapon');
+  if (weapBtn) {
+    const hasAlt = !!(RT.story?.hasCrowbar || RT.story?.hasChainsaw || RT.story?.hasPistol);
+    weapBtn.classList.toggle('show', !!(RT.player.onFoot && hasAlt));
+  }
   const atkIco = document.getElementById('ico-touch-attack');
   const atkLbl = document.getElementById('lbl-touch-attack');
+  const gNow = RT.story?.activeGear;
   if (atkIco && atkLbl) {
     if (RT.carriedProp) {
       atkIco.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="M3.3 7l8.7 5 8.7-5"/><path d="M12 22V12"/></svg>';
       atkLbl.textContent = 'LEMPAR';
-    } else if (RT.story?.hasCrowbar) {
+    } else if (gNow === 'pistol' && RT.story?.hasPistol) {
+      atkIco.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/></svg>';
+      atkLbl.textContent = `TEMBAK (${RT.story?.pistolAmmo ?? 0})`;
+    } else if (RT.story?.hasCrowbar || RT.story?.hasChainsaw) {
       atkIco.innerHTML = '<svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/></svg>';
       atkLbl.textContent = 'PUKUL';
     } else {
@@ -3172,6 +3308,7 @@ export function enterCarFromFoot() {
   povFlashlightGroup.visible = false;
   povCrowbarGroup.visible = false;
   povChainsawGroup.visible = false;
+  povPistolGroup.visible = false;
   povFistGroup.visible = false;
   deactivateHunterPocong();
   RT.sound?.setGhostWhisper?.(0);
@@ -3513,6 +3650,7 @@ export function updateStoryUI() {
         } else {
           if (RT.story.hasCrowbar) parts.push(RT.story.activeGear === 'crowbar' ? '[2]🧰Linggis*' : '[2]🧰Linggis');
           if (RT.story.hasChainsaw) parts.push(RT.story.activeGear === 'chainsaw' ? '[3]🪚Gergaji*' : '[3]🪚Gergaji');
+          if (RT.story.hasPistol) parts.push(RT.story.activeGear === 'pistol' ? `[4]🔫Pistol(${RT.story.pistolAmmo ?? 0})*` : `[4]🔫Pistol(${RT.story.pistolAmmo ?? 0})`);
           if (RT.story.bandages > 0) parts.push(`🩹${RT.story.bandages}`);
           if (RT.story.stage1HasPortalKey && !RT.story.stage1PortalOpened) parts.push('🔑Portal');
           const docCnt = Array.isArray(RT.story.collectedDocs) ? RT.story.collectedDocs.length : 0;
@@ -3522,13 +3660,16 @@ export function updateStoryUI() {
       }
       const fgb = document.getElementById('foot-gear-badge');
       if (fgb) {
-        const wTag = RT.story.activeGear === 'chainsaw' && RT.story.hasChainsaw
-          ? '🪚Gergaji'
-          : (RT.story.activeGear === 'fist' ? '✊Tangan' : (RT.story.hasCrowbar ? '🧰Linggis' : '✊Tangan'));
+        const wTag = RT.story.activeGear === 'pistol' && RT.story.hasPistol
+          ? `🔫Pistol(${RT.story.pistolAmmo ?? 0})`
+          : (RT.story.activeGear === 'chainsaw' && RT.story.hasChainsaw
+            ? '🪚Gergaji'
+            : (RT.story.activeGear === 'fist' ? '✊Tangan' : (RT.story.hasCrowbar ? '🧰Linggis' : '✊Tangan')));
         fgb.textContent = RT.isMobileDevice
           ? `${wTag}${RT.story.hasShovel && !RT.story.landslideCleared ? ' ⛏️' : ''}${RT.player.carryingFullBottle ? ' ⛽Botol' : (RT.player.carryingEmptyBottle ? ' 🧴Botol' : '')}`.trim()
           : `🔦${RT.player.flashlightOn ? 'On' : 'Off'} • ${wTag}${villageKeyItem.collected ? ' 🔑' : ''}${RT.story.hasShovel && !RT.story.landslideCleared ? ' ⛏️' : ''}${RT.player.carryingFullBottle ? ' ⛽Botol' : (RT.player.carryingEmptyBottle ? ' 🧴Botol' : '')}`;
       }
+      if (RT.isMobileDevice) syncTouchLayoutForFoot();
     }
   }
 
@@ -3601,9 +3742,17 @@ export function updateStoryUI() {
     },
     gardu: {
       done: RT.story.substationFixed,
-      label: 'Misi Gardu Timur: Sakelar Trafo',
-      tag: RT.story.substationFixed ? 'Pulih ✓' : 'Gardu Timur',
-      objHint: '⚡ Aktifkan Sakelar Trafo Darurat di Gardu Induk Timur!'
+      label: 'Stage 4 — Terowongan Maut & Gardu Timur',
+      tag: RT.story.substationFixed ? 'Tuntas ✓' : (RT.story.stage4TunnelEscaped ? 'Gardu Timur' : (RT.story.stage4VillainDefeated ? 'Kabur Runtuhan' : (RT.story.stage4ChaseWon ? 'Duel Penjahat' : 'Terowongan'))),
+      objHint: RT.story.substationFixed
+        ? '🏁 Stage 4 Selesai! Kemudi mobil ke Pabrik Kayu Tua 1928 (Stage 5)!'
+        : (!RT.story.stage4ChaseWon
+          ? '🚗 Kejar & tabrak hancur Mobil Penjahat di dalam Terowongan (manfaatkan lorong pintas)!'
+          : (!RT.story.stage4VillainDefeated || !RT.story.hasPistol
+            ? '🔧 Turun [E], kalahkan Penjahat Terowongan & ambil Walkie-Talkie + Pistol [4]!'
+            : (!RT.story.stage4TunnelEscaped
+              ? '🪨 Terowongan runtuh! Cepat kembali ke mobil & tancap gas keluar terowongan!'
+              : '⚡ Pancing Mutan Korslet ke genangan berlistrik, tembak Pistol [4], lalu tarik Sakelar Gardu bersama Pak Dani!')))
     },
     sekolah: {
       done: RT.story.schoolArchiveRead,
@@ -3664,8 +3813,10 @@ export function updateStoryUI() {
     }
     if (key === 'gardu') {
       return [
-        { done: activeSecKey === 'gardu' || RT.story.substationFixed, active: activeSecKey !== 'gardu' && !RT.story.substationFixed, label: 'Masuk Terowongan & Gardu Timur', tag: 'Stage 4' },
-        { done: RT.story.substationFixed, active: !RT.story.substationFixed, label: 'Pulihkan Sakelar Trafo Darurat', tag: 'Kunci Stage 5' }
+        { done: RT.story.stage4ChaseWon, active: !RT.story.stage4ChaseWon, label: 'Kejar & Lumpuhkan Mobil Penjahat', tag: 'Terowongan' },
+        { done: RT.story.stage4VillainDefeated && RT.story.hasPistol, active: RT.story.stage4ChaseWon && !(RT.story.stage4VillainDefeated && RT.story.hasPistol), label: 'Kalahkan Penjahat -> Walkie & Pistol [4]', tag: 'Duel Terowongan' },
+        { done: RT.story.stage4TunnelEscaped, active: RT.story.hasPistol && !RT.story.stage4TunnelEscaped, label: 'Kabur dari Terowongan Runtuh', tag: 'Batu Jatuh' },
+        { done: RT.story.substationFixed, active: RT.story.stage4TunnelEscaped && !RT.story.substationFixed, label: 'Lumpuhkan Mutan Korslet & Sakelar Gardu', tag: 'Kunci Stage 5' }
       ];
     }
     if (key === 'pabrik') {
@@ -3896,6 +4047,13 @@ export function resetHorrorCampaign() {
   RT.story.stage3HasPendopoKey = false; RT.story.stage3PendopoRead = false;
   RT.story.stage3GravesMask = 0; RT.story.stage3BruteSpawned = false;
   RT.story.stage3HasCungkupSeal = false;
+  RT.story.hasPistol = false; RT.story.pistolAmmo = 0;
+  RT.story.stage4IntroDone = false; RT.story.stage4ChaseWon = false;
+  RT.story.stage4VillainDefeated = false; RT.story.stage4HasWalkie = false;
+  RT.story.stage4TunnelEscaped = false; RT.story.stage4WindshieldCracked = false;
+  RT.story.stage4CarDisabled = false;
+  setWindshieldCracked(false);
+  document.getElementById('tunnel-chase-hud')?.classList.remove('show', 'collapse');
   RT.story.sompralCount = 0; RT.story.stage1PowerMask = 0; RT.story.stage1MarketPowerOn = false;
   RT.story.stage1MandorPhotoFound = false; RT.story.stage1FrontDoorLocked = false; RT.story.stage1CarTwistShown = false;
   RT.story.collectedDocs = [];
@@ -4044,3 +4202,4 @@ RT.hooks.drawRouteMap = drawRouteMap;
 RT.hooks.setRain = setRain;
 RT.hooks.applyTimePreset = applyTimePreset;
 RT.hooks.applyHeadlights = applyHeadlights;
+RT.hooks.setWindshieldCracked = setWindshieldCracked;

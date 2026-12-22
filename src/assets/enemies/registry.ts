@@ -6,6 +6,10 @@ import {
   buildCrawlerZombieVisual,
   buildWatcherZombieVisual
 } from './zombie-mutants';
+import {
+  buildHumanVillainVisual,
+  buildMutantKorsletVisual
+} from './zombie-stage4';
 
 type ZombieRigBuilder = (scale?: number) => ZombieVisualRig;
 
@@ -14,7 +18,9 @@ export const ZOMBIE_VARIANTS: Record<string, ZombieRigBuilder> = {
   'chainsaw': buildChainsawZombieVisual,
   'crawler': buildCrawlerZombieVisual,
   'watcher': buildWatcherZombieVisual,
-  'brute': buildBruteZombieVisual
+  'brute': buildBruteZombieVisual,
+  'human-villain': buildHumanVillainVisual,
+  'mutant-korslet': buildMutantKorsletVisual
 };
 
 /** Instantiates any registered zombie visual rig by variant id, falling back cleanly. */

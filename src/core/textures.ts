@@ -1165,6 +1165,10 @@ export function enableHierarchyShadows(root, isMobile = isMobileDevice) {
     if (!mat || mat.depthWrite === false || mat.transparent) return;
     if (!mat.isMeshStandardMaterial && !mat.isMeshLambertMaterial && !mat.isMeshPhongMaterial) return;
     obj.receiveShadow = true;
+    if (obj.userData?.noCastShadow) {
+      obj.castShadow = false;
+      return;
+    }
     if (obj.isInstancedMesh) {
       if ((obj.count || 0) <= 180 && !isMobile) obj.castShadow = true;
       return;

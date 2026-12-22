@@ -1093,6 +1093,129 @@ export class SoundEngine {
       osc.connect(flt); flt.connect(g); g.connect(this.masterGain); osc.start(now); osc.stop(now + 0.56);
     } catch (_) {}
   }
+  playGunshot() {
+    if (!this.started || !this.ctx || !this.enabled) return;
+    try {
+      const now = this.ctx.currentTime;
+      const len = Math.floor(this.ctx.sampleRate * 0.28);
+      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        const env = Math.exp(-i / (this.ctx.sampleRate * 0.042));
+        data[i] = (Math.random() * 2 - 1) * env;
+      }
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(980, now);
+      bp.frequency.exponentialRampToValueAtTime(220, now + 0.22);
+      bp.Q.value = 0.7;
+      const ng = this.ctx.createGain();
+      ng.gain.setValueAtTime(0.75, now);
+      ng.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+      src.connect(bp); bp.connect(ng); ng.connect(this.masterGain);
+      src.start(now);
+
+      const thump = this.ctx.createOscillator(), tg = this.ctx.createGain();
+      thump.type = 'triangle';
+      thump.frequency.setValueAtTime(175, now);
+      thump.frequency.exponentialRampToValueAtTime(42, now + 0.14);
+      tg.gain.setValueAtTime(0.55, now);
+      tg.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+      thump.connect(tg); tg.connect(this.masterGain);
+      thump.start(now); thump.stop(now + 0.16);
+    } catch (_) {}
+  }
+  playEmptyClick() {
+    if (!this.started || !this.ctx || !this.enabled) return;
+    try {
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(1450, now);
+      osc.frequency.exponentialRampToValueAtTime(520, now + 0.035);
+      g.gain.setValueAtTime(0.14, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+      osc.connect(g); g.connect(this.masterGain);
+      osc.start(now); osc.stop(now + 0.045);
+    } catch (_) {}
+  }
+  playElectricShock() {
+    if (!this.started || !this.ctx || !this.enabled) return;
+    try {
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(240, now);
+      osc.frequency.setValueAtTime(480, now + 0.05);
+      osc.frequency.setValueAtTime(190, now + 0.10);
+      osc.frequency.exponentialRampToValueAtTime(85, now + 0.34);
+      g.gain.setValueAtTime(0.28, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+      osc.connect(g); g.connect(this.masterGain);
+      osc.start(now); osc.stop(now + 0.38);
+
+      const len = Math.floor(this.ctx.sampleRate * 0.25);
+      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = ((i % 7 === 0 ? 1 : -1) * (Math.random() * 0.8 + 0.2)) * Math.exp(-i / (this.ctx.sampleRate * 0.11));
+      const src = this.ctx.createBufferSource(); src.buffer = buf;
+      const hp = this.ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1800;
+      const ng = this.ctx.createGain(); ng.gain.value = 0.26;
+      src.connect(hp); hp.connect(ng); ng.connect(this.masterGain); src.start(now);
+    } catch (_) {}
+  }
+  playWindshieldCrack() {
+    if (!this.started || !this.ctx || !this.enabled) return;
+    try {
+      const now = this.ctx.currentTime;
+      const len = Math.floor(this.ctx.sampleRate * 0.42);
+      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.085));
+      }
+      const src = this.ctx.createBufferSource(); src.buffer = buf;
+      const hp = this.ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 2100;
+      const g = this.ctx.createGain(); g.gain.value = 0.48;
+      src.connect(hp); hp.connect(g); g.connect(this.masterGain); src.start(now);
+
+      const thud = this.ctx.createOscillator(), tg = this.ctx.createGain();
+      thud.type = 'triangle';
+      thud.frequency.setValueAtTime(110, now);
+      thud.frequency.exponentialRampToValueAtTime(34, now + 0.24);
+      tg.gain.setValueAtTime(0.45, now);
+      tg.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+      thud.connect(tg); tg.connect(this.masterGain);
+      thud.start(now); thud.stop(now + 0.28);
+    } catch (_) {}
+  }
+  playTunnelExplosion() {
+    if (!this.started || !this.ctx || !this.enabled) return;
+    try {
+      const now = this.ctx.currentTime;
+      const len = Math.floor(this.ctx.sampleRate * 1.15);
+      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.34));
+      }
+      const src = this.ctx.createBufferSource(); src.buffer = buf;
+      const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420;
+      const g = this.ctx.createGain(); g.gain.value = 0.72;
+      src.connect(lp); lp.connect(g); g.connect(this.masterGain); src.start(now);
+
+      const sub = this.ctx.createOscillator(), sg = this.ctx.createGain();
+      sub.type = 'sawtooth';
+      sub.frequency.setValueAtTime(75, now);
+      sub.frequency.exponentialRampToValueAtTime(26, now + 0.9);
+      sg.gain.setValueAtTime(0.50, now);
+      sg.gain.exponentialRampToValueAtTime(0.001, now + 0.95);
+      sub.connect(sg); sg.connect(this.masterGain);
+      sub.start(now); sub.stop(now + 0.98);
+    } catch (_) {}
+  }
   update(rpm, speedAbs, throttle, offRoad, slip, onFoot = false, engineOff = false, isRaining = false, heavyRain = false, insideBuilding = false, cricketLevel = 0) {
     if (!this.started || !this.ctx) return;
     const t = this.ctx.currentTime;
