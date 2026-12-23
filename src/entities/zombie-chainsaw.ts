@@ -5,7 +5,7 @@ import {
   getSharedContactShadowGeo,
   getSharedContactShadowTexture,
   isMobileDevice
-} from '../../core/textures';
+} from '../core/textures';
 
 export interface ZombieChainsawInstance {
   mesh: THREE.Group;

@@ -1,4 +1,6 @@
 import type * as THREE from 'three';
+import type { HumanoidRig } from './HumanoidRig';
+import type { AnimationPreset } from './RigAnimator';
 
 export type WeaponDamageType = 'thrown' | 'blunt' | 'sharp' | 'firearm' | 'fist';
 
@@ -14,8 +16,25 @@ export type ZombieVariantId =
 
 export interface ZombieDropPickupOpts {
   id?: string;
-  kind: 'panel-keys' | 'chainsaw' | 'shovel' | 'fuel-can' | 'pendopo-key' | 'cungkup-seal' | 'walkie-pistol';
+  kind:
+    | 'panel-keys'
+    | 'chainsaw'
+    | 'shovel'
+    | 'fuel-can'
+    | 'pendopo-key'
+    | 'cungkup-seal'
+    | 'walkie-pistol'
+    | 'mandor-override-key'
+    | 'tower-boss-key'
+    | 'school-boss-key';
   label: string;
+}
+
+export interface ZombieNavNode {
+  x: number;
+  y: number;
+  z: number;
+  neighbors: number[];
 }
 
 export interface ZombieSpawnOptions {
@@ -26,6 +45,7 @@ export interface ZombieSpawnOptions {
   scale?: number;
   dropPickup?: ZombieDropPickupOpts;
   patrolPoints?: Array<{ x: number; z: number }>;
+  navGraph?: ZombieNavNode[];
 }
 
 /** Shared articulated 3D rig contract implemented by all zombie asset variants. */
@@ -44,6 +64,8 @@ export interface ZombieVisualRig {
   armL?: THREE.Group | null;
   armR?: THREE.Group | null;
   onCustomUpdate?: (dt: number, time: number, isWalking: boolean) => void;
+  humanoidRig?: HumanoidRig;
+  animPreset?: AnimationPreset;
   woundLayer: THREE.Group;
   torsoHalfW: number;
   torsoHalfD: number;

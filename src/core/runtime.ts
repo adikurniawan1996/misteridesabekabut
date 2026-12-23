@@ -51,6 +51,7 @@ export interface EngineHooks {
   setWindshieldCracked: (cracked: boolean) => void;
   triggerShockStunAt: (x: number, z: number, radius?: number, stunSec?: number) => number;
   clearActiveZombies: () => void;
+  playIntroCinematic?: () => Promise<void>;
 }
 
 const noop = (): any => undefined;
@@ -203,9 +204,11 @@ export const RT: {
   activeDialogueChoices: any;
   storyQueue: any[];
   rotateHintDismissed: boolean;
+  lookSensitivity: number;
   controlMode: string;
   camMode: number;
   gameStarted: boolean;
+  introPlayed: boolean;
   isPaused: boolean;
   cruiseEnabled: boolean;
   cruiseTargetSpeed: number;
@@ -240,6 +243,7 @@ export const RT: {
   activeZombieHook?: {
     spawn: (x: number, z: number, heading?: number, opts?: any) => any;
     spawnChained: (x: number, z: number, heading?: number, opts?: any) => any;
+    damageInRadius?: (x: number, y: number, z: number, radius?: number, dmg?: number, dirX?: number, dirZ?: number) => number;
     clear: () => void;
   };
 } = {
@@ -262,9 +266,17 @@ export const RT: {
   activeDialogueChoices: null,
   storyQueue: [],
   rotateHintDismissed: false,
+  lookSensitivity: (() => {
+    try {
+      const raw = Number(window.localStorage?.getItem('fd_look_sens'));
+      if (Number.isFinite(raw) && raw >= 0.4 && raw <= 2.4) return raw;
+    } catch (_) {}
+    return 1.0;
+  })(),
   controlMode: 'keyboard',
   camMode: 0,
   gameStarted: false,
+  introPlayed: false,
   isPaused: true,
   cruiseEnabled: false,
   cruiseTargetSpeed: 18,

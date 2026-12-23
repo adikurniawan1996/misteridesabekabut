@@ -26,9 +26,9 @@
     <div class="hud-top">
       <div class="hud-left-stack">
         <div class="hud-card stats-row">
-          <div class="stat-item">
+          <div class="stat-item stat-legacy-speed">
             <span class="stat-label">Kecepatan</span>
-            <div class="stat-value"><span id="hud-speed">0</span><span class="stat-unit">km/j</span></div>
+            <div class="stat-value"><span>0</span><span class="stat-unit">km/j</span></div>
           </div>
           <div class="stat-item">
             <span class="stat-label">Jarak</span>
@@ -49,16 +49,17 @@
         </div>
 
         <div class="hud-card" id="story-hud">
+          <div class="story-kicker">Misi Aktif</div>
           <div class="story-header-row">
             <div class="story-obj" id="story-obj-text">☕ Misi: Mampir ke Warung Mbah Sari di hutan</div>
             <button type="button" class="mission-toggle-btn" id="btn-toggle-mission">☰ Daftar</button>
           </div>
           <div class="story-status-box">
             <div class="story-bars">
-              <div class="story-bar-wrap" title="Ketahanan Fisik (HP)"><span>❤️</span><div class="story-track"><div class="story-fill hp" id="bar-hp"></div></div></div>
-              <div class="story-bar-wrap story-fuel-wrap" title="Bensin Mobil"><span>⛽</span><div class="story-track"><div class="story-fill fuel" id="bar-fuel"></div></div></div>
-              <div class="story-bar-wrap story-stamina-wrap" title="Stamina Lari"><span>🏃</span><div class="story-track"><div class="story-fill stamina" id="bar-stamina-top"></div></div></div>
-              <div class="story-bar-wrap" title="Fokus / Kewarasan"><span>🧠</span><div class="story-track"><div class="story-fill sanity" id="bar-sanity"></div></div></div>
+              <div class="story-bar-wrap story-hp-wrap" title="Ketahanan Fisik (HP)"><span class="bar-ico-emoji">❤️</span><span class="bar-ico-svg" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="#c04d4d"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></span><div class="story-track"><div class="story-fill hp" id="bar-hp"></div></div></div>
+              <div class="story-bar-wrap story-fuel-wrap" title="Bensin Mobil"><span class="bar-ico-emoji">⛽</span><span class="bar-ico-svg" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#c79a42" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 22V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v17"/><path d="M3 10h12"/><path d="M15 7h2a2 2 0 0 1 2 2v7a1.5 1.5 0 0 0 3 0V8l-3-3"/><path d="M2 22h14"/></svg></span><div class="story-track"><div class="story-fill fuel" id="bar-fuel"></div></div></div>
+              <div class="story-bar-wrap story-stamina-wrap" title="Stamina Lari"><span class="bar-ico-emoji">🏃</span><span class="bar-ico-svg" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="#46995d"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg></span><div class="story-track"><div class="story-fill stamina" id="bar-stamina-top"></div></div></div>
+              <div class="story-bar-wrap story-sanity-wrap" title="Fokus / Kewarasan"><span>🧠</span><div class="story-track"><div class="story-fill sanity" id="bar-sanity"></div></div></div>
               <span id="story-clues-badge" style="color:#38bdf8; font-weight:700;">S1</span>
             </div>
             <div id="foot-hud-row">
@@ -76,6 +77,7 @@
             <span class="kbd">Tab</span>
           </div>
           <canvas id="minimap-canvas" width="220" height="220" style="cursor:pointer;"></canvas>
+          <span class="minimap-tab-tag">TAB</span>
           <div class="minimap-tip" id="minimap-tip" style="font-size:9px; color:#9fb1a6; text-align:center; margin-top:4px;">Klik peta / Tab untuk perbesar</div>
         </div>
       </div>
@@ -88,7 +90,7 @@
           📋 Misi
         </button>
         <button class="pill-btn" id="btn-inventory" title="Buka Tas Benda &amp; Berkas (I)">
-          🎒 Tas <span class="kbd">I</span>
+          Tas <span class="kbd">I</span>
         </button>
         <button class="pill-btn active" id="btn-mode-menu" title="Buka menu pilih mode kemudi, waktu & fitur">
           🎛️ Mode &amp; Opsi
@@ -183,10 +185,25 @@
             <span class="pedal-lbl">GAS</span>
           </div>
         </div>
-        <div class="gear-badge" id="hud-gear">N</div>
-        <div class="stat-item">
+        <div class="cluster-speed">
+          <span class="cluster-speed-val" id="hud-speed">0</span>
+          <span class="cluster-speed-unit">KM/H</span>
+        </div>
+        <div class="cluster-gear-col">
+          <div class="gear-badge" id="hud-gear">N</div>
+          <span class="cluster-gear-lbl">GIGI</span>
+        </div>
+        <div class="stat-item cluster-rpm-row">
           <span class="stat-label">Putaran Mesin</span>
           <div class="stat-value" style="font-size:14px;"><span id="hud-rpm">850</span> <span class="stat-unit">RPM</span></div>
+          <span class="cluster-icons">
+            <span class="cluster-ico" id="hud-ico-lights" title="Lampu Depan">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5c-4 0-7 3-7 7s3 7 7 7V5z"/><line x1="15" y1="7" x2="21" y2="7"/><line x1="15" y1="12" x2="21" y2="12"/><line x1="15" y1="17" x2="21" y2="17"/></svg>
+            </span>
+            <span class="cluster-ico" id="hud-ico-weather" title="Kabut / Hujan">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 15a4 4 0 1 1 1-7.9A5 5 0 0 1 17.6 9 3.5 3.5 0 0 1 17 16H7z"/><line x1="8" y1="19" x2="7" y2="21"/><line x1="12" y1="19" x2="11" y2="21"/><line x1="16" y1="19" x2="15" y2="21"/></svg>
+            </span>
+          </span>
         </div>
       </div>
     </div>
@@ -297,8 +314,8 @@
     </div>
   </div>
 
-  <!-- Intro Short-Film Cinematic (Separate Lazy Module, Disposed Before Game Overlay) -->
-  <div id="intro-cinematic" class="intro-active">
+  <!-- Intro Short-Film Cinematic (Loaded lazily only when Mulai Permainan is pressed) -->
+  <div id="intro-cinematic" class="hidden">
     <canvas id="intro-canvas"></canvas>
     <div class="intro-vignette"></div>
     <div class="intro-grain"></div>
@@ -325,71 +342,29 @@
     <div class="cinematic-bar cinematic-bar-bottom"></div>
   </div>
 
-  <!-- Start / Pause Modal -->
+  <!-- Start / Pause Main Menu (Minimalist Analog Indie Horror) -->
   <div id="overlay" class="hidden">
-    <div class="modal">
-      <div class="overlay-top-row">
-        <div class="badge-tag" id="intro-route-badge" style="margin-bottom:0;">First-Person POV • Sirkuit Alam ~7 km</div>
-        <button type="button" class="intro-replay-btn" id="btn-replay-intro" title="Putar kembali animasi pembuka cerita">🎬 Putar Ulang Intro</button>
-      </div>
-      <h1>Forest Drive POV</h1>
-      <p>
-        Kabut pekat menyelimuti Jalur Selatan sejak pesan suara sahabatmu, <strong>Raka</strong>, terputus di dekat <strong>Pasar Malam Desa Berkabut</strong>. Mampirlah ke <strong>Warung Mbah Sari</strong>, jaga pantangan setempat, pecahkan misteri listrik Pasar Malam dan teka-teki <strong>Rumah Mandor</strong>, lalu buka gerbang bersegel dari <strong>Stage 1 hingga Stage 7 (Sekolah Kolonial 1938)</strong>!
-      </p>
+    <img class="menu-bg-img" src="./images/menu-bg.jpg" alt="" aria-hidden="true" />
+    <div class="menu-bg-gradient" aria-hidden="true"></div>
+    <div class="menu-bg-vignette" aria-hidden="true"></div>
 
-      <div class="mode-grid">
-        <button class="mode-option" data-mode="touch-analog" id="opt-touch-analog">
-          <strong>Analog Stick 360° (HP)</strong>
-          <span>Analog melingkar kiri bawah + geser layar tengok + tombol aksi kanan.</span>
-        </button>
-        <button class="mode-option" data-mode="touch-btn" id="opt-touch-btn">
-          <strong>Tombol Sentuh (HP)</strong>
-          <span>Tombol kiri/kanan + pedal Gas &amp; Rem di layar.</span>
-        </button>
-        <button class="mode-option" data-mode="touch-wheel" id="opt-touch-wheel">
-          <strong>Setir Geser (HP)</strong>
-          <span>Geser setir halus dengan jari + pedal Gas &amp; Rem.</span>
-        </button>
-        <button class="mode-option selected" data-mode="keyboard" id="opt-keyboard">
-          <strong>Keyboard + Mouse Look</strong>
-          <span>Kemudi pakai WASD / Panah. Seret mouse untuk menengok dari dalam kabin.</span>
-        </button>
-        <button class="mode-option" data-mode="mouse" id="opt-mouse">
-          <strong>Stir Mouse + Klik Pedal</strong>
-          <span>Gerakkan mouse kiri/kanan untuk menyetir. Klik kiri = Gas, klik kanan = Rem.</span>
-        </button>
+    <main class="menu-shell" role="navigation" aria-label="Menu Utama Forest Drive POV">
+      <div class="menu-content">
+        <h1 class="menu-title">Forest Drive POV</h1>
+        <ul class="menu-list" id="main-menu-list">
+          <li><button type="button" class="menu-item active" id="btn-start" data-menu-idx="0">Mulai Permainan</button></li>
+          <li><button type="button" class="menu-item" id="btn-overlay-saves" data-menu-idx="1">Data Tersimpan</button></li>
+          <li><button type="button" class="menu-item" id="btn-overlay-entities" data-menu-idx="2">Galeri</button></li>
+          <li><button type="button" class="menu-item" id="btn-overlay-options" data-menu-idx="3">Pengaturan</button></li>
+          <li><button type="button" class="menu-item" id="btn-overlay-about" data-menu-idx="4">Tentang</button></li>
+        </ul>
       </div>
+    </main>
 
-      <div class="keys-grid">
-        <div class="key-row"><span>Gas / Rem &amp; Belok / Jalan</span><span><span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span> / Panah</span></div>
-        <div class="key-row"><span>Turun Mobil &amp; Interaksi</span><span><span class="kbd">E</span></span></div>
-        <div class="key-row"><span>Lari / Jongkok Sembunyi</span><span><span class="kbd">Shift</span> / <span class="kbd">C</span></span></div>
-        <div class="key-row"><span>Lampu Mobil &amp; Senter / Hujan</span><span><span class="kbd">L</span> / <span class="kbd">H</span></span></div>
-        <div class="key-row"><span>Peta Rute &amp; Fast Travel</span><span><span class="kbd">Tab</span></span></div>
-        <div class="key-row"><span>Sein / Klakson</span><span><span class="kbd">Q</span> / <span class="kbd">F</span></span></div>
-        <div class="key-row"><span>Waktu / Stir Mouse</span><span><span class="kbd">T</span> / <span class="kbd">M</span></span></div>
-        <div class="key-row"><span>Kamera / Ke Checkpoint</span><span><span class="kbd">C</span> / <span class="kbd">R</span></span></div>
-      </div>
-
-      <div class="overlay-quality-row">
-        <div class="overlay-quality-hdr">
-          <span>⚡ Kualitas Grafik</span>
-          <small id="overlay-quality-note">Otomatis sesuai performa perangkat</small>
-        </div>
-        <div class="overlay-quality-pills" id="overlay-quality-pills">
-          <button type="button" class="q-pill" data-quality="low"><strong>Low</strong><span>Prosedural • FPS Maks</span></button>
-          <button type="button" class="q-pill" data-quality="medium"><strong>Medium</strong><span>Prosedural + Kabut</span></button>
-        </div>
-      </div>
-
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button class="start-btn" id="btn-start" style="flex:1 1 200px;">Mulai Perjalanan</button>
-        <button type="button" class="pill-btn" id="btn-overlay-options" style="padding:12px 16px; border-radius:12px; font-size:13.5px; font-weight:700;">🎛️ Mode &amp; Opsi</button>
-      </div>
-      <div class="credit-line">
-        100% Prosedural via Three.js (MIT) — ringan 60 FPS &amp; langsung jalan tanpa server.
-      </div>
-    </div>
+    <footer class="menu-footer">
+      <span class="menu-footer-left">VERSI 1.0 &bull; INDIE GAME</span>
+      <span class="menu-footer-right">TEKAN MASUK / KLIK UNTUK MEMILIH</span>
+    </footer>
   </div>
 
   <!-- On-Screen Touch Controls (Mobile / Tablet / Touch Modes) -->
@@ -466,8 +441,8 @@
     <div class="mode-panel">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
         <div>
-          <div class="badge-tag" style="margin-bottom:4px;" id="mode-modal-badge">Pengaturan Grafik</div>
-          <h2 id="mode-modal-title" style="margin:0; font-size:18px;">Kualitas Grafik &amp; Performa</h2>
+          <div class="badge-tag" style="margin-bottom:4px;" id="mode-modal-badge">Pengaturan Permainan</div>
+          <h2 id="mode-modal-title" style="margin:0; font-size:18px;">Grafik, Kontrol, Sensitivitas &amp; Audio</h2>
         </div>
         <button class="pill-btn" id="btn-close-mode" style="padding:8px 14px;">Tutup ✕</button>
       </div>
@@ -486,8 +461,8 @@
         </div>
       </div>
 
-      <div class="mode-dev-only" id="mode-drive-section">
-        <div class="mode-section-title" id="mode-drive-title">Mode Kemudi</div>
+      <div id="mode-drive-section">
+        <div class="mode-section-title" id="mode-drive-title">Kontrol Kemudi &amp; Navigasi</div>
         <div class="mode-tiles" id="mode-drive-tiles">
           <button class="mode-tile" data-ctrl="touch-analog">
             <strong>Analog Stick 360° (HP)</strong>
@@ -533,6 +508,21 @@
         <button class="mode-tile" data-quality="medium"><strong>⚙️ Medium</strong><span>Pohon Prosedural + partikel kabut halus</span></button>
       </div>
 
+      <div class="mode-section-title">Sensitivitas Kamera &amp; Audio</div>
+      <div class="settings-sens-row">
+        <div class="settings-sens-head">
+          <span>Sensitivitas Tengok (Mouse / Sentuh)</span>
+          <strong id="lbl-look-sens">1.0x</strong>
+        </div>
+        <input type="range" id="rng-look-sens" min="0.4" max="2.4" step="0.1" value="1.0" />
+      </div>
+      <div class="mode-tiles" style="margin-top:8px;">
+        <button class="mode-tile" id="tile-audio"><strong>🔊 Audio &amp; Suara Mesin</strong><span id="tile-audio-val">Aktif</span></button>
+        <button class="mode-tile" id="tile-landscape"><strong>📱 Layar Penuh Horizontal</strong><span>Kunci landscape &amp; fullscreen</span></button>
+        <button class="mode-tile" id="btn-replay-intro"><strong>🎬 Putar Ulang Intro</strong><span>Tonton pembukaan film pendek awal</span></button>
+        <button class="mode-tile" id="tile-open-entities"><strong>👁️ Galeri Entities 360°</strong><span>Inspeksi model Zombie, Hantu &amp; NPC</span></button>
+      </div>
+
       <div class="mode-dev-only">
         <div class="mode-section-title">Fitur &amp; Aksi Cepat</div>
         <div class="mode-tiles">
@@ -540,8 +530,6 @@
           <button class="mode-tile" id="tile-lights"><strong>💡 Lampu Depan</strong><span id="tile-lights-val">Mati</span></button>
           <button class="mode-tile" id="tile-cam"><strong>🎥 Kamera</strong><span id="tile-cam-val">Kokpit POV</span></button>
           <button class="mode-tile" id="tile-cruise"><strong>🚘 Cruise Control</strong><span id="tile-cruise-val">Mati</span></button>
-          <button class="mode-tile" id="tile-audio"><strong>🔊 Suara Mesin</strong><span id="tile-audio-val">Aktif</span></button>
-          <button class="mode-tile" id="tile-landscape"><strong>📱 Layar Penuh Horizontal</strong><span>Kunci landscape di HP</span></button>
           <button class="mode-tile" id="tile-horn"><strong>📢 Klakson</strong><span>Bunyikan klakson mobil</span></button>
           <button class="mode-tile" id="tile-reset"><strong>🏁 Ke Checkpoint</strong><span>Kembali ke checkpoint terakhir</span></button>
         </div>
@@ -558,6 +546,50 @@
           <button class="mode-tile" data-dev-stage="5"><strong>🏭 Buka &amp; Ke Stage 5</strong><span>Pabrik Kayu Tua</span></button>
           <button class="mode-tile" data-dev-stage="6"><strong>🗼 Buka &amp; Ke Stage 6</strong><span>Kota Selatan &amp; Menara</span></button>
           <button class="mode-tile" data-dev-stage="7"><strong>🏫 Buka &amp; Ke Stage 7</strong><span>Sekolah Kolonial 1938</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 360-Degree Entities Showcase & Inspector Modal -->
+  <div id="entities-modal">
+    <div class="ev-panel">
+      <div class="ev-header">
+        <div>
+          <div class="badge-tag" style="margin-bottom:4px;">Inspeksi Karakter &amp; Monster</div>
+          <h2 style="margin:0; font-size:18px;">👁️ Galeri Entities 360°</h2>
+        </div>
+        <button type="button" class="pill-btn" id="btn-close-entities" style="padding:8px 14px;">Tutup ✕</button>
+      </div>
+      <div class="ev-body">
+        <div class="ev-sidebar">
+          <div class="ev-filter-tabs" id="ev-filter-tabs">
+            <button type="button" class="ev-tab-btn active" data-ev-filter="all">Semua</button>
+            <button type="button" class="ev-tab-btn" data-ev-filter="zombie">🧟 Zombie</button>
+            <button type="button" class="ev-tab-btn" data-ev-filter="ghost">👻 Hantu</button>
+            <button type="button" class="ev-tab-btn" data-ev-filter="npc">🧑 NPC</button>
+          </div>
+          <div class="ev-entity-list" id="ev-entity-list"></div>
+        </div>
+        <div class="ev-stage-wrap">
+          <div class="ev-canvas-box">
+            <canvas id="ev-canvas"></canvas>
+            <div class="ev-hint-pill">🖱️ Seret / Swipe untuk putar 360° • Scroll / +/- untuk Zoom</div>
+            <div class="ev-angle-badge" id="ev-angle-badge">24°</div>
+          </div>
+          <div class="ev-controls-bar">
+            <button type="button" class="ev-ctrl-btn active" id="ev-btn-autorotate">🔄 Putar Otomatis</button>
+            <button type="button" class="ev-ctrl-btn active" id="ev-btn-anim">🏃 Pose: Jalan</button>
+            <button type="button" class="ev-ctrl-btn active" id="ev-btn-light">💡 Terang</button>
+            <button type="button" class="ev-ctrl-btn" id="ev-btn-zoom-in">🔍+</button>
+            <button type="button" class="ev-ctrl-btn" id="ev-btn-zoom-out">🔍−</button>
+            <button type="button" class="ev-ctrl-btn" id="ev-btn-reset-cam">↺ 0°</button>
+          </div>
+          <div class="ev-info-box">
+            <div class="ev-info-title" id="ev-entity-name">Mandor Gergaji (Chainsaw Zombie)</div>
+            <div class="ev-info-meta" id="ev-entity-meta">Boss • Stage 5 • Tinggi 2.10 m</div>
+            <div class="ev-info-desc" id="ev-entity-desc"></div>
+          </div>
         </div>
       </div>
     </div>
@@ -640,6 +672,49 @@
         </div>
       </div>
       <div class="mission-list" id="mission-list"></div>
+    </div>
+  </div>
+
+  <!-- Save Slots Modal (Data Tersimpan) -->
+  <div id="save-modal" class="analog-submodal">
+    <div class="analog-panel">
+      <div class="analog-panel-head">
+        <div>
+          <div class="analog-kicker">ARSIP PERJALANAN LOKAL</div>
+          <h2 class="analog-title">Data Tersimpan</h2>
+        </div>
+        <button type="button" class="analog-close-btn" id="btn-close-saves">Tutup [Esc]</button>
+      </div>
+      <p class="analog-lead" id="save-modal-hint">Pilih salah satu slot penyimpanan lokal untuk melanjutkan perjalanan dari posisi terakhir atau menyimpan progres saat ini.</p>
+      <div class="save-slots-list" id="save-slots-list"></div>
+    </div>
+  </div>
+
+  <!-- About & Controls Modal (Tentang) -->
+  <div id="about-modal" class="analog-submodal">
+    <div class="analog-panel">
+      <div class="analog-panel-head">
+        <div>
+          <div class="analog-kicker">VERSI 1.0 &bull; INDIE HORROR THREE.JS</div>
+          <h2 class="analog-title">Tentang Forest Drive POV</h2>
+        </div>
+        <button type="button" class="analog-close-btn" id="btn-close-about">Tutup [Esc]</button>
+      </div>
+      <p class="analog-lead">
+        Kabut pekat menyelimuti Jalur Selatan sejak pesan suara sahabatmu, <strong>Raka</strong>, terputus di dekat Pasar Malam Desa Berkabut.
+        Ikuti petunjuk warga, jaga kewarasan serta bahan bakar, dan tempuh tujuh babak penuh teka-teki hingga <strong>Sekolah Kolonial 1938</strong>.
+      </p>
+      <div class="about-controls-grid">
+        <div class="about-row"><span>Kemudi / Jalan Kaki</span><span>W A S D / Panah</span></div>
+        <div class="about-row"><span>Keluar Mobil / Interaksi</span><span>E / Tombol Aksi</span></div>
+        <div class="about-row"><span>Lari / Jongkok Sembunyi</span><span>Shift / C</span></div>
+        <div class="about-row"><span>Senter &amp; Lampu / Hujan</span><span>L / H</span></div>
+        <div class="about-row"><span>Senjata &amp; Serang</span><span>1–5 / Klik Kiri</span></div>
+        <div class="about-row"><span>Peta Rute &amp; Tas</span><span>Tab / I</span></div>
+        <div class="about-row"><span>Audio / Waktu</span><span>V / T</span></div>
+        <div class="about-row"><span>Menu &amp; Pause</span><span>Esc</span></div>
+      </div>
+      <div class="about-foot-note">100% prosedural ringan di WebGL (Desktop &amp; Mobile). Data tersimpan lokal di browser perangkatmu.</div>
     </div>
   </div>
 

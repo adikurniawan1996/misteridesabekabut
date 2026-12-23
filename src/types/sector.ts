@@ -162,6 +162,8 @@ export interface StoryState {
   stage3HasCungkupSeal: boolean;
   hasPistol: boolean;
   pistolAmmo: number;
+  hasShotgun: boolean;
+  shotgunAmmo: number;
   stage4IntroDone: boolean;
   stage4ChaseWon: boolean;
   stage4VillainDefeated: boolean;
@@ -169,6 +171,20 @@ export interface StoryState {
   stage4TunnelEscaped: boolean;
   stage4WindshieldCracked: boolean;
   stage4CarDisabled: boolean;
+  stage5RakaTraceFound: boolean;
+  stage5ArmsKey: boolean;
+  stage5SawPowerOn: boolean;
+  stage5MandorDefeated: boolean;
+  stage5MandorCodeTaken: boolean;
+  stage6PosRead: boolean;
+  stage6PumpStarted: boolean;
+  stage6ValveKeyTaken: boolean;
+  stage7WoonhuisSuppliesTaken: boolean;
+  stage7LabSealTaken: boolean;
+  stage7LibraryKeyTaken: boolean;
+  stage7CellKeyTaken: boolean;
+  stage7ChaserDefeated: boolean;
+  stage7RakaRescued: boolean;
   sompralCount: number;
   stage1PowerMask: number;
   stage1MarketPowerOn: boolean;
@@ -212,6 +228,7 @@ export interface SectorApi {
   }) => void;
   spawnZombie?: (x: number, z: number, heading?: number, opts?: Record<string, any>) => any;
   spawnChainedZombie?: (x: number, z: number, heading?: number, opts?: Record<string, any>) => any;
+  damageZombiesInRadius?: (x: number, y: number, z: number, radius?: number, dmg?: number, dirX?: number, dirZ?: number) => number;
   addWorldWallCollider: (parent: THREE.Object3D, lx: number, lz: number, rotY: number, hx: number, hz: number, keyTag?: string | null, minY?: number, maxY?: number, skipCircleObstacles?: boolean) => void;
   resolveWalkBoxes: (nx: number, nz: number, rad?: number, carOnly?: boolean, curY?: number | null) => [number, number];
   setIndoorHooks: (opts: {
@@ -290,6 +307,7 @@ export interface SectorApi {
   setDamageVignette?: (intensity: number) => void;
   clearActiveZombies?: () => void;
   triggerShockStunAt?: (x: number, z: number, radius?: number, stunSec?: number) => number;
+  triggerEnding?: () => void;
   getSound?: () => {
     playGunshot: () => void;
     playEmptyClick: () => void;

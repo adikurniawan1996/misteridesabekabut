@@ -155,48 +155,49 @@ async function bootApp(): Promise<void> {
   void requestAppFullscreen(true);
 
   const loader = createLoaderController();
-  loader.show(10, 'Memuat modul sinematik & grafis 3D...', 56, true);
-  await nextFrame();
-
-  const { playIntroCinematic, hideIntroCurtain } = await import('./core/intro-cinematic');
-  loader.setProgress(86, 'Menghidupkan kabut malam Jalur Selatan...');
-  await nextFrame();
-
-  await playIntroCinematic({
-    keepBlackCurtainOnResolve: true,
-    onFirstFrameReady: () => {
-      loader.hideAfterComplete();
-    }
-  });
-
   loader.show(16, 'Memuat peta jalur & data sektor 3D...', 58, true);
-  hideIntroCurtain(true);
   await nextFrame();
 
   const [{ initPhysicsAndLoop }] = await Promise.all([
     import('./core/physics-loop'),
     import('./core/runtime')
   ]);
-  loader.setProgress(84, 'Membangun medan hutan & kendaraan...');
+  loader.setProgress(86, 'Membangun medan hutan & kendaraan...');
   await nextFrame();
   initPhysicsAndLoop();
   loader.hideAfterComplete();
 
+  RT.hooks.playIntroCinematic = async () => {
+    loader.show(18, 'Memuat animasi pembuka Jalur Selatan...', 72, true);
+    await nextFrame();
+    const { playIntroCinematic, hideIntroCurtain } = await import('./core/intro-cinematic');
+    loader.setProgress(90, 'Menghidupkan kabut malam...');
+    await nextFrame();
+    try {
+      await playIntroCinematic({
+        keepBlackCurtainOnResolve: false,
+        onFirstFrameReady: () => {
+          loader.hideAfterComplete();
+        }
+      });
+    } finally {
+      loader.hideAfterComplete();
+      hideIntroCurtain(true);
+    }
+    RT.introPlayed = true;
+  };
+
   await revealStartOverlay(true);
-  if (!RT.isMobileDevice && !RT.manualQualityChosen && (RT.qualityMode === 'low' || RT.qualityMode === 'medium')) {
-    const fpsText = RT.perfDetect?.introAvgFps > 0 ? `${Math.round(RT.perfDetect.introAvgFps)} FPS` : 'GPU hemat daya';
-    const tierName = RT.qualityMode === 'low' ? 'Low (Prosedural)' : 'Medium (Prosedural)';
-    RT.hooks.showToast(`⚡ Performa (${fpsText}) — Grafik ${tierName} aktif otomatis`);
-  }
 
   const replayBtn = document.getElementById('btn-replay-intro');
   if (replayBtn) {
     replayBtn.addEventListener('click', async () => {
       const overlay = document.getElementById('overlay');
+      const mModal = document.getElementById('mode-modal');
       RT.isPaused = true;
+      if (mModal) mModal.classList.remove('open');
       if (overlay) overlay.classList.add('hidden');
-      const introMod = await import('./core/intro-cinematic');
-      await introMod.playIntroCinematic({ keepBlackCurtainOnResolve: false });
+      await RT.hooks.playIntroCinematic?.();
       await revealStartOverlay(true);
       RT.isPaused = true;
       RT.needsPausedRender = true;

@@ -14,6 +14,7 @@ import {
   getPropDisplayName,
   pickupEnvironmentProp
 } from './combat-zombies';
+import { toggleEntitiesModal } from './entity-viewer';
 
 // Forward hooks to physics-loop module (registered before loop starts)
 const syncModeModalUI = (...a) => RT.hooks.syncModeModalUI(...a);
@@ -597,10 +598,10 @@ export function setRain(enabled, heavy = false) {
   RT.rainEnabled = enabled;
   RT.rainHeavy = !!(enabled && heavy);
   rainLines.visible = enabled;
-  roadMat.roughness = enabled ? (RT.rainHeavy ? 0.10 : 0.16) : 0.54;
-  roadMat.metalness = enabled ? (RT.rainHeavy ? 0.34 : 0.26) : 0.06;
-  if (typeof branchRoadMat !== 'undefined') { branchRoadMat.roughness = enabled ? 0.18 : 0.58; branchRoadMat.metalness = enabled ? 0.25 : 0.05; }
-  terrainMat.color.setHex(enabled ? 0xd4d9d2 : 0xffffff);
+  roadMat.roughness = enabled ? (RT.rainHeavy ? 0.44 : 0.54) : 0.88;
+  roadMat.metalness = enabled ? (RT.rainHeavy ? 0.10 : 0.06) : 0.0;
+  if (typeof branchRoadMat !== 'undefined') { branchRoadMat.roughness = enabled ? 0.52 : 0.88; branchRoadMat.metalness = enabled ? 0.06 : 0.0; }
+  terrainMat.color.setHex(enabled ? 0xadb2a7 : 0xffffff);
   rockMat.color.setHex(enabled ? 0x6c685f : 0x7e7a70);
   cliffWallMat.color.setHex(enabled ? 0x646057 : 0x767166);
   oakBarkMat.color.setHex(enabled ? 0xdedbd6 : 0xffffff);
@@ -1333,10 +1334,59 @@ export function getNextMissionMapTarget() {
       const lf = roadFrames[Math.floor(ROAD_SAMPLES * 0.646)];
       return { x: lf.x, z: lf.z, label: 'Bersihkan Longsor Tebing Jurang' };
     }
-    return { x: EXPLORE_ANCHORS.pabrikKayu.x, z: EXPLORE_ANCHORS.pabrikKayu.z, label: 'Pabrik Kayu Tua (Blok D / E)' };
+    if (!RT.story.stage5ArmsKey) {
+      return { x: EXPLORE_ANCHORS.pabrikKayu.x, z: EXPLORE_ANCHORS.pabrikKayu.z, label: 'Periksa Loji Administratur -> Kunci Gudang' };
+    }
+    if (!RT.story.hasShotgun) {
+      return { x: EXPLORE_ANCHORS.pabrikKayu.x, z: EXPLORE_ANCHORS.pabrikKayu.z, label: 'Ambil Shotgun [5] & Kartu Mandor (Depot Kontainer)' };
+    }
+    if (!RT.story.stage5SawPowerOn) {
+      return { x: EXPLORE_ANCHORS.pabrikKayu.x - 12, z: EXPLORE_ANCHORS.pabrikKayu.z - 5, label: 'Nyalakan Ketel Uap Boiler Sayap Barat' };
+    }
+    if (!RT.story.stage5MandorCodeTaken) {
+      return { x: EXPLORE_ANCHORS.pabrikKayu.x, z: EXPLORE_ANCHORS.pabrikKayu.z, label: 'Kalahkan Mandor Gergaji & Ambil Kode Override' };
+    }
+    return { x: EXPLORE_ANCHORS.pabrikKayu.x + 3, z: EXPLORE_ANCHORS.pabrikKayu.z - 9, label: 'Buka Loker Arsip Lantai 2 -> Kunci Stage 6' };
   }
   if (key === 'menara') {
-    return { x: EXPLORE_ANCHORS.menaraPandang.x, z: EXPLORE_ANCHORS.menaraPandang.z, label: 'Menara Pandang Lembah Selatan' };
+    const mFrames = BRANCH_ROADS[7]?.frames;
+    if (mFrames && mFrames.length > 0) {
+      if (!RT.story.stage6PosRead) {
+        const pf = mFrames[Math.floor(0.74 * (mFrames.length - 1))];
+        return { x: pf.x - pf.rx * (pf.halfW + 13.5), z: pf.z - pf.rz * (pf.halfW + 13.5), label: 'Kantor Pos Kolonial (Telegram 1938)' };
+      }
+      if (!RT.story.hasTowerFuse) {
+        const vf = mFrames[Math.floor(0.28 * (mFrames.length - 1))];
+        return { x: vf.x - vf.rx * (vf.halfW + 13.5), z: vf.z - vf.rz * (vf.halfW + 13.5), label: 'Villa Hindia Timur (Sekring 220V)' };
+      }
+    }
+    if (!RT.story.stage6PumpStarted) {
+      return { x: EXPLORE_ANCHORS.menaraPandang.x, z: EXPLORE_ANCHORS.menaraPandang.z, label: 'Panel SUAR 220V — Menara Air Lantai 1' };
+    }
+    if (!RT.story.stage6ValveKeyTaken) {
+      return { x: EXPLORE_ANCHORS.menaraPandang.x, z: EXPLORE_ANCHORS.menaraPandang.z, label: 'Kalahkan Jagal Menara -> Kunci Katup' };
+    }
+    return { x: EXPLORE_ANCHORS.menaraPandang.x, z: EXPLORE_ANCHORS.menaraPandang.z, label: 'Katup Reservoir Lantai 4 (+15m) -> Stage 7' };
+  }
+  if (key === 'sekolah') {
+    const s = RT.story;
+    if (!s.hasSchoolKey) {
+      return { x: EXPLORE_ANCHORS.sekolahTua.x, z: EXPLORE_ANCHORS.sekolahTua.z, label: 'Sekolah 1938 — Kunci Ruang Piket (Bekal: Indische Woonhuis)' };
+    }
+    if (!s.schoolArchiveRead) {
+      return { x: EXPLORE_ANCHORS.sekolahTua.x, z: EXPLORE_ANCHORS.sekolahTua.z, label: 'Arsip Tata Usaha Sekolah (Sayap Tengah)' };
+    }
+    const unlockedWare = Boolean((s.stage7LabSealTaken && s.stage7LibraryKeyTaken) || s.stage7CellKeyTaken || s.stage7ChaserDefeated);
+    if (!unlockedWare) {
+      if (!s.stage7LabSealTaken) {
+        return { x: EXPLORE_ANCHORS.sekolahTua.x - 16, z: EXPLORE_ANCHORS.sekolahTua.z - 8, label: 'Lari ke Lab IPA (Sayap Kiri) / Habisi Penunggu' };
+      }
+      return { x: EXPLORE_ANCHORS.sekolahTua.x - 6, z: EXPLORE_ANCHORS.sekolahTua.z + 2, label: 'Naik Tangga ke Perpustakaan Lantai 2 (+4.25m)' };
+    }
+    if (!s.stage7RakaRescued) {
+      return { x: EXPLORE_ANCHORS.sekolahTua.x - 11, z: EXPLORE_ANCHORS.sekolahTua.z - 22, label: 'Gudang Belakang — Bebaskan Raka Pratama!' };
+    }
+    return { x: EXPLORE_ANCHORS.sekolahTua.x, z: EXPLORE_ANCHORS.sekolahTua.z - 28, label: 'Gerbang Belakang Sekolah — Kabur Bersama Raka!' };
   }
   return { x: EXPLORE_ANCHORS.sekolahTua.x, z: EXPLORE_ANCHORS.sekolahTua.z, label: 'Sekolah Tua 1938 (Arsip TU)' };
 }
@@ -1472,24 +1522,46 @@ export function devCompleteStepByKey(stageKey: string, stepIdx: number, reloadIf
       if (typeof shovelPickup !== 'undefined') { shovelPickup.collected = true; shovelPickup.mesh.visible = false; }
       walkBoxes.forEach((wb) => { if (wb.keyTag === 'landslide-block') wb.enabled = false; });
     } else if (stepIdx === 1) {
-      s.hasFactoryCard = true;
+      s.landslideCleared = true; s.stage5RakaTraceFound = true; s.stage5ArmsKey = true;
+    } else if (stepIdx === 2) {
+      s.stage5ArmsKey = true; s.hasShotgun = true; s.shotgunAmmo = Math.max(s.shotgunAmmo || 0, 6); s.hasFactoryCard = true;
+    } else if (stepIdx === 3) {
+      s.hasShotgun = true; s.shotgunAmmo = Math.max(s.shotgunAmmo || 0, 6); s.hasFactoryCard = true; s.stage5SawPowerOn = true;
+    } else if (stepIdx === 4) {
+      s.stage5SawPowerOn = true; s.stage5MandorDefeated = true; s.stage5MandorCodeTaken = true;
     } else {
-      s.hasFactoryCard = true; s.factoryArchiveOpened = true;
+      s.hasShovel = true; s.landslideCleared = true; s.stage5RakaTraceFound = true; s.stage5ArmsKey = true;
+      s.hasShotgun = true; s.shotgunAmmo = Math.max(s.shotgunAmmo || 0, 6); s.hasFactoryCard = true;
+      s.stage5SawPowerOn = true; s.stage5MandorDefeated = true; s.stage5MandorCodeTaken = true;
+      s.factoryArchiveOpened = true;
       s.unlockedStage = Math.max(s.unlockedStage || 1, 6);
       s.currentStage = Math.max(s.currentStage || 1, 6);
     }
   } else if (stageKey === 'menara') {
-    if (stepIdx === 0) s.hasTowerFuse = true;
+    if (stepIdx === 0) s.stage6PosRead = true;
+    else if (stepIdx === 1) { s.stage6PosRead = true; s.hasTowerFuse = true; }
+    else if (stepIdx === 2) { s.stage6PosRead = true; s.hasTowerFuse = true; s.stage6PumpStarted = true; }
+    else if (stepIdx === 3) { s.stage6PosRead = true; s.hasTowerFuse = true; s.stage6PumpStarted = true; s.stage6ValveKeyTaken = true; }
     else {
-      s.hasTowerFuse = true; s.towerBeaconLit = true;
+      s.stage6PosRead = true; s.hasTowerFuse = true; s.stage6PumpStarted = true; s.stage6ValveKeyTaken = true;
+      s.towerBeaconLit = true; s.hasSchoolKey = true;
       s.unlockedStage = Math.max(s.unlockedStage || 1, 7);
       s.currentStage = Math.max(s.currentStage || 1, 7);
     }
   } else if (stageKey === 'sekolah') {
     if (stepIdx === 0) s.hasSchoolKey = true;
     else if (stepIdx === 1) { s.hasSchoolKey = true; s.schoolArchiveRead = true; }
-    else {
+    else if (stepIdx === 2) {
       s.hasSchoolKey = true; s.schoolArchiveRead = true;
+      s.stage7LabSealTaken = true; s.stage7LibraryKeyTaken = true;
+    } else if (stepIdx === 3) {
+      s.hasSchoolKey = true; s.schoolArchiveRead = true;
+      s.stage7LabSealTaken = true; s.stage7LibraryKeyTaken = true;
+      s.stage7CellKeyTaken = true; s.stage7ChaserDefeated = true; s.stage7RakaRescued = true;
+    } else {
+      s.hasSchoolKey = true; s.schoolArchiveRead = true;
+      s.stage7LabSealTaken = true; s.stage7LibraryKeyTaken = true;
+      s.stage7CellKeyTaken = true; s.stage7ChaserDefeated = true; s.stage7RakaRescued = true;
       document.getElementById('mission-modal')?.classList.remove('open');
       triggerEnding();
       return;
@@ -1532,13 +1604,22 @@ export function devCompleteStage(stageNum: number, reloadIfInside = true) {
     if (typeof landslideObj !== 'undefined') landslideObj.group.visible = false;
     if (typeof shovelPickup !== 'undefined') { shovelPickup.collected = true; shovelPickup.mesh.visible = false; }
     walkBoxes.forEach((wb) => { if (wb.keyTag === 'landslide-block') wb.enabled = false; });
-    s.hasFactoryCard = true; s.factoryArchiveOpened = true;
+    s.stage5RakaTraceFound = true; s.stage5ArmsKey = true;
+    s.hasShotgun = true; s.shotgunAmmo = Math.max(s.shotgunAmmo || 0, 6);
+    s.hasFactoryCard = true; s.stage5SawPowerOn = true;
+    s.stage5MandorDefeated = true; s.stage5MandorCodeTaken = true;
+    s.factoryArchiveOpened = true;
     s.unlockedStage = Math.max(s.unlockedStage || 1, 6);
   } else if (stageNum === 6) {
-    s.hasTowerFuse = true; s.towerBeaconLit = true;
+    s.stage6PosRead = true; s.hasTowerFuse = true; s.stage6PumpStarted = true;
+    s.stage6ValveKeyTaken = true; s.towerBeaconLit = true; s.hasSchoolKey = true;
     s.unlockedStage = Math.max(s.unlockedStage || 1, 7);
   } else if (stageNum === 7) {
+    s.stage7WoonhuisSuppliesTaken = true;
     s.hasSchoolKey = true; s.schoolArchiveRead = true;
+    s.stage7LabSealTaken = true; s.stage7LibraryKeyTaken = true;
+    s.stage7CellKeyTaken = true; s.stage7ChaserDefeated = true;
+    s.stage7RakaRescued = true;
     s.unlockedStage = 7;
   }
   const activeKeyNow = window.__GAME_SECTOR_SYS ? window.__GAME_SECTOR_SYS.getActiveSectorKey() : null;
@@ -1596,9 +1677,9 @@ export function setDevTeleportEnabled(enabled) {
   const devTimeEl = document.getElementById('dev-time-controls');
   if (devTimeEl) devTimeEl.style.display = RT.devTeleportEnabled ? 'block' : 'none';
   const modeBadgeEl = document.getElementById('mode-modal-badge');
-  if (modeBadgeEl) modeBadgeEl.textContent = RT.devTeleportEnabled ? 'Menu Pilihan Mode (Dev)' : 'Pengaturan Grafik';
+  if (modeBadgeEl) modeBadgeEl.textContent = RT.devTeleportEnabled ? 'Pengaturan & Mode (Dev)' : 'Pengaturan Permainan';
   const modeTitleEl = document.getElementById('mode-modal-title');
-  if (modeTitleEl) modeTitleEl.textContent = RT.devTeleportEnabled ? 'Kemudi, Waktu & Fitur' : 'Kualitas Grafik & Performa';
+  if (modeTitleEl) modeTitleEl.textContent = RT.devTeleportEnabled ? 'Grafik, Kemudi, Waktu & Fitur Dev' : 'Grafik, Kontrol, Sensitivitas & Audio';
   fullCanvas.style.cursor = RT.devTeleportEnabled ? 'crosshair' : 'default';
   miniCanvas.style.cursor = RT.devTeleportEnabled ? 'crosshair' : 'pointer';
   const tipEl = document.getElementById('minimap-tip');
@@ -1916,6 +1997,8 @@ RT.story = {
   stage3HasCungkupSeal: false,
   hasPistol: false,
   pistolAmmo: 0,
+  hasShotgun: false,
+  shotgunAmmo: 0,
   stage4IntroDone: false,
   stage4ChaseWon: false,
   stage4VillainDefeated: false,
@@ -1923,6 +2006,20 @@ RT.story = {
   stage4TunnelEscaped: false,
   stage4WindshieldCracked: false,
   stage4CarDisabled: false,
+  stage5RakaTraceFound: false,
+  stage5ArmsKey: false,
+  stage5SawPowerOn: false,
+  stage5MandorDefeated: false,
+  stage5MandorCodeTaken: false,
+  stage6PosRead: false,
+  stage6PumpStarted: false,
+  stage6ValveKeyTaken: false,
+  stage7WoonhuisSuppliesTaken: false,
+  stage7LabSealTaken: false,
+  stage7LibraryKeyTaken: false,
+  stage7CellKeyTaken: false,
+  stage7ChaserDefeated: false,
+  stage7RakaRescued: false,
   sompralCount: 0,
   stage1PowerMask: 0,
   stage1MarketPowerOn: false,
@@ -2085,11 +2182,19 @@ export function renderInventoryContent() {
   if (RT.story.cemeterySearched) items.push({ title: '🔑 Kunci Gerbang Gardu Timur', meta: RT.story.substationFixed ? 'Terpakai ✓' : 'Kunci Sektor 4', desc: 'Didapat dari Cungkup Agung untuk mengakses Terowongan & Gardu Listrik Timur (Stage 4).' });
   if (RT.story.hasPistol) items.push({ title: `🔫 Pistol [4] (${RT.story.pistolAmmo ?? 0} Peluru)`, meta: 'Senjata Api • Stage 4', desc: 'Direbut dari Penjahat Terowongan. Efektif menembak Mutan Korslet dari jarak aman saat mode Overcharge.' });
   if (RT.story.stage4HasWalkie) items.push({ title: '📻 Walkie-Talkie Penjahat', meta: 'Jejak Raka • Stage 4', desc: 'Menangkap transmisi terakhir bahwa Raka dibawa ke Pabrik Kayu Tua 1928 (Stage 5).' });
+  if (RT.story.hasShotgun) items.push({ title: `💥 Shotgun [5] (${RT.story.shotgunAmmo ?? 0} Shell)`, meta: 'Senjata Berat • Stage 5', desc: 'Ditemukan di Depot Gudang Senjata Pabrik. Semburan peluru jarak dekat berdaya hancur & knockback tinggi.' });
+  if (RT.story.stage5RakaTraceFound) items.push({ title: '📸 Tas Kamera Sobek Raka', meta: 'Jejak Raka • Stage 5', desc: 'Terjatuh dekat rel lori depan Pabrik Tua 1928 bersama noda serbuk kayu berdarah.' });
+  if (RT.story.stage5ArmsKey) items.push({ title: '🔑 Kunci Gudang Senjata Pabrik', meta: RT.story.hasShotgun ? 'Terpakai ✓' : 'Kunci • Loji 1928', desc: 'Membuka loker senjata di Depot Kontainer Utara Pabrik Kayu.' });
+  if (RT.story.stage5MandorCodeTaken) items.push({ title: '🗝️ Kode Override Lantai 2 Mandor', meta: RT.story.factoryArchiveOpened ? 'Terpakai ✓' : 'Override • Stage 5', desc: 'Direbut dari Mandor Gergaji untuk membuka Ruang Kontrol & Arsip di Mezzanine (+4.5m).' });
   if (RT.story.hasShovel) items.push({ title: '⛏️ Sekop & Linggis Tebing', meta: RT.story.landslideCleared ? 'Terpakai ✓' : 'Alat Berat', desc: 'Membersihkan batu longsoran di Jurang Tebing Sempit.' });
   if (villageKeyItem.collected) items.push({ title: '🗝️ Kunci Rumah Tetua', meta: 'Kunci Kampung', desc: 'Membuka pintu rumah tergembok di Perkampungan Tua.' });
   if (RT.story.hasFactoryCard) items.push({ title: '🪪 Kartu Akses Mandor', meta: 'Kartu • Pabrik', desc: 'Membuka loker arsip besi di Hanggar Blok D Pabrik Kayu Tua.' });
-  if (RT.story.hasTowerFuse) items.push({ title: '⚡ Sekring Menara Pandang', meta: 'Komponen • Kota Selatan', desc: 'Mengaktifkan lampu suar darurat Menara Pandang.' });
-  if (RT.story.hasSchoolKey) items.push({ title: '🔑 Kunci Tata Usaha 1938', meta: 'Kunci • Sekolah', desc: 'Membuka lemari besi arsip Ruang Tata Usaha SMA Kolonial.' });
+  if (RT.story.hasTowerFuse) items.push({ title: '⚡ Sekring Suar 220V', meta: RT.story.stage6PumpStarted ? 'Terpakai ✓' : 'Komponen • Villa Hindia', desc: 'Mengaktifkan Panel Pompa Lantai 1 Menara Air Kolonial.' });
+  if (RT.story.stage6ValveKeyTaken) items.push({ title: '🗝️ Kunci Katup Reservoir Lantai 4', meta: RT.story.towerBeaconLit ? 'Terpakai ✓' : 'Kunci • Menara Air', desc: 'Membuka roda katup pelepas tekanan di tangki baja Lantai 4 (+15m).' });
+  if (RT.story.hasSchoolKey) items.push({ title: '🔑 Kunci Tata Usaha 1938', meta: RT.story.schoolArchiveRead ? 'Terpakai ✓' : 'Kunci • Sekolah', desc: 'Membuka lemari besi arsip Ruang Tata Usaha SMA Kolonial.' });
+  if (RT.story.stage7LabSealTaken) items.push({ title: '🧪 Segel Lab IPA 1938', meta: RT.story.stage7RakaRescued ? 'Terpakai ✓' : 'Kunci • Stage 7', desc: 'Salah satu kunci gembok rantai Gudang Belakang tempat Raka disekap.' });
+  if (RT.story.stage7LibraryKeyTaken) items.push({ title: '🗝️ Kunci Perpustakaan L2', meta: RT.story.stage7RakaRescued ? 'Terpakai ✓' : 'Kunci • Lantai 2', desc: 'Kunci ruang gudang di mezzanine Perpustakaan Lantai 2.' });
+  if (RT.story.stage7CellKeyTaken) items.push({ title: '🗝️ Kunci Master Gudang Belakang', meta: RT.story.stage7RakaRescued ? 'Terpakai ✓' : 'Boss Drop • Stage 7', desc: 'Dirampas dari Penunggu Sekolah 1938 — langsung membuka Gudang Belakang!' });
   if (RT.player.carryingEmptyBottle) items.push({ title: '🧴 Botol Bensin Kosong', meta: 'Darurat', desc: 'Bawa ke SPBU atau Warung Mbah Sari untuk diisi bensin.' });
   if (RT.player.carryingFullBottle) items.push({ title: '⛽ Botol Bensin Penuh', meta: 'Darurat', desc: 'Kembalilah ke mobil lalu tekan [E] untuk mengisi bensin.' });
   CLUES.forEach((cl) => {
@@ -2339,132 +2444,207 @@ heldBottleGroup.add(bottleLiquidMesh);
 heldBottleGroup.visible = false;
 camera.add(heldBottleGroup);
 
-// Cohesive Ergonomic POV Left Hand & Forearm Holding Flashlight (oriented clearly into lower-left view, freeing right hand for weapons/props)
+// Cohesive Slim Anatomical POV Hands & Forearms (Forearm + Sleeve Cuff + Slim Palm + 2-Joint Articulated Fingers)
+const makePovSkinMat = () => {
+  const sz = 128;
+  const c = document.createElement('canvas'); c.width = sz; c.height = sz;
+  const ctx = c.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = '#a88162';
+    ctx.fillRect(0, 0, sz, sz);
+    for (let i = 0; i < 18; i++) {
+      const gx = ((i * 53) % sz), gy = ((i * 79) % sz);
+      const gr = ctx.createRadialGradient(gx, gy, 2, gx, gy, 28);
+      gr.addColorStop(0, i % 2 === 0 ? 'rgba(84, 58, 40, 0.20)' : 'rgba(184, 145, 114, 0.14)');
+      gr.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = gr;
+      ctx.beginPath(); ctx.arc(gx, gy, 28, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.encoding = THREE.sRGBEncoding;
+  return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.88, metalness: 0.0, envMapIntensity: 0.02 });
+};
+
+const makePovSleeveMat = () => {
+  const sz = 128;
+  const c = document.createElement('canvas'); c.width = sz; c.height = sz;
+  const ctx = c.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = '#2e332f';
+    ctx.fillRect(0, 0, sz, sz);
+    ctx.fillStyle = 'rgba(18, 20, 18, 0.25)';
+    for (let y = 0; y < sz; y += 6) ctx.fillRect(0, y, sz, 2);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.encoding = THREE.sRGBEncoding;
+  return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.94, metalness: 0.0, envMapIntensity: 0.015 });
+};
+
+const skinMat = makePovSkinMat();
+const sleeveCuffMat = makePovSleeveMat();
+const gripMat = new THREE.MeshStandardMaterial({ color: 0x1a1d20, roughness: 0.62, metalness: 0.26, envMapIntensity: 0.08 });
+const switchMat = new THREE.MeshStandardMaterial({ color: 0x992a2a, roughness: 0.55, envMapIntensity: 0.06 });
+const strapMat = new THREE.MeshStandardMaterial({ color: 0x121415, roughness: 0.88, envMapIntensity: 0.02 });
+
+/** Helper constructing a slim 2-phalanx jointed finger (proximal + distal pivots) */
+const buildJointedFinger = (
+  radius: number,
+  len1: number,
+  len2: number,
+  bend1: number,
+  bend2: number,
+  yaw = 0
+) => {
+  const root = new THREE.Group();
+  root.rotation.y = yaw;
+
+  const knk = new THREE.Mesh(new THREE.SphereGeometry(radius * 1.12, 8, 6), skinMat);
+  root.add(knk);
+
+  const p1 = new THREE.Group();
+  p1.rotation.x = bend1;
+  root.add(p1);
+  const seg1 = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.94, radius, len1, 8), skinMat);
+  seg1.position.y = -len1 * 0.5;
+  p1.add(seg1);
+
+  const midJ = new THREE.Mesh(new THREE.SphereGeometry(radius * 0.95, 8, 6), skinMat);
+  midJ.position.y = -len1;
+  p1.add(midJ);
+
+  const p2 = new THREE.Group();
+  p2.position.y = -len1;
+  p2.rotation.x = bend2;
+  p1.add(p2);
+  const seg2 = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.82, radius * 0.92, len2, 8), skinMat);
+  seg2.position.y = -len2 * 0.5;
+  p2.add(seg2);
+  const tip = new THREE.Mesh(new THREE.SphereGeometry(radius * 0.82, 8, 6), skinMat);
+  tip.position.y = -len2;
+  p2.add(tip);
+
+  return root;
+};
+
+/** Helper building tapered forearm + dark weathered sleeve cuff + wrist */
+const buildForearmAndCuff = (isLeft: boolean) => {
+  const armGrp = new THREE.Group();
+  const sign = isLeft ? -1 : 1;
+  // Forearm tapering cleanly toward wrist (radius 0.032 -> 0.048, length 0.35m)
+  const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.031, 0.046, 0.34, 14), skinMat);
+  forearm.rotation.set(Math.PI * 0.44, sign * 0.14, -sign * 0.22);
+  forearm.position.set(sign * 0.072, -0.095, 0.185);
+  armGrp.add(forearm);
+
+  const wrist = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.032, 0.045, 12), skinMat);
+  wrist.scale.set(1.18, 1.0, 0.72);
+  wrist.rotation.set(Math.PI * 0.44, sign * 0.10, -sign * 0.16);
+  wrist.position.set(sign * 0.015, -0.014, 0.052);
+  armGrp.add(wrist);
+
+  const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.054, 0.17, 14), sleeveCuffMat);
+  cuff.rotation.set(Math.PI * 0.44, sign * 0.14, -sign * 0.22);
+  cuff.position.set(sign * 0.118, -0.158, 0.305);
+  armGrp.add(cuff);
+  return armGrp;
+};
+
 export const povFlashlightGroup = new THREE.Group();
-povFlashlightGroup.position.set(-0.19, -0.20, -0.37);
-povFlashlightGroup.rotation.set(0.04, -0.28, 0.10);
-const skinMat = new THREE.MeshStandardMaterial({ color: 0xbf9376, roughness: 0.76, envMapIntensity: 0.08 });
-const gripMat = new THREE.MeshStandardMaterial({ color: 0x1c2024, roughness: 0.58, metalness: 0.28, envMapIntensity: 0.14 });
-const switchMat = new THREE.MeshStandardMaterial({ color: 0xd93b3b, roughness: 0.45, envMapIntensity: 0.12 });
-const strapMat = new THREE.MeshStandardMaterial({ color: 0x111315, roughness: 0.88 });
+povFlashlightGroup.position.set(-0.20, -0.20, -0.37);
+povFlashlightGroup.rotation.set(0.04, -0.24, 0.08);
 
-// Smooth left forearm entering naturally from bottom-left toward wrist
-const armMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.036, 0.28, 8, 12), skinMat);
-armMesh.rotation.set(Math.PI * 0.46, -0.18, 0.32);
-armMesh.position.set(-0.075, -0.075, 0.16);
-povFlashlightGroup.add(armMesh);
-
-// Contoured back-of-hand & palm wrapping seamlessly into grip (rounded sculpted anatomy)
-const handPalm = new THREE.Mesh(new THREE.SphereGeometry(0.038, 16, 12), skinMat);
-handPalm.scale.set(0.82, 0.68, 1.18);
-handPalm.position.set(-0.022, -0.008, 0.026);
-handPalm.rotation.set(0.08, -0.12, 0.14);
-povFlashlightGroup.add(handPalm);
+// Left forearm + dark sleeve + slim contoured palm cradling flashlight barrel from lower-left
+povFlashlightGroup.add(buildForearmAndCuff(true));
+const lPalm = new THREE.Mesh(new THREE.SphereGeometry(0.042, 14, 10), skinMat);
+lPalm.scale.set(0.88, 0.34, 1.05);
+lPalm.rotation.set(0.18, 0.10, -Math.PI * 0.42);
+lPalm.position.set(-0.022, -0.012, 0.008);
+povFlashlightGroup.add(lPalm);
 
 // Ergonomic black flashlight body + flared lens head + red tactile switch + lanyard loop
 const bodyGroup = new THREE.Group();
 bodyGroup.position.set(0.0, 0.006, -0.015);
-const gripCore = new THREE.Mesh(new THREE.CapsuleGeometry(0.021, 0.115, 8, 14), gripMat);
+const gripCore = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.135, 14), gripMat);
 gripCore.rotation.x = Math.PI / 2;
 bodyGroup.add(gripCore);
-const neckRim = new THREE.Mesh(new THREE.CylinderGeometry(0.029, 0.022, 0.038, 16), gripMat);
+const neckRim = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.021, 0.040, 16), gripMat);
 neckRim.rotation.x = Math.PI / 2;
 neckRim.position.set(0, 0.0, -0.082);
 bodyGroup.add(neckRim);
-const lensMesh = new THREE.Mesh(new THREE.CircleGeometry(0.025, 14), new THREE.MeshBasicMaterial({ color: 0xffe8c2 }));
+const lensMesh = new THREE.Mesh(new THREE.CircleGeometry(0.024, 14), new THREE.MeshBasicMaterial({ color: 0xffe8c2 }));
 lensMesh.rotation.y = Math.PI;
-lensMesh.position.set(0, 0.0, -0.102);
+lensMesh.position.set(0, 0.0, -0.103);
 bodyGroup.add(lensMesh);
-const btnMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.006, 10), switchMat);
-btnMesh.position.set(0.0, 0.022, -0.040);
+const btnMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.0065, 0.0065, 0.006, 10), switchMat);
+btnMesh.position.set(0.0, 0.020, -0.040);
 bodyGroup.add(btnMesh);
-const strapLoop = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.0025, 6, 14, Math.PI * 1.3), strapMat);
+const strapLoop = new THREE.Mesh(new THREE.TorusGeometry(0.020, 0.0024, 6, 14, Math.PI * 1.3), strapMat);
 strapLoop.rotation.set(0.35, -Math.PI * 0.5, 0);
-strapLoop.position.set(-0.004, -0.022, 0.072);
+strapLoop.position.set(-0.004, -0.020, 0.072);
 bodyGroup.add(strapLoop);
 povFlashlightGroup.add(bodyGroup);
 
-// Connected Left Thumb pressing right up behind/onto red button
-const thumbBase = new THREE.Mesh(new THREE.CapsuleGeometry(0.010, 0.034, 6, 10), skinMat);
-thumbBase.rotation.set(1.25, 0.10, -0.35);
-thumbBase.position.set(-0.018, 0.018, -0.010);
-povFlashlightGroup.add(thumbBase);
+// Slim 2-joint thumb resting naturally behind the red switch on top of flashlight
+const lThumb = buildJointedFinger(0.0092, 0.032, 0.024, 1.35, 0.35, -0.32);
+lThumb.position.set(-0.022, 0.022, 0.018);
+lThumb.rotation.z = -0.35;
+povFlashlightGroup.add(lThumb);
 
-// 4 Finger Bars tightly hugging the RIGHT curved wall & underside of the cylinder grip
+// 4 Slim 2-joint fingers wrapping smoothly around flashlight grip from underside & right flank
 for (let fi = 0; fi < 4; fi++) {
-  const fz = -0.044 + fi * 0.019;
-  const ringWrap = new THREE.Mesh(new THREE.TorusGeometry(0.0235, 0.0085, 7, 12, Math.PI * 0.92), skinMat);
-  ringWrap.position.set(-0.002, 0.004, fz);
-  ringWrap.rotation.z = -Math.PI * 0.56;
-  povFlashlightGroup.add(ringWrap);
+  const fz = -0.042 + fi * 0.019;
+  const fLenScale = fi === 1 ? 1.06 : (fi === 3 ? 0.86 : 1.0);
+  const f = buildJointedFinger(0.0082 * fLenScale, 0.030 * fLenScale, 0.024 * fLenScale, 1.30, 1.25);
+  f.position.set(0.006, -0.022, fz);
+  f.rotation.set(0, 0, Math.PI * 0.54);
+  povFlashlightGroup.add(f);
 }
 
 povFlashlightGroup.visible = false;
 camera.add(povFlashlightGroup);
 
-// POV Right Hand Holding Forged Crowbar ("Linggis Besi") + Organic Unarmed Fist + POV Held Throw Object Preview
+// POV Right Fist: Natural Angled Forearm + Slim Contoured Palm + Properly Curled 2-Joint Fingers & Anchored Thumb
 export const povFistGroup = new THREE.Group();
-povFistGroup.position.set(0.21, -0.18, -0.37);
-povFistGroup.rotation.set(0.16, -0.22, 0.14);
+povFistGroup.position.set(0.21, -0.19, -0.37);
+povFistGroup.rotation.set(0.14, -0.22, 0.12);
 {
-  const fCuffMat = new THREE.MeshStandardMaterial({ color: 0x22262e, roughness: 0.90 });
   const handRoot = new THREE.Group();
+  handRoot.add(buildForearmAndCuff(false));
 
-  // Tapered organic forearm extending smoothly from wrist toward bottom-right elbow
-  const fArm = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.042, 0.30, 18), skinMat);
-  fArm.rotation.set(Math.PI * 0.45, 0.16, -0.24);
-  fArm.position.set(0.068, -0.088, 0.175);
-  handRoot.add(fArm);
-  const fWrist = new THREE.Mesh(new THREE.SphereGeometry(0.031, 14, 12), skinMat);
-  fWrist.scale.set(1.06, 0.78, 1.0);
-  fWrist.position.set(0.015, -0.018, 0.044);
-  handRoot.add(fWrist);
-  // Rolled dark jacket cuff tucked far back near the elbow edge
-  const fSleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.043, 0.048, 0.14, 16), fCuffMat);
-  fSleeve.rotation.set(Math.PI * 0.45, 0.16, -0.24);
-  fSleeve.position.set(0.106, -0.146, 0.285);
-  handRoot.add(fSleeve);
+  const fistCluster = new THREE.Group();
+  fistCluster.rotation.set(0.08, -0.08, 0.56); // Natural relaxed fist tilt (thumb-side up-inward)
+  handRoot.add(fistCluster);
 
-  // Smooth anatomical back-of-hand & rounded clenched fist (zero boxy edges)
-  const fPalm = new THREE.Mesh(new THREE.SphereGeometry(0.042, 18, 14), skinMat);
-  fPalm.scale.set(0.94, 0.66, 1.12);
+  // Slim contoured palm (~8.2cm wide, 2.8cm thick, 9.2cm long) without sharp box corners
+  const fPalm = new THREE.Mesh(new THREE.SphereGeometry(0.045, 14, 10), skinMat);
+  fPalm.scale.set(0.92, 0.32, 1.04);
   fPalm.position.set(0.0, 0.0, 0.0);
-  handRoot.add(fPalm);
-  const fKnuckleBridge = new THREE.Mesh(new THREE.CapsuleGeometry(0.016, 0.048, 10, 14), skinMat);
-  fKnuckleBridge.rotation.z = Math.PI * 0.5;
-  fKnuckleBridge.position.set(0.0, 0.011, -0.034);
-  handRoot.add(fKnuckleBridge);
+  fistCluster.add(fPalm);
 
-  // 4 curled fingers with knuckle ridge + curved phalanges
-  const fingerOffsets = [
-    { x: -0.024, y: 0.008, z: -0.044, s: 1.02 },
-    { x: -0.008, y: 0.010, z: -0.047, s: 1.06 },
-    { x: 0.009, y: 0.008, z: -0.045, s: 1.00 },
-    { x: 0.025, y: 0.003, z: -0.040, s: 0.88 }
+  const knuckleBridge = new THREE.Mesh(new THREE.CapsuleGeometry(0.011, 0.056, 6, 10), skinMat);
+  knuckleBridge.rotation.z = Math.PI * 0.5;
+  knuckleBridge.position.set(0.0, 0.004, -0.042);
+  fistCluster.add(knuckleBridge);
+
+  // 4 Slim 2-joint fingers extending forward from knuckles & curling cleanly inward under the palm
+  const fingerLayout = [
+    { x: -0.026, z: -0.042, s: 0.98 },
+    { x: -0.009, z: -0.045, s: 1.04 },
+    { x: 0.009, z: -0.044, s: 0.98 },
+    { x: 0.026, z: -0.040, s: 0.86 }
   ];
-  for (let fi = 0; fi < fingerOffsets.length; fi++) {
-    const f = fingerOffsets[fi];
-    const knk = new THREE.Mesh(new THREE.SphereGeometry(0.0115 * f.s, 10, 8), skinMat);
-    knk.position.set(f.x, f.y + 0.005, f.z + 0.008);
-    handRoot.add(knk);
-    const prox = new THREE.Mesh(new THREE.CapsuleGeometry(0.010 * f.s, 0.020 * f.s, 8, 10), skinMat);
-    prox.rotation.set(Math.PI * 0.42, 0, 0);
-    prox.position.set(f.x, f.y - 0.003, f.z - 0.004);
-    handRoot.add(prox);
-    const curl = new THREE.Mesh(new THREE.CapsuleGeometry(0.0092 * f.s, 0.018 * f.s, 8, 10), skinMat);
-    curl.rotation.set(-Math.PI * 0.34, 0, 0);
-    curl.position.set(f.x, f.y - 0.016, f.z + 0.003);
-    handRoot.add(curl);
+  for (let fi = 0; fi < fingerLayout.length; fi++) {
+    const fl = fingerLayout[fi];
+    const jf = buildJointedFinger(0.0085 * fl.s, 0.032 * fl.s, 0.025 * fl.s, 1.22, -1.78);
+    jf.position.set(fl.x, 0.005, fl.z);
+    fistCluster.add(jf);
   }
-  // Organic tucked thumb gripping across index/middle fingers
-  const fThumbBase = new THREE.Mesh(new THREE.CapsuleGeometry(0.012, 0.028, 8, 10), skinMat);
-  fThumbBase.rotation.set(0.55, 0.32, 0.48);
-  fThumbBase.position.set(-0.032, 0.002, -0.006);
-  handRoot.add(fThumbBase);
-  const fThumbTip = new THREE.Mesh(new THREE.CapsuleGeometry(0.0105, 0.026, 8, 10), skinMat);
-  fThumbTip.rotation.set(0.18, 0.18, Math.PI * 0.46);
-  fThumbTip.position.set(-0.016, 0.016, -0.024);
-  handRoot.add(fThumbTip);
+  // 2-joint thumb anchored directly onto radial palm side & folding across the curled index/middle knuckles
+  const rThumb = buildJointedFinger(0.0094, 0.030, 0.024, 1.05, -1.10, -0.58);
+  rThumb.position.set(-0.036, 0.004, -0.012);
+  rThumb.rotation.z = 0.72;
+  fistCluster.add(rThumb);
 
   povFistGroup.add(handRoot);
 }
@@ -2475,19 +2655,16 @@ export const povCrowbarGroup = new THREE.Group();
 povCrowbarGroup.position.set(0.24, -0.19, -0.36);
 povCrowbarGroup.rotation.set(0.24, -0.26, 0.16);
 {
-  const rArm = new THREE.Mesh(new THREE.CylinderGeometry(0.029, 0.040, 0.29, 16), skinMat);
-  rArm.rotation.set(Math.PI * 0.45, 0.14, -0.26);
-  rArm.position.set(0.068, -0.095, 0.16);
-  povCrowbarGroup.add(rArm);
-  const rPalm = new THREE.Mesh(new THREE.SphereGeometry(0.038, 16, 12), skinMat);
-  rPalm.scale.set(0.84, 0.68, 1.12);
-  rPalm.position.set(0.012, -0.012, 0.024);
+  povCrowbarGroup.add(buildForearmAndCuff(false));
+  const rPalm = new THREE.Mesh(new THREE.BoxGeometry(0.078, 0.024, 0.088), skinMat);
+  rPalm.rotation.set(0.1, 0, Math.PI * 0.42);
+  rPalm.position.set(0.016, -0.008, 0.018);
   povCrowbarGroup.add(rPalm);
   for (let fi = 0; fi < 4; fi++) {
-    const fWrap = new THREE.Mesh(new THREE.TorusGeometry(0.020, 0.0082, 8, 12, Math.PI * 0.95), skinMat);
-    fWrap.position.set(0.004, 0.004 + fi * 0.015, -0.004 - fi * 0.005);
-    fWrap.rotation.set(Math.PI * 0.45, 0.1, Math.PI * 0.55);
-    povCrowbarGroup.add(fWrap);
+    const f = buildJointedFinger(0.0082, 0.028, 0.022, 1.25, 1.32);
+    f.position.set(0.008, -0.018 + fi * 0.014, -0.002 - fi * 0.005);
+    f.rotation.set(0, 0, -Math.PI * 0.52);
+    povCrowbarGroup.add(f);
   }
 
   const cbIronMat = new THREE.MeshStandardMaterial({ color: 0x4b1d1c, roughness: 0.72, metalness: 0.35 });
@@ -2535,13 +2712,10 @@ export const povChainsawGroup = new THREE.Group();
 povChainsawGroup.position.set(0.24, -0.22, -0.44);
 povChainsawGroup.rotation.set(0.12, -0.18, 0.08);
 {
-  const rArm = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.041, 0.29, 14), skinMat);
-  rArm.rotation.set(Math.PI * 0.45, 0.14, -0.24);
-  rArm.position.set(0.072, -0.092, 0.17);
-  povChainsawGroup.add(rArm);
-  const rPalm = new THREE.Mesh(new THREE.SphereGeometry(0.040, 14, 10), skinMat);
-  rPalm.scale.set(0.88, 0.68, 1.12);
-  rPalm.position.set(0.014, -0.014, 0.028);
+  povChainsawGroup.add(buildForearmAndCuff(false));
+  const rPalm = new THREE.Mesh(new THREE.BoxGeometry(0.080, 0.026, 0.090), skinMat);
+  rPalm.rotation.set(0.12, 0, Math.PI * 0.36);
+  rPalm.position.set(0.014, -0.014, 0.026);
   povChainsawGroup.add(rPalm);
 
   // Fallback procedural chainsaw until GLB finishes loading
@@ -2583,13 +2757,10 @@ povPistolGroup.position.set(0.22, -0.19, -0.40);
 povPistolGroup.rotation.set(0.03, -0.06, 0.02);
 export const povPistolFlash = new THREE.Group();
 {
-  const rArm = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.038, 0.27, 12), skinMat);
-  rArm.rotation.set(Math.PI * 0.48, 0.06, -0.12);
-  rArm.position.set(0.048, -0.078, 0.16);
-  povPistolGroup.add(rArm);
-  const rPalm = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 10), skinMat);
-  rPalm.scale.set(0.84, 0.72, 1.08);
-  rPalm.position.set(0.004, -0.018, 0.024);
+  povPistolGroup.add(buildForearmAndCuff(false));
+  const rPalm = new THREE.Mesh(new THREE.BoxGeometry(0.076, 0.024, 0.086), skinMat);
+  rPalm.rotation.set(0.16, 0, Math.PI * 0.44);
+  rPalm.position.set(0.010, -0.018, 0.022);
   povPistolGroup.add(rPalm);
 
   const gunSteelMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.34, metalness: 0.78 });
@@ -2622,6 +2793,57 @@ export const povPistolFlash = new THREE.Group();
 }
 povPistolGroup.visible = false;
 camera.add(povPistolGroup);
+
+// POV Two-Handed Pump-Action Shotgun [5] + Muzzle Flash
+export const povShotgunGroup = new THREE.Group();
+povShotgunGroup.position.set(0.18, -0.21, -0.38);
+povShotgunGroup.rotation.set(0.04, -0.05, 0.02);
+export const povShotgunFlash = new THREE.Group();
+{
+  povShotgunGroup.add(buildForearmAndCuff(false));
+  const rPalm = new THREE.Mesh(new THREE.BoxGeometry(0.078, 0.025, 0.088), skinMat);
+  rPalm.rotation.set(0.14, 0, Math.PI * 0.42);
+  rPalm.position.set(0.012, -0.018, 0.026);
+  povShotgunGroup.add(rPalm);
+
+  const sgMetalMat = new THREE.MeshStandardMaterial({ color: 0x262b33, roughness: 0.36, metalness: 0.80 });
+  const sgWoodMat = new THREE.MeshStandardMaterial({ color: 0x4b2814, roughness: 0.78 });
+  const sgBeadMat = new THREE.MeshBasicMaterial({ color: 0xf97316 });
+
+  const receiver = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.054, 0.22), sgMetalMat);
+  receiver.position.set(0, 0.022, -0.04);
+  povShotgunGroup.add(receiver);
+  const stock = new THREE.Mesh(new THREE.BoxGeometry(0.040, 0.072, 0.18), sgWoodMat);
+  stock.position.set(0, -0.018, 0.12);
+  stock.rotation.x = 0.24;
+  povShotgunGroup.add(stock);
+  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.015, 0.46, 10), sgMetalMat);
+  barrel.rotation.x = Math.PI * 0.5;
+  barrel.position.set(0, 0.038, -0.35);
+  povShotgunGroup.add(barrel);
+  const magTube = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.38, 10), sgMetalMat);
+  magTube.rotation.x = Math.PI * 0.5;
+  magTube.position.set(0, 0.012, -0.31);
+  povShotgunGroup.add(magTube);
+  const pumpGrip = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.16, 10), sgWoodMat);
+  pumpGrip.rotation.x = Math.PI * 0.5;
+  pumpGrip.position.set(0, 0.010, -0.27);
+  povShotgunGroup.add(pumpGrip);
+  const bead = new THREE.Mesh(new THREE.SphereGeometry(0.005, 6, 6), sgBeadMat);
+  bead.position.set(0, 0.054, -0.57);
+  povShotgunGroup.add(bead);
+
+  const flashMat = new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.94, side: THREE.DoubleSide });
+  const f1 = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.22, 7), flashMat);
+  f1.rotation.x = -Math.PI * 0.5;
+  const f2 = new THREE.Mesh(new THREE.OctahedronGeometry(0.075, 0), new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.90 }));
+  povShotgunFlash.add(f1, f2);
+  povShotgunFlash.position.set(0, 0.038, -0.64);
+  povShotgunFlash.visible = false;
+  povShotgunGroup.add(povShotgunFlash);
+}
+povShotgunGroup.visible = false;
+camera.add(povShotgunGroup);
 
 export const povCarriedGroup = new THREE.Group();
 povCarriedGroup.position.set(0.21, -0.22, -0.48);
@@ -3130,7 +3352,7 @@ export function syncTouchLayoutForFoot() {
   });
   const weapBtn = document.getElementById('touch-weapon');
   if (weapBtn) {
-    const hasAlt = !!(RT.story?.hasCrowbar || RT.story?.hasChainsaw || RT.story?.hasPistol);
+    const hasAlt = !!(RT.story?.hasCrowbar || RT.story?.hasChainsaw || RT.story?.hasPistol || RT.story?.hasShotgun);
     weapBtn.classList.toggle('show', !!(RT.player.onFoot && hasAlt));
   }
   const atkIco = document.getElementById('ico-touch-attack');
@@ -3140,6 +3362,9 @@ export function syncTouchLayoutForFoot() {
     if (RT.carriedProp) {
       atkIco.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="M3.3 7l8.7 5 8.7-5"/><path d="M12 22V12"/></svg>';
       atkLbl.textContent = 'LEMPAR';
+    } else if (gNow === 'shotgun' && RT.story?.hasShotgun) {
+      atkIco.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/></svg>';
+      atkLbl.textContent = `SHOTGUN (${RT.story?.shotgunAmmo ?? 0})`;
     } else if (gNow === 'pistol' && RT.story?.hasPistol) {
       atkIco.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="7"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/></svg>';
       atkLbl.textContent = `TEMBAK (${RT.story?.pistolAmmo ?? 0})`;
@@ -3177,7 +3402,7 @@ export function triggerPocongAmbush(centerX, centerZ, zoneObj, immediateChase = 
   }
   hunterPocong.x = spawnPt.x;
   hunterPocong.z = spawnPt.z;
-  hunterPocong.y = computeWorldTerrainHeight(spawnPt.x, spawnPt.z);
+  hunterPocong.y = sampleVisualTerrainSurfaceY(spawnPt.x, spawnPt.z, RT.player.y);
   hunterPocong.active = true;
   hunterPocong.zoneId = zoneObj ? zoneObj.id : null;
   hunterPocong.roadStalk = !!isRoadStalk;
@@ -3309,6 +3534,7 @@ export function enterCarFromFoot() {
   povCrowbarGroup.visible = false;
   povChainsawGroup.visible = false;
   povPistolGroup.visible = false;
+  povShotgunGroup.visible = false;
   povFistGroup.visible = false;
   deactivateHunterPocong();
   RT.sound?.setGhostWhisper?.(0);
@@ -3651,6 +3877,7 @@ export function updateStoryUI() {
           if (RT.story.hasCrowbar) parts.push(RT.story.activeGear === 'crowbar' ? '[2]🧰Linggis*' : '[2]🧰Linggis');
           if (RT.story.hasChainsaw) parts.push(RT.story.activeGear === 'chainsaw' ? '[3]🪚Gergaji*' : '[3]🪚Gergaji');
           if (RT.story.hasPistol) parts.push(RT.story.activeGear === 'pistol' ? `[4]🔫Pistol(${RT.story.pistolAmmo ?? 0})*` : `[4]🔫Pistol(${RT.story.pistolAmmo ?? 0})`);
+          if (RT.story.hasShotgun) parts.push(RT.story.activeGear === 'shotgun' ? `[5]💥Shotgun(${RT.story.shotgunAmmo ?? 0})*` : `[5]💥Shotgun(${RT.story.shotgunAmmo ?? 0})`);
           if (RT.story.bandages > 0) parts.push(`🩹${RT.story.bandages}`);
           if (RT.story.stage1HasPortalKey && !RT.story.stage1PortalOpened) parts.push('🔑Portal');
           const docCnt = Array.isArray(RT.story.collectedDocs) ? RT.story.collectedDocs.length : 0;
@@ -3660,11 +3887,13 @@ export function updateStoryUI() {
       }
       const fgb = document.getElementById('foot-gear-badge');
       if (fgb) {
-        const wTag = RT.story.activeGear === 'pistol' && RT.story.hasPistol
-          ? `🔫Pistol(${RT.story.pistolAmmo ?? 0})`
-          : (RT.story.activeGear === 'chainsaw' && RT.story.hasChainsaw
-            ? '🪚Gergaji'
-            : (RT.story.activeGear === 'fist' ? '✊Tangan' : (RT.story.hasCrowbar ? '🧰Linggis' : '✊Tangan')));
+        const wTag = RT.story.activeGear === 'shotgun' && RT.story.hasShotgun
+          ? `💥Shotgun(${RT.story.shotgunAmmo ?? 0})`
+          : (RT.story.activeGear === 'pistol' && RT.story.hasPistol
+            ? `🔫Pistol(${RT.story.pistolAmmo ?? 0})`
+            : (RT.story.activeGear === 'chainsaw' && RT.story.hasChainsaw
+              ? '🪚Gergaji'
+              : (RT.story.activeGear === 'fist' ? '✊Tangan' : (RT.story.hasCrowbar ? '🧰Linggis' : '✊Tangan'))));
         fgb.textContent = RT.isMobileDevice
           ? `${wTag}${RT.story.hasShovel && !RT.story.landslideCleared ? ' ⛏️' : ''}${RT.player.carryingFullBottle ? ' ⛽Botol' : (RT.player.carryingEmptyBottle ? ' 🧴Botol' : '')}`.trim()
           : `🔦${RT.player.flashlightOn ? 'On' : 'Off'} • ${wTag}${villageKeyItem.collected ? ' 🔑' : ''}${RT.story.hasShovel && !RT.story.landslideCleared ? ' ⛏️' : ''}${RT.player.carryingFullBottle ? ' ⛽Botol' : (RT.player.carryingEmptyBottle ? ' 🧴Botol' : '')}`;
@@ -3678,15 +3907,37 @@ export function updateStoryUI() {
   const sectorMissions = {
     menara: {
       done: RT.story.towerBeaconLit,
-      label: 'Misi Kota Selatan: Nyalakan Suar Menara',
-      tag: RT.story.towerBeaconLit ? 'Menyala ✓' : (RT.story.hasTowerFuse ? 'Sekring ✓' : 'Kota Selatan'),
-      objHint: RT.story.hasTowerFuse ? '🗼 Pasang Sekring di Panel Kaki Menara Pandang Selatan!' : '⚡ Cari Sekring Menara di pertokoan kota (u ~ 24%)!'
+      label: 'Stage 6 — Kota Selatan & Menara Air',
+      tag: RT.story.towerBeaconLit ? 'Menyala ✓' : (RT.story.stage6ValveKeyTaken ? 'Katup L4' : (RT.story.stage6PumpStarted ? 'Jagal Menara' : (RT.story.hasTowerFuse ? 'Pompa L1' : (RT.story.stage6PosRead ? 'Villa 28%' : 'Kantor Pos')))),
+      objHint: RT.story.towerBeaconLit
+        ? '🏁 Stage 6 Selesai! Kembali ke mobil & pacu ke Sekolah Kolonial 1938 (Stage 7)!'
+        : (!RT.story.stage6PosRead
+          ? '✉️ Periksa Kantor Pos Kolonial (u ~ 74%) & baca Telegram Rahasia 1938 (waspadai The Watcher)!'
+          : (!RT.story.hasTowerFuse
+            ? '⚡ Masuk ke Villa Hindia Timur (u ~ 28%) & ambil Sekring Suar 220V!'
+            : (!RT.story.stage6PumpStarted
+              ? '🗼 Masuk Ruang Pompa Lantai 1 Menara Air Kolonial & nyalakan Panel SUAR 220V!'
+              : (!RT.story.stage6ValveKeyTaken
+                ? '👹 Kalahkan Jagal Penjaga Menara & rebut Kunci Katup Reservoir Lantai 4!'
+                : '🔴 Naik tangga spiral ke Lantai 4 (+15m) & putar Katup Tangki Baja untuk menyalakan Suar!'))))
     },
     pabrik: {
       done: RT.story.factoryArchiveOpened,
-      label: 'Misi Pabrik Barat: Buka Loker Arsip D',
-      tag: RT.story.factoryArchiveOpened ? 'Selesai ✓' : (RT.story.hasFactoryCard ? 'Kartu ✓' : 'Pabrik Kayu'),
-      objHint: RT.story.hasFactoryCard ? '🔐 Buka Loker Arsip Mandor di Hanggar Blok D!' : '🪪 Cari Kartu Mandor di Depot Kontainer Blok E (u ~ 75%)!'
+      label: 'Stage 5 — Pabrik Kayu Tua 1928',
+      tag: RT.story.factoryArchiveOpened ? 'Tuntas ✓' : (RT.story.stage5MandorCodeTaken ? 'Arsip L2' : (RT.story.stage5SawPowerOn ? 'Mandor Gergaji' : (RT.story.hasShotgun ? 'Boiler Barat' : (RT.story.stage5ArmsKey ? 'Depot Senjata' : (RT.story.landslideCleared ? 'Loji 1928' : 'Longsor'))))),
+      objHint: RT.story.factoryArchiveOpened
+        ? '🏁 Stage 5 Selesai! Terobos rel lori ke mobil & tancap gas ke Kota Menara Selatan (Stage 6)!'
+        : (!RT.story.landslideCleared
+          ? '⛏️ Ambil Sekop di SPBU Pinus/Pak Hendra & bersihkan longsoran Jurang Tebing!'
+          : (!RT.story.stage5ArmsKey
+            ? '🏚️ Temui Pak Ridwan, lalu periksa Loji Administratur 1928 (cari Kunci Gudang Senjata)!'
+            : (!RT.story.hasShotgun || !RT.story.hasFactoryCard
+              ? '💥 Buka Loker Senjata di Depot Kontainer Utara (Shotgun [5] + Kartu Mandor)!'
+              : (!RT.story.stage5SawPowerOn
+                ? '⚙️ Masuk Pabrik 1928 Sayap Barat & nyalakan Ketel Uap Boiler!'
+                : (!RT.story.stage5MandorCodeTaken
+                  ? '🪚 Kalahkan Mandor Gergaji (gunakan Shotgun [5] / pancing ke bilah gergaji berputar!) & ambil Kode Override!'
+                  : '🔐 Naik tangga ke Lantai 2 Mezzanine (+4.5m) & buka Loker Arsip Ruang Kontrol Mandor!')))))
     },
     pasar: {
       done: RT.story.stage1HasPortalKey,
@@ -3755,10 +4006,18 @@ export function updateStoryUI() {
               : '⚡ Pancing Mutan Korslet ke genangan berlistrik, tembak Pistol [4], lalu tarik Sakelar Gardu bersama Pak Dani!')))
     },
     sekolah: {
-      done: RT.story.schoolArchiveRead,
-      label: 'Misi Sekolah Tua: Kunci & Ruang TU',
-      tag: RT.story.schoolArchiveRead ? 'Selesai ✓' : (RT.story.hasSchoolKey ? 'Kunci ✓' : 'Sekolah 1938'),
-      objHint: RT.story.hasSchoolKey ? '📚 Buka Lemari Arsip Tata Usaha di sayap kanan belakang sekolah!' : '🔑 Ambil Kunci Tata Usaha di Ruang Piket (sayap kanan depan)!'
+      done: RT.story.finished,
+      label: 'Stage 7 (Final) — Kejaran Sekolah 1938 & Penyelamatan Raka',
+      tag: RT.story.finished ? 'Tamat ✓' : (RT.story.stage7RakaRescued ? 'Kabur! ✓' : (RT.story.schoolArchiveRead ? 'DIKEJAR!' : 'Sekolah 1938')),
+      objHint: RT.story.stage7RakaRescued
+        ? '🌅 Raka selamat! Lari keluar lewat Pintu Gerbang Belakang di utara sekolah!'
+        : (((RT.story.stage7LabSealTaken && RT.story.stage7LibraryKeyTaken) || RT.story.stage7CellKeyTaken || RT.story.stage7ChaserDefeated)
+          ? '🔓 Kunci lengkap! Masuk Gudang Belakang & selamatkan Raka Pratama!'
+          : (RT.story.schoolArchiveRead
+            ? '🏃‍♂️ Lari antar-ruangan: ambil Segel Lab IPA + Kunci Perpustakaan L2 — ATAU tembak jatuh Penunggu Sekolah (520 HP)!'
+            : (RT.story.hasSchoolKey
+              ? '📚 Buka Lemari Arsip Ruang TU (cek bekal senjata di Indische Woonhuis seberang jalan)!'
+              : '🔑 Ambil Kunci TU di Ruang Piket sayap timur (bekal amunisi ada di Indische Woonhuis seberang)!')))
     }
   };
   const STAGE_KEY_BY_NUM = ['', 'pasar', 'kebun_teh', 'kuburan', 'gardu', 'pabrik', 'menara', 'sekolah'];
@@ -3822,20 +4081,38 @@ export function updateStoryUI() {
     if (key === 'pabrik') {
       return [
         { done: RT.story.landslideCleared, active: !RT.story.landslideCleared, label: 'Bersihkan Longsor Tebing Jurang', tag: 'Jurang Tebing' },
-        { done: RT.story.hasFactoryCard, active: !RT.story.hasFactoryCard, label: 'Ambil Kartu Mandor Blok E', tag: 'Pabrik Kayu' },
-        { done: RT.story.factoryArchiveOpened, active: RT.story.hasFactoryCard && !RT.story.factoryArchiveOpened, label: 'Buka Loker Arsip Blok D', tag: 'Kunci Stage 6' }
+        { done: RT.story.stage5ArmsKey, active: RT.story.landslideCleared && !RT.story.stage5ArmsKey, label: 'Cari Kunci Senjata di Loji 1928', tag: 'Loji Barat' },
+        { done: RT.story.hasShotgun && RT.story.hasFactoryCard, active: RT.story.stage5ArmsKey && !(RT.story.hasShotgun && RT.story.hasFactoryCard), label: 'Ambil Shotgun [5] & Kartu Mandor', tag: 'Depot Kontainer' },
+        { done: RT.story.stage5SawPowerOn, active: RT.story.hasShotgun && RT.story.hasFactoryCard && !RT.story.stage5SawPowerOn, label: 'Nyalakan Ketel Uap Sayap Barat', tag: 'Boiler Hall' },
+        { done: RT.story.stage5MandorCodeTaken, active: RT.story.stage5SawPowerOn && !RT.story.stage5MandorCodeTaken, label: 'Kalahkan Mandor Gergaji -> Kode Override', tag: 'Boss Pabrik' },
+        { done: RT.story.factoryArchiveOpened, active: RT.story.stage5MandorCodeTaken && !RT.story.factoryArchiveOpened, label: 'Buka Arsip Ruang Kontrol L2 -> Stage 6', tag: 'Mezzanine +4.5m' }
       ];
     }
     if (key === 'menara') {
       return [
-        { done: RT.story.hasTowerFuse, active: !RT.story.hasTowerFuse, label: 'Cari Sekring Menara di Kota', tag: 'Kota Selatan' },
-        { done: RT.story.towerBeaconLit, active: RT.story.hasTowerFuse && !RT.story.towerBeaconLit, label: 'Nyalakan Suar Menara Pandang', tag: 'Kunci Stage 7' }
+        { done: RT.story.stage6PosRead, active: !RT.story.stage6PosRead, label: 'Baca Telegram 1938 di Kantor Pos', tag: 'Kota u ~ 74%' },
+        { done: RT.story.hasTowerFuse, active: RT.story.stage6PosRead && !RT.story.hasTowerFuse, label: 'Ambil Sekring 220V di Villa Hindia', tag: 'Kota u ~ 28%' },
+        { done: RT.story.stage6PumpStarted, active: RT.story.hasTowerFuse && !RT.story.stage6PumpStarted, label: 'Nyalakan Panel Pompa Lantai 1', tag: 'Menara L1' },
+        { done: RT.story.stage6ValveKeyTaken, active: RT.story.stage6PumpStarted && !RT.story.stage6ValveKeyTaken, label: 'Kalahkan Jagal Menara -> Kunci Katup', tag: 'Mini-Boss' },
+        { done: RT.story.towerBeaconLit, active: RT.story.stage6ValveKeyTaken && !RT.story.towerBeaconLit, label: 'Putar Katup Tangki L4 -> Stage 7', tag: 'Menara +15m' }
       ];
     }
     return [
-      { done: RT.story.hasSchoolKey, active: !RT.story.hasSchoolKey, label: 'Ambil Kunci TU (Ruang Piket)', tag: 'Sekolah 1938' },
-      { done: RT.story.schoolArchiveRead, active: RT.story.hasSchoolKey && !RT.story.schoolArchiveRead, label: 'Buka Lemari Arsip Ruang TU', tag: 'Sayap Kanan' },
-      { done: RT.story.finished, active: RT.story.schoolArchiveRead && !RT.story.finished, label: 'Pulang ke Warung / Gerbang', tag: 'Tamat' }
+      { done: RT.story.hasSchoolKey, active: !RT.story.hasSchoolKey, label: 'Ambil Kunci TU (Ruang Piket) + Bekal Woonhuis', tag: 'Sekolah L1' },
+      { done: RT.story.schoolArchiveRead, active: RT.story.hasSchoolKey && !RT.story.schoolArchiveRead, label: 'Buka Arsip Ruang TU (Penunggu Bangkit!)', tag: 'Trigger Chase' },
+      {
+        done: Boolean((RT.story.stage7LabSealTaken && RT.story.stage7LibraryKeyTaken) || RT.story.stage7CellKeyTaken || RT.story.stage7ChaserDefeated),
+        active: RT.story.schoolArchiveRead && !((RT.story.stage7LabSealTaken && RT.story.stage7LibraryKeyTaken) || RT.story.stage7CellKeyTaken || RT.story.stage7ChaserDefeated),
+        label: 'Ambil Segel Lab IPA + Kunci Perpus L2 (atau Bunuh Boss)',
+        tag: 'Kejaran Ruangan'
+      },
+      {
+        done: RT.story.stage7RakaRescued,
+        active: Boolean((RT.story.stage7LabSealTaken && RT.story.stage7LibraryKeyTaken) || RT.story.stage7CellKeyTaken || RT.story.stage7ChaserDefeated) && !RT.story.stage7RakaRescued,
+        label: 'Bebaskan Raka Pratama di Gudang Belakang',
+        tag: 'Gudang Utara'
+      },
+      { done: RT.story.finished, active: RT.story.stage7RakaRescued && !RT.story.finished, label: 'Kabur Lewat Gerbang Belakang Bersama Raka', tag: 'Tamat' }
     ];
   };
 
@@ -4048,10 +4325,19 @@ export function resetHorrorCampaign() {
   RT.story.stage3GravesMask = 0; RT.story.stage3BruteSpawned = false;
   RT.story.stage3HasCungkupSeal = false;
   RT.story.hasPistol = false; RT.story.pistolAmmo = 0;
+  RT.story.hasShotgun = false; RT.story.shotgunAmmo = 0;
   RT.story.stage4IntroDone = false; RT.story.stage4ChaseWon = false;
   RT.story.stage4VillainDefeated = false; RT.story.stage4HasWalkie = false;
   RT.story.stage4TunnelEscaped = false; RT.story.stage4WindshieldCracked = false;
   RT.story.stage4CarDisabled = false;
+  RT.story.stage5RakaTraceFound = false; RT.story.stage5ArmsKey = false;
+  RT.story.stage5SawPowerOn = false; RT.story.stage5MandorDefeated = false;
+  RT.story.stage5MandorCodeTaken = false;
+  RT.story.stage6PosRead = false; RT.story.stage6PumpStarted = false;
+  RT.story.stage6ValveKeyTaken = false;
+  RT.story.stage7WoonhuisSuppliesTaken = false; RT.story.stage7LabSealTaken = false;
+  RT.story.stage7LibraryKeyTaken = false; RT.story.stage7CellKeyTaken = false;
+  RT.story.stage7ChaserDefeated = false; RT.story.stage7RakaRescued = false;
   setWindshieldCracked(false);
   document.getElementById('tunnel-chase-hud')?.classList.remove('show', 'collapse');
   RT.story.sompralCount = 0; RT.story.stage1PowerMask = 0; RT.story.stage1MarketPowerOn = false;
@@ -4070,7 +4356,7 @@ export function resetHorrorCampaign() {
   if (typeof chainsawPickup !== 'undefined') { chainsawPickup.collected = false; chainsawPickup.mesh.visible = true; }
   if (typeof landslideObj !== 'undefined') landslideObj.group.visible = true;
   if (typeof shovelPickup !== 'undefined') { shovelPickup.collected = false; shovelPickup.mesh.visible = true; }
-  RT.story.finished = false; RT.story.prologuePlayed = false;
+  RT.story.finished = false; RT.story.prologuePlayed = false; RT.introPlayed = false;
   RT.story.lowFuelWarned = false; RT.story.emptyFuelWarned = false;
   RT.player.carryingEmptyBottle = false; RT.player.carryingFullBottle = false;
   RT.player.outdoorWalkTimer = 0; RT.player.postRainCricketCooldown = 0; RT.player.cricketEnv = 0;
@@ -4137,15 +4423,17 @@ export function checkOrientationHint() {
   if (!rh) return;
   const isPortraitMobile = RT.isMobileDevice && window.innerHeight > window.innerWidth;
   const endModal = document.getElementById('ending-modal');
-  const modalOpen = mapModal.classList.contains('open') || modeModal.classList.contains('open') || (puzzleModal && puzzleModal.classList.contains('open')) || (docModal && docModal.classList.contains('open')) || (inventoryModal && inventoryModal.classList.contains('open')) || (endModal && endModal.classList.contains('open')) || !document.getElementById('overlay').classList.contains('hidden');
+  const entModal = document.getElementById('entities-modal');
+  const modalOpen = mapModal.classList.contains('open') || modeModal.classList.contains('open') || (entModal && entModal.classList.contains('open')) || (puzzleModal && puzzleModal.classList.contains('open')) || (docModal && docModal.classList.contains('open')) || (inventoryModal && inventoryModal.classList.contains('open')) || (endModal && endModal.classList.contains('open')) || !document.getElementById('overlay').classList.contains('hidden');
   rh.classList.toggle('show', RT.gameStarted && isPortraitMobile && !RT.rotateHintDismissed && !modalOpen);
 }
 
 export function updatePauseState() {
   const endModal = document.getElementById('ending-modal');
   const missionModal = document.getElementById('mission-modal');
+  const entModal = document.getElementById('entities-modal');
   const introEl = document.getElementById('intro-cinematic');
-  RT.isPaused = mapModal.classList.contains('open') || modeModal.classList.contains('open') || (missionModal && missionModal.classList.contains('open')) || (puzzleModal && puzzleModal.classList.contains('open')) || (docModal && docModal.classList.contains('open')) || (inventoryModal && inventoryModal.classList.contains('open')) || (endModal && endModal.classList.contains('open')) || Boolean(introEl && introEl.classList.contains('intro-active')) || !document.getElementById('overlay').classList.contains('hidden');
+  RT.isPaused = mapModal.classList.contains('open') || modeModal.classList.contains('open') || (entModal && entModal.classList.contains('open')) || (missionModal && missionModal.classList.contains('open')) || (puzzleModal && puzzleModal.classList.contains('open')) || (docModal && docModal.classList.contains('open')) || (inventoryModal && inventoryModal.classList.contains('open')) || (endModal && endModal.classList.contains('open')) || Boolean(introEl && introEl.classList.contains('intro-active')) || !document.getElementById('overlay').classList.contains('hidden');
 }
 
 export function toggleFullMap(forceState) {
@@ -4161,14 +4449,224 @@ export function toggleFullMap(forceState) {
   checkOrientationHint();
 }
 
-export function toggleModeModal(forceState) {
+let _modeOpenedFromOverlay = false;
+export function toggleModeModal(forceState, fromOverlay = false) {
   const shouldOpen = typeof forceState === 'boolean' ? forceState : !modeModal.classList.contains('open');
-  if (shouldOpen) mapModal.classList.remove('open');
+  if (shouldOpen) {
+    if (fromOverlay) _modeOpenedFromOverlay = true;
+    mapModal.classList.remove('open');
+    document.getElementById('save-modal')?.classList.remove('open');
+    document.getElementById('about-modal')?.classList.remove('open');
+  }
   modeModal.classList.toggle('open', shouldOpen);
+  if (!shouldOpen && (_modeOpenedFromOverlay || !RT.gameStarted)) {
+    document.getElementById('overlay')?.classList.remove('hidden');
+    _modeOpenedFromOverlay = false;
+  }
   updatePauseState();
   if (shouldOpen) syncModeModalUI();
   checkOrientationHint();
 }
+
+const SAVE_SLOT_PREFIX = 'fd_save_slot_';
+interface SaveSlotSnapshot {
+  version: number;
+  savedAt: string;
+  stageNum: number;
+  zoneLabel: string;
+  story: Record<string, any>;
+  car: { x: number; y: number; z: number; heading: number };
+  player: { x: number; y: number; z: number; yaw: number; onFoot: boolean };
+  timeIdx: number;
+}
+
+function readSaveSlot(slotNum: number): SaveSlotSnapshot | null {
+  try {
+    const raw = window.localStorage?.getItem(`${SAVE_SLOT_PREFIX}${slotNum}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && parsed.story ? parsed : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+function writeSaveSlot(slotNum: number) {
+  if (!RT.story) return;
+  const zNow = typeof getZoneAtT === 'function' && RT.car?.curRoadFrame
+    ? getZoneAtT(RT.car.curRoadFrame.t ?? 0)?.name
+    : undefined;
+  const payload: SaveSlotSnapshot = {
+    version: 1,
+    savedAt: new Date().toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' }),
+    stageNum: Math.max(1, Math.min(7, RT.story.unlockedStage || 1)),
+    zoneLabel: zNow || (RT.activeOuterSectorKey ? `Sektor ${RT.activeOuterSectorKey}` : 'Jalur Selatan'),
+    story: JSON.parse(JSON.stringify(RT.story)),
+    car: { x: RT.car.x, y: RT.car.y, z: RT.car.z, heading: RT.car.heading },
+    player: { x: RT.player.x, y: RT.player.y, z: RT.player.z, yaw: RT.player.yaw, onFoot: !!RT.player.onFoot },
+    timeIdx: RT.timeIdx ?? 3
+  };
+  try {
+    window.localStorage?.setItem(`${SAVE_SLOT_PREFIX}${slotNum}`, JSON.stringify(payload));
+    RT.hooks.showToast(`💾 Progres disimpan ke Slot ${slotNum}!`);
+  } catch (_) {
+    RT.hooks.showToast('⚠️ Gagal menyimpan ke penyimpanan browser.');
+  }
+  renderSaveSlotsList();
+}
+
+function applySaveSlotAndPlay(slotNum: number) {
+  const snap = readSaveSlot(slotNum);
+  if (!snap || !RT.story) return;
+  document.getElementById('save-modal')?.classList.remove('open');
+  _saveOpenedFromOverlay = false;
+
+  if (window.__GAME_SECTOR_SYS) window.__GAME_SECTOR_SYS.unloadActiveOuterSector();
+  clearCombatZombies();
+  syncPovCarriedMesh(null);
+
+  Object.assign(RT.story, snap.story);
+  RT.story.finished = false;
+  if (snap.car) {
+    RT.car.x = snap.car.x; RT.car.y = snap.car.y; RT.car.z = snap.car.z;
+    RT.car.heading = snap.car.heading; RT.car.speed = 0; RT.car.knockVx = 0; RT.car.knockVz = 0;
+  }
+  if (snap.player) {
+    RT.player.x = snap.player.x; RT.player.y = snap.player.y; RT.player.z = snap.player.z;
+    RT.player.yaw = snap.player.yaw;
+    if (snap.player.onFoot && !RT.player.onFoot) exitCarToFoot();
+    else if (!snap.player.onFoot && RT.player.onFoot) enterCarFromFoot();
+  }
+  applyTimePreset(typeof snap.timeIdx === 'number' ? snap.timeIdx : 3);
+  setRain(RT.story.weatherMode === 'rain' || RT.story.weatherMode === 'storm', RT.story.weatherMode === 'storm');
+  const nearCar = findClosestRoadFrameAny(RT.car.x, RT.car.z);
+  const sec = nearCar?.frame ? Math.min(NUM_SECTORS - 1, Math.floor((nearCar.frame.t ?? 0) * NUM_SECTORS)) : 0;
+  updateSectorVisibility(RT.car.x, RT.car.z, sec, 340);
+  updateStoryUI();
+  RT.introPlayed = true;
+  RT.hooks.startOrResumeGame?.();
+  RT.hooks.showToast(`📂 Slot ${slotNum} dimuat (Stage ${snap.stageNum})!`);
+}
+
+function renderSaveSlotsList() {
+  const wrap = document.getElementById('save-slots-list');
+  const hintEl = document.getElementById('save-modal-hint');
+  if (!wrap) return;
+  if (hintEl) {
+    hintEl.textContent = RT.gameStarted
+      ? 'Simpan progres permainan saat ini ke slot atau muat kembali perjalanan yang pernah disimpan.'
+      : 'Pilih slot tersimpan untuk langsung melanjutkan permainan, atau mulai permainan baru untuk menyimpan progres.';
+  }
+  wrap.innerHTML = '';
+  for (let slot = 1; slot <= 3; slot++) {
+    const data = readSaveSlot(slot);
+    const row = document.createElement('div');
+    row.className = `save-slot-row${data ? '' : ' empty'}`;
+    const meta = document.createElement('div');
+    meta.className = 'save-slot-meta';
+    if (data) {
+      const s = data.story || {};
+      meta.innerHTML = `<strong>Slot ${slot} — Stage ${data.stageNum} (${escapeDocHtml(data.zoneLabel)})</strong><span>❤️ ${Math.round(s.hp ?? 100)}% &bull; ⛽ ${Math.round(s.fuel ?? 100)}% &bull; 🔎 Bukti ${s.cluesFound ?? 0}/6 &bull; ${escapeDocHtml(data.savedAt)}</span>`;
+    } else {
+      meta.innerHTML = `<strong>Slot ${slot} — Kosong</strong><span>Belum ada data perjalanan yang tersimpan di slot ini.</span>`;
+    }
+    const actions = document.createElement('div');
+    actions.className = 'save-slot-actions';
+    if (data) {
+      const loadBtn = document.createElement('button');
+      loadBtn.type = 'button';
+      loadBtn.className = 'save-act-btn';
+      loadBtn.textContent = 'Muat Data';
+      loadBtn.addEventListener('click', () => applySaveSlotAndPlay(slot));
+      actions.appendChild(loadBtn);
+    }
+    if (RT.gameStarted) {
+      const saveBtn = document.createElement('button');
+      saveBtn.type = 'button';
+      saveBtn.className = 'save-act-btn secondary';
+      saveBtn.textContent = data ? 'Timpa Slot' : 'Simpan Di Sini';
+      saveBtn.addEventListener('click', () => writeSaveSlot(slot));
+      actions.appendChild(saveBtn);
+    }
+    if (data) {
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'save-act-btn secondary danger';
+      delBtn.textContent = 'Hapus';
+      delBtn.addEventListener('click', () => {
+        try { window.localStorage?.removeItem(`${SAVE_SLOT_PREFIX}${slot}`); } catch (_) {}
+        renderSaveSlotsList();
+      });
+      actions.appendChild(delBtn);
+    }
+    row.append(meta, actions);
+    wrap.appendChild(row);
+  }
+}
+
+let _saveOpenedFromOverlay = false;
+export function openSaveModal(fromOverlay = false) {
+  _saveOpenedFromOverlay = fromOverlay;
+  if (fromOverlay) document.getElementById('overlay')?.classList.add('hidden');
+  mapModal.classList.remove('open');
+  modeModal.classList.remove('open');
+  document.getElementById('about-modal')?.classList.remove('open');
+  renderSaveSlotsList();
+  document.getElementById('save-modal')?.classList.add('open');
+  updatePauseState();
+}
+export function closeSaveModal() {
+  document.getElementById('save-modal')?.classList.remove('open');
+  if (_saveOpenedFromOverlay || !RT.gameStarted) {
+    document.getElementById('overlay')?.classList.remove('hidden');
+  }
+  _saveOpenedFromOverlay = false;
+  updatePauseState();
+}
+
+let _aboutOpenedFromOverlay = false;
+export function openAboutModal(fromOverlay = false) {
+  _aboutOpenedFromOverlay = fromOverlay;
+  if (fromOverlay) document.getElementById('overlay')?.classList.add('hidden');
+  mapModal.classList.remove('open');
+  modeModal.classList.remove('open');
+  document.getElementById('save-modal')?.classList.remove('open');
+  document.getElementById('about-modal')?.classList.add('open');
+  updatePauseState();
+}
+export function closeAboutModal() {
+  document.getElementById('about-modal')?.classList.remove('open');
+  if (_aboutOpenedFromOverlay || !RT.gameStarted) {
+    document.getElementById('overlay')?.classList.remove('hidden');
+  }
+  _aboutOpenedFromOverlay = false;
+  updatePauseState();
+}
+
+document.getElementById('btn-overlay-saves')?.addEventListener('click', () => openSaveModal(true));
+document.getElementById('btn-close-saves')?.addEventListener('click', closeSaveModal);
+document.getElementById('btn-overlay-about')?.addEventListener('click', () => openAboutModal(true));
+document.getElementById('btn-close-about')?.addEventListener('click', closeAboutModal);
+
+let _entitiesOpenedFromOverlay = false;
+export function openEntitiesViewer(fromOverlay = false) {
+  _entitiesOpenedFromOverlay = fromOverlay;
+  if (fromOverlay) document.getElementById('overlay')?.classList.add('hidden');
+  toggleEntitiesModal(true, updatePauseState);
+  checkOrientationHint();
+}
+export function closeEntitiesViewer() {
+  toggleEntitiesModal(false, updatePauseState);
+  if (_entitiesOpenedFromOverlay && !RT.gameStarted) {
+    document.getElementById('overlay')?.classList.remove('hidden');
+  }
+  _entitiesOpenedFromOverlay = false;
+  updatePauseState();
+  checkOrientationHint();
+}
+document.getElementById('btn-close-entities')?.addEventListener('click', closeEntitiesViewer);
+document.getElementById('btn-overlay-entities')?.addEventListener('click', () => openEntitiesViewer(true));
+document.getElementById('tile-open-entities')?.addEventListener('click', () => openEntitiesViewer(false));
 
 
 

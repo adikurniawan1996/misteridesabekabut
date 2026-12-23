@@ -1127,6 +1127,50 @@ export class SoundEngine {
       thump.start(now); thump.stop(now + 0.16);
     } catch (_) {}
   }
+  playShotgunBlast() {
+    if (!this.started || !this.ctx || !this.enabled) return;
+    try {
+      const now = this.ctx.currentTime;
+      const len = Math.floor(this.ctx.sampleRate * 0.42);
+      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        const env = Math.exp(-i / (this.ctx.sampleRate * 0.068));
+        data[i] = (Math.random() * 2 - 1) * env;
+      }
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      const lp = this.ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(1650, now);
+      lp.frequency.exponentialRampToValueAtTime(140, now + 0.36);
+      const ng = this.ctx.createGain();
+      ng.gain.setValueAtTime(0.95, now);
+      ng.gain.exponentialRampToValueAtTime(0.001, now + 0.40);
+      src.connect(lp); lp.connect(ng); ng.connect(this.masterGain);
+      src.start(now);
+
+      const sub = this.ctx.createOscillator(), sg = this.ctx.createGain();
+      sub.type = 'triangle';
+      sub.frequency.setValueAtTime(130, now);
+      sub.frequency.exponentialRampToValueAtTime(28, now + 0.24);
+      sg.gain.setValueAtTime(0.78, now);
+      sg.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+      sub.connect(sg); sg.connect(this.masterGain);
+      sub.start(now); sub.stop(now + 0.26);
+
+      // Pump-action rack click-clack ~0.48s after blast
+      const rack = this.ctx.createOscillator(), rg = this.ctx.createGain();
+      rack.type = 'square';
+      rack.frequency.setValueAtTime(680, now + 0.46);
+      rack.frequency.setValueAtTime(920, now + 0.56);
+      rg.gain.setValueAtTime(0.0001, now);
+      rg.gain.setValueAtTime(0.11, now + 0.46);
+      rg.gain.exponentialRampToValueAtTime(0.001, now + 0.64);
+      rack.connect(rg); rg.connect(this.masterGain);
+      rack.start(now + 0.45); rack.stop(now + 0.65);
+    } catch (_) {}
+  }
   playEmptyClick() {
     if (!this.started || !this.ctx || !this.enabled) return;
     try {

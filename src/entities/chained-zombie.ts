@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import type { ZombieVisualRig } from './zombie-types';
+import { buildHumanoidRig, createWoundChainTexture } from './HumanoidRig';
+import { animateEntity } from './RigAnimator';
 import {
   enableHierarchyShadows,
   getSharedContactShadowGeo,
   getSharedContactShadowTexture,
   isMobileDevice
-} from '../../core/textures';
+} from '../core/textures';
 
 let torsoTex: THREE.CanvasTexture | null = null;
 let torsoBumpTex: THREE.CanvasTexture | null = null;
@@ -132,32 +134,28 @@ function ensureChainedTextures() {
     fctx.fillRect(x, y, w, h);
   }
 
-  // Woven linen gauze mesh threads
-  fctx.strokeStyle = 'rgba(54, 46, 36, 0.22)';
-  fctx.lineWidth = 1;
-  fbctx.strokeStyle = 'rgba(195, 195, 195, 0.28)';
-  fbctx.lineWidth = 1;
-  for (let g = 0; g < 256; g += 5) {
-    fctx.beginPath(); fctx.moveTo(0, g); fctx.lineTo(256, g); fctx.stroke();
-    fctx.beginPath(); fctx.moveTo(g, 0); fctx.lineTo(g, 256); fctx.stroke();
-    fbctx.beginPath(); fbctx.moveTo(0, g); fbctx.lineTo(256, g); fbctx.stroke();
+  // Organic coarse gauze fibers (no straight horizontal grid lines!)
+  for (let i = 0; i < 650; i++) {
+    const x = rng() * 256, y = rng() * 256;
+    const w = 2 + rng() * 10, h = 1.5 + rng() * 5;
+    fctx.fillStyle = rng() > 0.48 ? 'rgba(52, 44, 34, 0.24)' : 'rgba(148, 138, 118, 0.16)';
+    fctx.fillRect(x, y, w, h);
+    fbctx.fillStyle = rng() > 0.5 ? 'rgba(42, 42, 42, 0.40)' : 'rgba(212, 212, 212, 0.30)';
+    fbctx.fillRect(x, y, w, h);
   }
 
-  // Overlapping diagonal cloth strip borders & fold shadows
-  for (let s = -40; s < 290; s += 26) {
-    fctx.strokeStyle = 'rgba(28, 22, 16, 0.56)';
-    fctx.lineWidth = 3;
-    fctx.beginPath(); fctx.moveTo(0, s); fctx.lineTo(256, s + 28); fctx.stroke();
-    fctx.strokeStyle = 'rgba(146, 136, 114, 0.35)';
-    fctx.lineWidth = 2;
-    fctx.beginPath(); fctx.moveTo(0, s + 3); fctx.lineTo(256, s + 31); fctx.stroke();
+  // Irregular curved wrap fold wisps
+  for (let k = 0; k < 20; k++) {
+    const y0 = rng() * 256;
+    const dy = (rng() - 0.5) * 44;
+    const cy = (y0 + y0 + dy) * 0.5 + (rng() - 0.5) * 20;
+    fctx.strokeStyle = 'rgba(28, 22, 16, 0.46)';
+    fctx.lineWidth = 2.2 + rng() * 2;
+    fctx.beginPath(); fctx.moveTo(0, y0); fctx.quadraticCurveTo(128, cy, 256, y0 + dy); fctx.stroke();
 
-    fbctx.strokeStyle = '#383838';
-    fbctx.lineWidth = 3.5;
-    fbctx.beginPath(); fbctx.moveTo(0, s); fbctx.lineTo(256, s + 28); fbctx.stroke();
-    fbctx.strokeStyle = '#d4d4d4';
-    fbctx.lineWidth = 2.5;
-    fbctx.beginPath(); fbctx.moveTo(0, s + 4); fbctx.lineTo(256, s + 32); fbctx.stroke();
+    fbctx.strokeStyle = 'rgba(24, 24, 24, 0.65)';
+    fbctx.lineWidth = 2.8 + rng() * 2;
+    fbctx.beginPath(); fbctx.moveTo(0, y0); fbctx.quadraticCurveTo(128, cy, 256, y0 + dy); fbctx.stroke();
   }
 
   // Soaked dark dried blood blotches bleeding through gauze around eyes, nose & mouth
@@ -438,216 +436,214 @@ function addChainTorsoWrap(
   parent.add(inst);
 }
 
-/** Builds a completely armless, hunched, chain-bound, mangled zombie visual rig. */
+let chainedForearmFade: { map: THREE.CanvasTexture; bumpMap: THREE.CanvasTexture } | null = null;
+let chainedLegFade: { map: THREE.CanvasTexture; bumpMap: THREE.CanvasTexture } | null = null;
+let chainedRagTex: { map: THREE.CanvasTexture; bumpMap: THREE.CanvasTexture } | null = null;
+
+/** Builds an articulated, lean, chain-shackled zombie rig (1.88m) — ONLY entity using createWoundChainTexture(). */
 export function buildChainedZombieVisual(scale = 1.0): ZombieVisualRig {
   ensureChainedTextures();
-  const group = new THREE.Group();
-  if (scale !== 1.0) group.scale.setScalar(scale);
+  if (!chainedForearmFade) {
+    chainedForearmFade = createWoundChainTexture('#5a5045', '#421111', 88412);
+    chainedLegFade = createWoundChainTexture('#2e2c28', '#330c0e', 88423);
+    chainedRagTex = createWoundChainTexture('#463d34', '#3d0b0d', 88435);
+  }
 
   const fleshMat = new THREE.MeshStandardMaterial({
-    map: torsoTex,
-    bumpMap: torsoBumpTex,
-    bumpScale: 0.045,
-    roughnessMap: roughTex,
-    roughness: 0.86,
-    metalness: 0.02,
+    map: chainedRagTex!.map,
+    bumpMap: chainedRagTex!.bumpMap,
+    bumpScale: 0.03,
+    color: 0xffffff,
+    roughness: 0.92,
+    metalness: 0.0,
+    envMapIntensity: 0.01
+  });
+  const forearmMat = new THREE.MeshStandardMaterial({
+    map: chainedForearmFade!.map,
+    bumpMap: chainedForearmFade!.bumpMap,
+    bumpScale: 0.03,
+    color: 0xffffff,
+    roughness: 0.92,
+    metalness: 0.0,
     envMapIntensity: 0.01
   });
   const goreMat = new THREE.MeshStandardMaterial({
-    color: 0x3b0508,
+    color: new THREE.Color(0x3b0d0f).convertSRGBToLinear(),
     bumpMap: torsoBumpTex,
-    bumpScale: 0.035,
-    roughness: 0.48,
-    metalness: 0.04,
-    envMapIntensity: 0.01
-  });
-  const boneMat = new THREE.MeshStandardMaterial({
-    color: 0x8d8272,
-    roughness: 0.88,
+    bumpScale: 0.03,
+    roughness: 0.92,
+    metalness: 0.0,
     envMapIntensity: 0.01
   });
   const bandageMat = new THREE.MeshStandardMaterial({
     map: bandageTex,
     bumpMap: bandageBumpTex,
     bumpScale: 0.028,
-    roughness: 0.94,
+    color: 0xd8cfc2,
+    roughness: 0.92,
     metalness: 0.0,
     side: THREE.DoubleSide,
     envMapIntensity: 0.01
   });
   const bandageBloodyMat = new THREE.MeshStandardMaterial({
-    color: 0x4b1817,
+    color: new THREE.Color(0x4b1817).convertSRGBToLinear(),
     map: bandageTex,
     bumpMap: bandageBumpTex,
-    bumpScale: 0.032,
-    roughness: 0.88,
+    bumpScale: 0.028,
+    roughness: 0.92,
+    metalness: 0.0,
     side: THREE.DoubleSide,
     envMapIntensity: 0.01
   });
   const pantsMat = new THREE.MeshStandardMaterial({
-    map: pantsTex,
-    bumpMap: pantsBumpTex,
-    bumpScale: 0.038,
-    roughness: 0.96,
+    map: chainedLegFade!.map,
+    bumpMap: chainedLegFade!.bumpMap,
+    bumpScale: 0.03,
+    color: 0xffffff,
+    roughness: 0.92,
+    metalness: 0.0,
     envMapIntensity: 0.01
+  });
+  const bootMat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(0x1e1915).convertSRGBToLinear(),
+    bumpMap: chainedLegFade!.bumpMap,
+    bumpScale: 0.03,
+    roughness: 0.92,
+    metalness: 0.0
   });
   const chainMat = new THREE.MeshStandardMaterial({
     map: chainTex,
     bumpMap: torsoBumpTex,
     bumpScale: 0.008,
     roughness: 0.72,
-    metalness: 0.52,
+    metalness: 0.56,
     envMapIntensity: 0.04
   });
 
-  // Legs aligned so bottom of foot sole sits flush at y = 0.00 (no ground sinking!)
-  const hipY = 0.92;
-  const thighGeo = createRaggedLimbGeo(0.118, 0.088, 0.48);
-  const calfGeo = createRaggedLimbGeo(0.086, 0.058, 0.46);
-  const footGeo = new THREE.CapsuleGeometry(0.058, 0.14, 6, 10);
-
-  const makeLeg = (sx: number) => {
-    const legG = new THREE.Group();
-    legG.position.set(sx, hipY, 0);
-    const thigh = new THREE.Mesh(thighGeo, pantsMat);
-    thigh.position.y = -0.22; legG.add(thigh);
-
-    const kneeG = new THREE.Group();
-    kneeG.position.set(0, -0.44, 0);
-    const shin = new THREE.Mesh(calfGeo, pantsMat);
-    shin.position.y = -0.20; kneeG.add(shin);
-    // Ragged frayed trouser cuff flaps around shin/ankle
-    for (let f = 0; f < 4; f++) {
-      const a = (f / 4) * Math.PI * 2 + sx;
-      const flap = new THREE.Mesh(new THREE.PlaneGeometry(0.075, 0.15), pantsMat);
-      flap.position.set(Math.cos(a) * 0.075, -0.30, Math.sin(a) * 0.075);
-      flap.rotation.y = -a + Math.PI * 0.5;
-      flap.rotation.x = 0.18;
-      kneeG.add(flap);
+  // Slightly thin & hunched 1.88m proportions (wound/chain texture applied directly on torso mesh, zero barrel garment)
+  const rig = buildHumanoidRig({
+    height: 1.88,
+    shoulderWidth: 0.40,
+    hipWidth: 0.195,
+    armScale: 1.0,
+    legScale: 0.98,
+    hunchAngle: 0.16,
+    torsoWidth: 0.195,
+    waistWidth: 0.15,
+    torsoDepthScale: 0.64,
+    armThickness: 0.82,
+    legThickness: 0.86,
+    handScale: 0.92,
+    headScale: [0.88, 1.10, 0.94],
+    materials: {
+      skin: forearmMat,
+      torso: fleshMat,
+      forearm: forearmMat,
+      pants: pantsMat,
+      boots: bootMat,
+      head: bandageMat,
+      neck: fleshMat
     }
-    const foot = new THREE.Mesh(footGeo, fleshMat);
-    foot.rotation.x = Math.PI * 0.5;
-    foot.position.set(0, -0.42, 0.06); kneeG.add(foot);
-    legG.add(kneeG);
-    return { legG, kneeG };
-  };
-  const { legG: legL, kneeG: kneeL } = makeLeg(-0.15);
-  const { legG: legR, kneeG: kneeR } = makeLeg(0.15);
-  group.add(legL, legR);
+  });
 
-  const pelvis = new THREE.Mesh(createRaggedLimbGeo(0.19, 0.21, 0.18), pantsMat);
-  pelvis.scale.set(1.25, 1.0, 0.72);
-  pelvis.position.set(0, hipY, 0);
-  group.add(pelvis);
+  const group = rig.root;
+  if (scale !== 1.0) group.scale.setScalar(scale);
 
-  const torsoPivot = new THREE.Group();
-  torsoPivot.position.set(0, hipY, 0);
-  group.add(torsoPivot);
+  // Exposed decayed wound stripe on torso chest
+  const ribWound = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.14, 0.12, 0.24, 8, 1, true, -0.55, 1.10),
+    goreMat
+  );
+  ribWound.scale.set(1.0, 1.0, 0.70);
+  ribWound.position.set(0.02, 0.36, 0.025);
+  rig.spine.add(ribWound);
 
-  const torsoMesh = new THREE.Mesh(createSculptedTorsoGeo(), fleshMat);
-  torsoMesh.position.y = 0.45;
-  torsoPivot.add(torsoMesh);
-
-  // Anatomical downward-sloping shoulder deltoids + short severed upper-arm stumps (no circular sphere blobs!)
-  const stumpGeo = createRaggedLimbGeo(0.068, 0.044, 0.18);
-  for (const sx of [-1, 1]) {
-    const shGrp = new THREE.Group();
-    shGrp.position.set(sx * 0.215, 0.72, 0.02);
-    shGrp.rotation.set(0.18, 0, sx * 0.36);
-
-    const upperArm = new THREE.Mesh(stumpGeo, fleshMat);
-    upperArm.position.y = -0.06;
-    shGrp.add(upperArm);
-
-    const stumpCap = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.036, 0.035, 9), goreMat);
-    stumpCap.position.y = -0.15;
-    shGrp.add(stumpCap);
-
-    const boneTip = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.019, 0.045, 7), boneMat);
-    boneTip.position.set(sx * 0.008, -0.17, 0);
-    shGrp.add(boneTip);
-
-    torsoPivot.add(shGrp);
-  }
-
-  // Realistic slim interlocking dark rusted iron chains hugging the torso & waist (NO huge donut rings!)
+  // Realistic slim interlocking dark rusted iron chains hugging the torso & waist
   const chainLinkGeo = createChainLinkGeo(0.011, 0.0095, 0.0046);
-  addChainTorsoWrap(torsoPivot, 0.59, 0.11, 0.35, chainLinkGeo, chainMat);
-  addChainTorsoWrap(torsoPivot, 0.44, -0.10, -0.25, chainLinkGeo, chainMat);
-  addChainTorsoWrap(torsoPivot, 0.21, 0.03, 0.10, chainLinkGeo, chainMat);
+  addChainTorsoWrap(rig.spine, 0.44, 0.09, 0.32, chainLinkGeo, chainMat);
+  addChainTorsoWrap(rig.spine, 0.30, -0.09, -0.22, chainLinkGeo, chainMat);
+  addChainTorsoWrap(rig.spine, 0.12, 0.03, 0.10, chainLinkGeo, chainMat);
 
-  // Compact rusted iron padlock hooked at waist + slim dangling chain tail
-  const lockHook = sampleTorsoRingPoint(0.21, Math.PI * 0.5 - 0.32);
+  // Rusted iron shackles & dangling chains at BOTH wrists and shoulders
+  const hangingChains: Array<{ grp: THREE.Group; shoulder: THREE.Group; elbow?: THREE.Group; wrist?: THREE.Group }> = [];
+  const attachHangingChain = (pivot: THREE.Group, yOffset: number, links: number, shackleR: number, chainMeta?: { shoulder: THREE.Group; elbow?: THREE.Group; wrist?: THREE.Group }) => {
+    const cuff = new THREE.Mesh(new THREE.TorusGeometry(shackleR, 0.011, 6, 14), chainMat);
+    cuff.rotation.x = Math.PI * 0.5;
+    cuff.position.y = yOffset;
+    pivot.add(cuff);
+
+    const chainGrp = new THREE.Group();
+    chainGrp.position.set(0, yOffset - 0.01, shackleR * 0.9);
+    for (let li = 0; li < links; li++) {
+      const link = new THREE.Mesh(chainLinkGeo, chainMat);
+      link.rotation.z = Math.PI * 0.5;
+      link.rotation.y = li % 2 === 0 ? 0.15 : Math.PI * 0.5 + 0.15;
+      link.position.y = -li * 0.026;
+      chainGrp.add(link);
+    }
+    pivot.add(chainGrp);
+    if (chainMeta) hangingChains.push({ grp: chainGrp, ...chainMeta });
+  };
+  attachHangingChain(rig.leftWrist, 0.01, 6, 0.048, { shoulder: rig.leftShoulder, elbow: rig.leftElbow, wrist: rig.leftWrist });
+  attachHangingChain(rig.rightWrist, 0.01, 7, 0.048, { shoulder: rig.rightShoulder, elbow: rig.rightElbow, wrist: rig.rightWrist });
+  attachHangingChain(rig.leftShoulder, -0.04, 4, 0.068, { shoulder: rig.leftShoulder });
+  attachHangingChain(rig.rightShoulder, -0.04, 4, 0.068, { shoulder: rig.rightShoulder });
+
+  // Compact rusted iron padlock & dangling waist tail
+  const lockHook = sampleTorsoRingPoint(0.14, Math.PI * 0.5 - 0.32);
   const lockGrp = new THREE.Group();
-  lockGrp.position.set(lockHook.x, lockHook.y - 0.025, lockHook.z + 0.018);
-  const padlockBody = new THREE.Mesh(new THREE.BoxGeometry(0.056, 0.068, 0.024), chainMat);
+  lockGrp.position.set(lockHook.x, lockHook.y - 0.02, lockHook.z + 0.016);
+  const padlockBody = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.030, 0.062, 6), chainMat);
+  padlockBody.scale.set(1.0, 1.0, 0.55);
   lockGrp.add(padlockBody);
-  const padlockShackle = new THREE.Mesh(new THREE.TorusGeometry(0.018, 0.005, 6, 12, Math.PI), chainMat);
-  padlockShackle.position.y = 0.032;
+  const padlockShackle = new THREE.Mesh(new THREE.TorusGeometry(0.017, 0.005, 6, 12, Math.PI), chainMat);
+  padlockShackle.position.y = 0.030;
   lockGrp.add(padlockShackle);
-  torsoPivot.add(lockGrp);
+  rig.spine.add(lockGrp);
 
-  const tailAnchor = sampleTorsoRingPoint(0.20, Math.PI * 0.5 + 0.48);
+  const tailAnchor = sampleTorsoRingPoint(0.12, Math.PI * 0.5 + 0.48);
   const chainTail = new THREE.Group();
-  chainTail.position.set(tailAnchor.x, tailAnchor.y - 0.015, tailAnchor.z + 0.01);
-  for (let li = 0; li < 9; li++) {
+  chainTail.position.set(tailAnchor.x, tailAnchor.y - 0.01, tailAnchor.z + 0.01);
+  for (let li = 0; li < 8; li++) {
     const link = new THREE.Mesh(chainLinkGeo, chainMat);
     link.rotation.z = Math.PI * 0.5;
     link.position.y = -li * 0.028;
     link.rotation.y = li % 2 === 0 ? 0.1 : Math.PI * 0.5 + 0.1;
     chainTail.add(link);
   }
-  torsoPivot.add(chainTail);
+  rig.spine.add(chainTail);
 
-  const woundLayer = new THREE.Group();
-  torsoPivot.add(woundLayer);
-
-  // Hunched sunken head wrapped completely in layered dirty bloody bandages
-  const headPivot = new THREE.Group();
-  headPivot.position.set(0, 0.85, 0.07);
-  const neck = new THREE.Mesh(createRaggedLimbGeo(0.082, 0.115, 0.11), fleshMat);
-  neck.position.y = 0.03;
-  neck.rotation.x = 0.24;
-  headPivot.add(neck);
-
-  const headMesh = new THREE.Mesh(createSculptedHeadGeo(), bandageMat);
-  headMesh.position.set(0, 0.20, 0.03);
-  headPivot.add(headMesh);
-
-  // Layered 3D overlapping diagonal bandage wraps across forehead, eyes, cheeks & jaw + loose torn gauze ends
-  const wrapSpecs: Array<[number, number, number, number, number, number, boolean]> = [
-    [0.245, 0.028, 0.048, 0.118, 0.18, -0.14, false],
-    [0.205, 0.032, 0.052, 0.122, -0.16, 0.12, true],
-    [0.160, 0.032, 0.046, 0.116, 0.22, 0.09, true],
-    [0.115, 0.036, 0.044, 0.102, -0.12, -0.18, false],
-    [0.290, 0.028, 0.044, 0.108, 0.28, 0.20, false]
+  // Layered tilted blood-stained bandage rings + open-ended cloth strips around head
+  const wrapSpecs: Array<[number, number, number, number, number, boolean]> = [
+    [0.14, 0.01, 0.116, Math.PI * 0.5 + 0.18, -0.14, false],
+    [0.10, 0.01, 0.120, Math.PI * 0.5 - 0.16, 0.12, true],
+    [0.06, 0.01, 0.114, Math.PI * 0.5 + 0.22, 0.09, true],
+    [0.18, 0.01, 0.106, Math.PI * 0.5 + 0.28, 0.20, false]
   ];
-  for (const [wy, wz, bh, rad, rx, rz, bloody] of wrapSpecs) {
-    const strip = new THREE.Mesh(
-      new THREE.CylinderGeometry(rad, rad * 0.98, bh, 18, 1, true),
+  for (const [wy, wz, rad, rx, rz, bloody] of wrapSpecs) {
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(rad, 0.018, 6, 14),
       bloody ? bandageBloodyMat : bandageMat
     );
-    strip.scale.set(0.92, 1.0, 1.24);
-    strip.position.set(0, wy, wz);
-    strip.rotation.set(rx, 0, rz);
-    headPivot.add(strip);
+    ring.scale.set(0.92, 1.12, 1.0);
+    ring.position.set(0, wy, wz);
+    ring.rotation.set(rx, 0, rz);
+    rig.head.add(ring);
   }
-  // Loose tattered gauze tail strips dangling along jaw & cheek
-  const looseTailL = new THREE.Mesh(new THREE.PlaneGeometry(0.036, 0.16), bandageMat);
-  looseTailL.position.set(-0.105, 0.10, 0.04);
+  const looseTailL = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.010, 0.15, 5, 1, true), bandageMat);
+  looseTailL.scale.set(1.2, 1.0, 0.25);
+  looseTailL.position.set(-0.095, 0.02, 0.02);
   looseTailL.rotation.set(0.18, -0.35, -0.22);
-  headPivot.add(looseTailL);
+  rig.head.add(looseTailL);
 
-  const looseTailR = new THREE.Mesh(new THREE.PlaneGeometry(0.032, 0.13), bandageBloodyMat);
-  looseTailR.position.set(0.095, 0.11, -0.02);
+  const looseTailR = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.009, 0.13, 5, 1, true), bandageBloodyMat);
+  looseTailR.scale.set(1.2, 1.0, 0.25);
+  looseTailR.position.set(0.090, 0.03, -0.02);
   looseTailR.rotation.set(-0.14, 0.42, 0.28);
-  headPivot.add(looseTailR);
-
-  torsoPivot.add(headPivot);
+  rig.head.add(looseTailR);
 
   enableHierarchyShadows(group, isMobileDevice);
 
-  // Soft directional contact & cast ground shadow under zombie feet (never clips below terrain/asphalt)
   const groundShadowMat = new THREE.MeshBasicMaterial({
     map: getSharedContactShadowTexture(),
     transparent: true,
@@ -664,22 +660,42 @@ export function buildChainedZombieVisual(scale = 1.0): ZombieVisualRig {
   groundShadow.userData.isContactShadow = true;
   group.add(groundShadow);
 
+  animateEntity(rig, 0, 0, 'walkZombieLimp');
+
+  const onCustomUpdate = (_dt: number, time: number, isWalking: boolean) => {
+    animateEntity(rig, time, isWalking ? 1.0 : 0, 'walkZombieLimp');
+    // Gravity-plumb chains hang vertically down from spine & bent wrists with gentle sway
+    const swayZ = isWalking ? Math.sin(time * 4.0) * 0.14 : Math.sin(time * 1.5) * 0.04;
+    chainTail.rotation.x = -rig.spine.rotation.x;
+    chainTail.rotation.z = -rig.spine.rotation.z + swayZ;
+    for (const hc of hangingChains) {
+      const sumX = rig.spine.rotation.x + hc.shoulder.rotation.x + (hc.elbow?.rotation.x || 0) + (hc.wrist?.rotation.x || 0);
+      hc.grp.rotation.x = -sumX;
+      hc.grp.rotation.z = -rig.spine.rotation.z + swayZ * 0.6;
+    }
+  };
+
   return {
     variant: 'chained-armless',
     group,
-    torsoPivot,
-    headPivot,
-    legL,
-    legR,
-    kneeL,
-    kneeR,
+    torsoPivot: rig.spine,
+    headPivot: rig.head,
+    legL: rig.leftHip,
+    legR: rig.rightHip,
+    kneeL: rig.leftKnee,
+    kneeR: rig.rightKnee,
+    armL: rig.leftShoulder,
+    armR: rig.rightShoulder,
     groundShadow,
     groundShadowMat,
     chainTail,
-    woundLayer,
-    torsoHalfW: 0.29,
-    torsoHalfD: 0.185,
-    headThresholdY: 1.56 * scale,
-    totalHeight: 2.00 * scale
+    woundLayer: rig.woundLayer,
+    humanoidRig: rig,
+    animPreset: 'walkZombieLimp',
+    onCustomUpdate,
+    torsoHalfW: rig.torsoHalfW,
+    torsoHalfD: rig.torsoHalfD,
+    headThresholdY: rig.headThresholdY * scale,
+    totalHeight: 1.88 * scale
   };
 }

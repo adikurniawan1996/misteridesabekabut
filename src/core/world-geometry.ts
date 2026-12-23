@@ -10,6 +10,67 @@ import {
   createColonialWindowAssembly,
   pickColonialTone
 } from '../assets/buildings/colonial-doors-windows';
+import {
+  buildVillagerVisual,
+  createLurikClothTexture,
+  createMbahFaceTexture,
+  sharedNpcFaceMat,
+  sharedNpcFaceTex,
+  sharedNpcHairMat,
+  sharedNpcSkinMat
+} from '../entities/VillagerNPC';
+import {
+  buildPocongMesh,
+  generatePocongFaceTexture,
+  pocongBaseMat,
+  pocongBodyGeo,
+  pocongEyeColors,
+  pocongEyeGeo,
+  pocongFaceGeo,
+  pocongFaceTexPool,
+  pocongHaloGeo,
+  pocongMouthGeo,
+  pocongPts,
+  pocongRagGeo,
+  pocongRagMatBase,
+  pocongTieGeos,
+  pocongTieMatBase,
+  redGlowCanvas,
+  redGlowTex,
+  rgCtx,
+  rgGrad,
+  setPocongVariant,
+  shroudTex
+} from '../entities/PocongGhost';
+
+export {
+  createMbahFaceTexture,
+  createLurikClothTexture,
+  sharedNpcFaceTex,
+  sharedNpcSkinMat,
+  sharedNpcFaceMat,
+  sharedNpcHairMat,
+  shroudTex,
+  pocongBaseMat,
+  pocongRagMatBase,
+  pocongTieMatBase,
+  generatePocongFaceTexture,
+  pocongFaceTexPool,
+  pocongEyeColors,
+  redGlowCanvas,
+  rgCtx,
+  rgGrad,
+  redGlowTex,
+  pocongPts,
+  pocongBodyGeo,
+  pocongTieGeos,
+  pocongRagGeo,
+  pocongFaceGeo,
+  pocongEyeGeo,
+  pocongHaloGeo,
+  pocongMouthGeo,
+  setPocongVariant
+};
 // =========================================================================
 // 5. PBR MATERIALS & PROCEDURAL WORLD GEOMETRY (ZERO EXTERNAL ASSETS!)
 // =========================================================================
@@ -19,15 +80,21 @@ asphaltTex.normalMap.repeat.set(1, 450);
 asphaltTex.roughnessMap.repeat.set(1, 450);
 
 export const roadMat = new THREE.MeshStandardMaterial({
-  map: asphaltTex.map, normalMap: asphaltTex.normalMap, normalScale: new THREE.Vector2(0.32, 0.32),
-  roughnessMap: asphaltTex.roughnessMap, roughness: 0.52, metalness: 0.07,
+  map: asphaltTex.map, normalMap: asphaltTex.normalMap, normalScale: new THREE.Vector2(0.14, 0.14),
+  roughnessMap: asphaltTex.roughnessMap, roughness: 0.88, metalness: 0.0, envMapIntensity: 0.03,
   polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
 });
 
-export const meadowTex = generateSmoothMeadowTextures(512, maxAniso);
-meadowTex.map.repeat.set(360, 360);
-export const terrainMat = new THREE.MeshLambertMaterial({
+export const meadowTex = generateSmoothMeadowTextures(256, maxAniso);
+meadowTex.map.repeat.set(380, 380);
+meadowTex.bumpMap.repeat.set(380, 380);
+export const terrainMat = new THREE.MeshStandardMaterial({
   map: meadowTex.map,
+  bumpMap: meadowTex.bumpMap,
+  bumpScale: 0.03,
+  roughness: 0.96,
+  metalness: 0.0,
+  envMapIntensity: 0.02,
   vertexColors: true
 });
 
@@ -71,7 +138,15 @@ export const pineCrownLeafMat = tuneFoliageMaterial(new THREE.MeshLambertMateria
 }));
 
 export const grassTuftTex = generateGrassTuftTexture(HD_TEX, maxAniso);
-export const grassTuftMat = new THREE.MeshLambertMaterial({ map: grassTuftTex, alphaTest: 0.36, side: THREE.DoubleSide });
+export const grassTuftMat = tuneFoliageMaterial(new THREE.MeshLambertMaterial({
+  map: grassTuftTex,
+  color: 0x9eb27c,
+  emissive: 0x0d1508,
+  emissiveIntensity: 0.34,
+  alphaTest: 0.5,
+  side: THREE.DoubleSide,
+  vertexColors: true
+}));
 
 export const woodFenceMat = new THREE.MeshLambertMaterial({ map: oakBarkTex.map, color: 0x4b3d30 });
 export const railSteelMat = new THREE.MeshStandardMaterial({ color: 0x909aa3, roughness: 0.38, metalness: 0.80 });
@@ -151,10 +226,12 @@ export function buildRoadShoulderRibbon(framesList, isClosed) {
       const ox = f.x + f.rx * side * outDist, oz = f.z + f.rz * side * outDist;
       pos[b * 3] = ix; pos[b * 3 + 1] = inY; pos[b * 3 + 2] = iz;
       pos[(b + 1) * 3] = ox; pos[(b + 1) * 3 + 1] = outY; pos[(b + 1) * 3 + 2] = oz;
-      uv[b * 2] = ix * 0.11; uv[b * 2 + 1] = iz * 0.11;
-      uv[(b + 1) * 2] = ox * 0.11; uv[(b + 1) * 2 + 1] = oz * 0.11;
-      col[b * 3] = 0.46; col[b * 3 + 1] = 0.56; col[b * 3 + 2] = 0.36;
-      col[(b + 1) * 3] = 0.62; col[(b + 1) * 3 + 1] = 0.80; col[(b + 1) * 3 + 2] = 0.50;
+      uv[b * 2] = ix * 0.135; uv[b * 2 + 1] = iz * 0.135;
+      uv[(b + 1) * 2] = ox * 0.135; uv[(b + 1) * 2 + 1] = oz * 0.135;
+      const nIn = fbm2D(ix * 0.015 + 4.1, iz * 0.015 + 8.3, 3);
+      const nOut = fbm2D(ox * 0.015 + 4.1, oz * 0.015 + 8.3, 3);
+      col[b * 3] = 0.78 + nIn * 0.22; col[b * 3 + 1] = 0.78 + nIn * 0.16; col[b * 3 + 2] = 0.70 + nIn * 0.12;
+      col[(b + 1) * 3] = 0.85 + nOut * 0.25; col[(b + 1) * 3 + 1] = 0.86 + nOut * 0.22; col[(b + 1) * 3 + 2] = 0.76 + nOut * 0.16;
     }
     for (let i = 0; i < n - 1; i++) {
       const f0 = framesList[i % framesList.length];
@@ -789,42 +866,71 @@ let _terStep = 3100 / 300;
     const hy = computeWorldTerrainHeight(wx, wz);
     pos.setY(i, hy);
     _terGridY[i] = hy;
+  }
+  terGeo.computeVertexNormals();
+  const nrm = terGeo.attributes.normal;
+  for (let i = 0; i < pos.count; i++) {
+    const wx = pos.getX(i), wz = pos.getZ(i);
     const near = queryNearestRoad(wx, wz);
     const lakeDist = Math.hypot((wx - LAKE_CENTER_X) / 1.25, wz - LAKE_CENTER_Z);
     const swampDist = Math.hypot((wx - SWAMP_CENTER_X) / 1.45, wz - SWAMP_CENTER_Z);
-    let r = 0.68, g = 0.84, b = 0.56;
-    if (lakeDist < 126) { r = 0.62; g = 0.56; b = 0.42; }
-    else if (swampDist < 165) { r = 0.34; g = 0.44; b = 0.30; }
+
+    // Multi-scale irregular world-space patches that completely break tile repetition on broad hills
+    const patchBig = fbm2D(wx * 0.011 + 2.3, wz * 0.011 + 5.7, 3);
+    const patchMid = fbm2D(wx * 0.033 + 11.1, wz * 0.033 + 8.4, 2);
+    const soilMix = Math.max(0, Math.min(1, (0.48 - patchBig) * 2.1 + (0.44 - patchMid) * 0.7));
+    const slope = Math.max(0, Math.min(1, 1.0 - nrm.getY(i)));
+
+    // Base neutral moss-olive tint multiplying #2e3823..#3b3224 seamless ground texture
+    let r = 0.82 + patchBig * 0.24 + (patchMid - 0.5) * 0.14;
+    let g = 0.90 + patchBig * 0.20 + (patchMid - 0.5) * 0.12;
+    let b = 0.76 + patchBig * 0.18 + (patchMid - 0.5) * 0.10;
+
+    // Warm earthy brown patches across valleys & mounds
+    if (soilMix > 0) {
+      const s = soilMix * 0.62;
+      r = r * (1 - s) + 1.04 * s;
+      g = g * (1 - s) + 0.88 * s;
+      b = b * (1 - s) + 0.72 * s;
+    }
+
+    if (lakeDist < 126) { r = 0.80; g = 0.72; b = 0.58; }
+    else if (swampDist < 165) { r = 0.58; g = 0.66; b = 0.52; }
     else if (near.frame) {
       const zId = near.frame.zone;
-      if (zId === 0) { r = 0.72; g = 0.88; b = 0.56; }
-      else if (zId === 1) { r = 0.82; g = 0.96; b = 0.58; }
-      else if (zId === 2) { r = 0.64; g = 0.82; b = 0.58; }
-      else if (zId === 3) { r = 0.52; g = 0.62; b = 0.44; }
-      else { r = 0.48; g = 0.64; b = 0.42; }
+      if (zId === 3) { r *= 0.84; g *= 0.84; b *= 0.86; }
+      else if (zId === 4) { r *= 0.82; g *= 0.84; b *= 0.82; }
 
       if (near.frame.isBranch && near.frame.branchId === 3 && near.frame.u > 0.55) {
-        // Vibrant terraced tea plantation lush green in SE hills
-        r = 0.58; g = 0.92; b = 0.46;
+        // Subtle hillside tea earth-green richness without neon brightness
+        r *= 0.92; g *= 1.06; b *= 0.84;
       } else if (near.frame.isBranch && near.frame.branchId === 6) {
-        // Gritty industrial timber yard earth in West plateau
-        r = 0.54; g = 0.58; b = 0.44;
+        r *= 0.90; g *= 0.86; b *= 0.78;
       }
 
-      // Rocky granite cliff / ravine tint in Zone 3
       if (near.frame.cliffBlend > 0.15 && near.dist > near.frame.halfW + 0.5 && near.dist < 46) {
         const rockBlend = near.frame.cliffBlend * Math.min(1, (near.dist - near.frame.halfW) / 4.5);
-        const patch = 0.42 + fbm2D(wx * 0.05, wz * 0.05, 2) * 0.20;
+        const patch = 0.66 + patchMid * 0.22;
         r = r * (1 - rockBlend) + patch * rockBlend;
-        g = g * (1 - rockBlend) + (patch * 0.95) * rockBlend;
-        b = b * (1 - rockBlend) + (patch * 0.88) * rockBlend;
+        g = g * (1 - rockBlend) + (patch * 0.96) * rockBlend;
+        b = b * (1 - rockBlend) + (patch * 0.92) * rockBlend;
       }
-      if (near.dist < near.frame.halfW + 1.5) { r *= 0.86; g *= 0.86; b *= 0.82; }
+      if (near.dist < near.frame.halfW + 1.5) { r *= 0.88; g *= 0.88; b *= 0.84; }
     }
-    colors[i * 3] = r; colors[i * 3 + 1] = g; colors[i * 3 + 2] = b;
+
+    // Steeper hillsides naturally lean darker grey-brown slate soil (eliminates hill striping!)
+    if (slope > 0.04) {
+      const sw = Math.min(0.65, slope * 2.4);
+      r = r * (1 - sw) + 0.74 * sw;
+      g = g * (1 - sw) + 0.72 * sw;
+      b = b * (1 - sw) + 0.68 * sw;
+    }
+
+    colors[i * 3] = Math.max(0.35, Math.min(1.18, r));
+    colors[i * 3 + 1] = Math.max(0.35, Math.min(1.18, g));
+    colors[i * 3 + 2] = Math.max(0.35, Math.min(1.18, b));
   }
   terGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  terGeo.computeVertexNormals();
   const terMesh = new THREE.Mesh(terGeo, terrainMat);
   terMesh.receiveShadow = true;
   worldGroup.add(terMesh);
@@ -1055,7 +1161,24 @@ export function createForkedTrunkGeo() {
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(buf.pos, 3));
-  geo.setAttribute('normal', new THREE.Float32BufferAttribute(buf.norm, 3));
+  // Root-to-tip Ambient Occlusion vertex colors + upward normals for natural grounding & flashlight blend
+  const vertCount = buf.pos.length / 3;
+  const upNorm = new Float32Array(buf.norm.length);
+  const vCols = new Float32Array(vertCount * 3);
+  for (let vi = 0; vi < vertCount; vi++) {
+    const ni = vi * 3;
+    const py = buf.pos[ni + 1];
+    const hFrac = Math.max(0, Math.min(1, py / 0.85));
+    const ao = 0.28 + hFrac * 0.74;
+    vCols[ni] = ao * 0.94;
+    vCols[ni + 1] = ao * 1.04;
+    vCols[ni + 2] = ao * 0.82;
+    upNorm[ni] = 0;
+    upNorm[ni + 1] = 1;
+    upNorm[ni + 2] = 0;
+  }
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(upNorm, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(vCols, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(buf.uv, 2));
   return geo;
 }
@@ -1204,7 +1327,24 @@ export function createPineTrunkGeo() {
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(buf.pos, 3));
-  geo.setAttribute('normal', new THREE.Float32BufferAttribute(buf.norm, 3));
+  // Root-to-tip Ambient Occlusion vertex colors + upward normals for natural grounding & flashlight blend
+  const vertCount = buf.pos.length / 3;
+  const upNorm = new Float32Array(buf.norm.length);
+  const vCols = new Float32Array(vertCount * 3);
+  for (let vi = 0; vi < vertCount; vi++) {
+    const ni = vi * 3;
+    const py = buf.pos[ni + 1];
+    const hFrac = Math.max(0, Math.min(1, py / 0.85));
+    const ao = 0.28 + hFrac * 0.74;
+    vCols[ni] = ao * 0.94;
+    vCols[ni + 1] = ao * 1.04;
+    vCols[ni + 2] = ao * 0.82;
+    upNorm[ni] = 0;
+    upNorm[ni + 1] = 1;
+    upNorm[ni + 2] = 0;
+  }
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(upNorm, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(vCols, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(buf.uv, 2));
   return geo;
 }
@@ -1262,7 +1402,24 @@ export function createBirchTrunkGeo() {
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(buf.pos, 3));
-  geo.setAttribute('normal', new THREE.Float32BufferAttribute(buf.norm, 3));
+  // Root-to-tip Ambient Occlusion vertex colors + upward normals for natural grounding & flashlight blend
+  const vertCount = buf.pos.length / 3;
+  const upNorm = new Float32Array(buf.norm.length);
+  const vCols = new Float32Array(vertCount * 3);
+  for (let vi = 0; vi < vertCount; vi++) {
+    const ni = vi * 3;
+    const py = buf.pos[ni + 1];
+    const hFrac = Math.max(0, Math.min(1, py / 0.85));
+    const ao = 0.28 + hFrac * 0.74;
+    vCols[ni] = ao * 0.94;
+    vCols[ni + 1] = ao * 1.04;
+    vCols[ni + 2] = ao * 0.82;
+    upNorm[ni] = 0;
+    upNorm[ni + 1] = 1;
+    upNorm[ni + 2] = 0;
+  }
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(upNorm, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(vCols, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(buf.uv, 2));
   return geo;
 }
@@ -1308,7 +1465,24 @@ export function createUmbrellaTrunkGeo() {
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(buf.pos, 3));
-  geo.setAttribute('normal', new THREE.Float32BufferAttribute(buf.norm, 3));
+  // Root-to-tip Ambient Occlusion vertex colors + upward normals for natural grounding & flashlight blend
+  const vertCount = buf.pos.length / 3;
+  const upNorm = new Float32Array(buf.norm.length);
+  const vCols = new Float32Array(vertCount * 3);
+  for (let vi = 0; vi < vertCount; vi++) {
+    const ni = vi * 3;
+    const py = buf.pos[ni + 1];
+    const hFrac = Math.max(0, Math.min(1, py / 0.85));
+    const ao = 0.28 + hFrac * 0.74;
+    vCols[ni] = ao * 0.94;
+    vCols[ni + 1] = ao * 1.04;
+    vCols[ni + 2] = ao * 0.82;
+    upNorm[ni] = 0;
+    upNorm[ni + 1] = 1;
+    upNorm[ni + 2] = 0;
+  }
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(upNorm, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(vCols, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(buf.uv, 2));
   return geo;
 }
@@ -1384,7 +1558,24 @@ export function createGrassTuftGeo() {
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(buf.pos, 3));
-  geo.setAttribute('normal', new THREE.Float32BufferAttribute(buf.norm, 3));
+  // Root-to-tip Ambient Occlusion vertex colors + upward normals for natural grounding & flashlight blend
+  const vertCount = buf.pos.length / 3;
+  const upNorm = new Float32Array(buf.norm.length);
+  const vCols = new Float32Array(vertCount * 3);
+  for (let vi = 0; vi < vertCount; vi++) {
+    const ni = vi * 3;
+    const py = buf.pos[ni + 1];
+    const hFrac = Math.max(0, Math.min(1, py / 0.85));
+    const ao = 0.28 + hFrac * 0.74;
+    vCols[ni] = ao * 0.94;
+    vCols[ni + 1] = ao * 1.04;
+    vCols[ni + 2] = ao * 0.82;
+    upNorm[ni] = 0;
+    upNorm[ni + 1] = 1;
+    upNorm[ni + 2] = 0;
+  }
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(upNorm, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(vCols, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(buf.uv, 2));
   return geo;
 }
@@ -2064,7 +2255,7 @@ for (let s = 0; s < TOTAL_SECTORS; s++) {
   spawnInstanced(procBgGrp, boulderGeoA, rockMat, rockBgA, false, (c, it) => c.setRGB(it.tint, it.tint, it.tint * 0.97));
   spawnInstanced(procBgGrp, boulderGeoB, rockMat, rockBgB, false, (c, it) => c.setRGB(it.tint, it.tint, it.tint * 0.97));
 
-  spawnInstanced(procBgGrp, grassTuftGeo, grassTuftMat, b.grass, false);
+  spawnInstanced(grp, grassTuftGeo, grassTuftMat, b.grass, !RT.isMobileDevice);
   spawnInstanced(grp, fencePostGeo, woodFenceMat, b.fence, true);
   spawnInstanced(grp, fenceRailGeo, woodFenceMat, b.fence, false);
   spawnInstanced(grp, fencePostGeo, railSteelMat, b.rail, false);
@@ -3195,87 +3386,6 @@ CHECKPOINTS.forEach((cp, cpIdx) => {
 // =========================================================================
 // 5B. WARUNG TENGAH HUTAN (MBAH SARI), PETUNJUK MISTERI & SOSOK HOROR
 // =========================================================================
-export function createMbahFaceTexture() {
-  const c = document.createElement('canvas');
-  c.width = 256; c.height = 256;
-  const ctx = c.getContext('2d');
-  // Warm weathered Indonesian skin base
-  ctx.fillStyle = '#8d6245';
-  ctx.fillRect(0, 0, 256, 256);
-  // Soft facial cheek & forehead warm shading
-  const fg = ctx.createRadialGradient(128, 124, 18, 128, 128, 108);
-  fg.addColorStop(0, '#9d6f4f');
-  fg.addColorStop(0.7, '#875c40');
-  fg.addColorStop(1, '#68442e');
-  ctx.fillStyle = fg;
-  ctx.fillRect(0, 0, 256, 256);
-  // Hairline & gentle age lines near forehead/cheeks
-  ctx.fillStyle = '#252120';
-  ctx.fillRect(0, 0, 256, 48);
-  ctx.strokeStyle = 'rgba(58, 34, 22, 0.36)';
-  ctx.lineWidth = 2;
-  for (let w = 0; w < 3; w++) {
-    ctx.beginPath(); ctx.moveTo(86, 68 + w * 8); ctx.quadraticCurveTo(128, 65 + w * 8, 170, 68 + w * 8); ctx.stroke();
-  }
-  // Subtle eyebrows, expressive eyes (sclera + dark iris + catchlight)
-  ctx.strokeStyle = '#332924';
-  ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.moveTo(78, 96); ctx.quadraticCurveTo(96, 89, 113, 95); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(143, 95); ctx.quadraticCurveTo(160, 89, 178, 96); ctx.stroke();
-  for (const ex of [96, 160]) {
-    ctx.fillStyle = '#e7dfd7';
-    ctx.beginPath(); ctx.ellipse(ex, 112, 13, 7.5, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#23160f';
-    ctx.beginPath(); ctx.arc(ex, 112, 6, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath(); ctx.arc(ex - 2, 110, 1.8, 0, Math.PI * 2); ctx.fill();
-    // Under-eye gentle shadow
-    ctx.strokeStyle = 'rgba(58, 34, 22, 0.42)';
-    ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(ex, 115, 11, 0.25, Math.PI - 0.25); ctx.stroke();
-  }
-  // Nose bridge shading & nostrils
-  ctx.fillStyle = 'rgba(58, 34, 22, 0.28)';
-  ctx.beginPath(); ctx.ellipse(128, 144, 11, 5, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#3c2419';
-  ctx.beginPath(); ctx.arc(122, 146, 2.5, 0, Math.PI * 2); ctx.arc(134, 146, 2.5, 0, Math.PI * 2); ctx.fill();
-  // Smile lines & warm calm lips
-  ctx.strokeStyle = 'rgba(65, 38, 25, 0.38)';
-  ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(106, 148); ctx.quadraticCurveTo(98, 164, 102, 178); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(150, 148); ctx.quadraticCurveTo(158, 164, 154, 178); ctx.stroke();
-  ctx.fillStyle = '#714038';
-  ctx.beginPath(); ctx.ellipse(128, 170, 17, 6, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = '#3f201b';
-  ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(111, 170); ctx.quadraticCurveTo(128, 173, 145, 170); ctx.stroke();
-  const tex = new THREE.CanvasTexture(c);
-  tex.encoding = THREE.sRGBEncoding;
-  return tex;
-}
-
-export function createLurikClothTexture() {
-  const c = document.createElement('canvas');
-  c.width = 128; c.height = 128;
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = '#3a291f';
-  ctx.fillRect(0, 0, 128, 128);
-  for (let x = 0; x < 128; x += 8) {
-    ctx.fillStyle = x % 16 === 0 ? '#241913' : '#573d2c';
-    ctx.fillRect(x, 0, 4, 128);
-  }
-  for (let y = 0; y < 128; y += 6) {
-    ctx.fillStyle = 'rgba(180, 130, 75, 0.14)';
-    ctx.fillRect(0, y, 128, 1);
-  }
-  const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(2, 2);
-  tex.encoding = THREE.sRGBEncoding;
-  return tex;
-}
-
 export let mbahChestMesh: THREE.Group | null = null, mbahHeadGroup: THREE.Group | null = null, mbahBodyGroup: THREE.Group | null = null;
 export const warungGroup = new THREE.Group();
 warungGroup.position.set(WARUNG_POS.x, WARUNG_POS.y - 0.16, WARUNG_POS.z);
@@ -5899,14 +6009,11 @@ export const vNorthGroup = buildCenterSettlement(EXPLORE_ANCHORS.villageNorth, [
 export const NPCS = [];
 export const npcCampGroups = [];
 export const npcLanternHolders: any[] = [];
-export const sharedNpcFaceTex = createMbahFaceTexture();
-export const sharedNpcSkinMat = new THREE.MeshStandardMaterial({ color: 0x8d6245, roughness: 0.82 });
-export const sharedNpcFaceMat = new THREE.MeshStandardMaterial({ map: sharedNpcFaceTex, roughness: 0.78 });
-export const sharedNpcHairMat = new THREE.MeshStandardMaterial({ color: 0x26211f, roughness: 0.94 });
 
 export function createVillagerNPC(cfg) {
   const parentGrp = cfg.parentGroup || worldGroup;
-  const g = new THREE.Group();
+  const vis = buildVillagerVisual(cfg, glbSharedItemAssets.lanternMiniTemplate);
+  const { group: g, chest, head, pendingLanternHolder } = vis;
   if (cfg.parentGroup) {
     g.position.set(cfg.lx, cfg.ly ?? 0, cfg.lz);
   } else {
@@ -5914,89 +6021,7 @@ export function createVillagerNPC(cfg) {
     g.position.set(cfg.wx, gy - 0.08, cfg.wz);
   }
   g.rotation.y = cfg.rotY || 0;
-
-  const shirtMat = new THREE.MeshStandardMaterial({ color: cfg.shirtHex, roughness: 0.88 });
-  const pantsMat = new THREE.MeshStandardMaterial({ color: cfg.pantsHex || 0x1e242b, roughness: 0.92 });
-  const scarfMat = new THREE.MeshStandardMaterial({ color: cfg.scarfHex || 0x7c2d12, roughness: 0.88 });
-
-  const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.19, cfg.skirt ? 0.25 : 0.20, 0.78, 10), pantsMat);
-  lower.position.y = 0.39; g.add(lower);
-
-  const chest = new THREE.Group();
-  chest.position.y = 1.05;
-  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.17, 0.56, 10), shirtMat);
-  chest.add(torso);
-  const shoulders = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), shirtMat);
-  shoulders.scale.set(1.20, 0.50, 0.76);
-  shoulders.position.y = 0.22;
-  chest.add(shoulders);
-
-  const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.038, 6, 14), scarfMat);
-  scarf.position.set(0, 0.24, 0.02);
-  scarf.rotation.x = Math.PI * 0.45;
-  chest.add(scarf);
-
-  for (const s of [-1, 1]) {
-    const upperA = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.050, 0.32, 8), shirtMat);
-    upperA.position.set(s * 0.24, 0.06, 0.04);
-    upperA.rotation.set(-0.28, 0, s * 0.18);
-    chest.add(upperA);
-    const foreA = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.040, 0.28, 8), sharedNpcSkinMat);
-    foreA.position.set(s * 0.22, -0.10, 0.16);
-    foreA.rotation.set(0.85, 0, -s * 0.12);
-    chest.add(foreA);
-  }
-
-  if (cfg.hasLantern) {
-    const lanHolder = new THREE.Group();
-    lanHolder.position.set(0.22, -0.22, 0.28);
-    if (glbSharedItemAssets.lanternMiniTemplate) {
-      lanHolder.add(glbSharedItemAssets.lanternMiniTemplate.clone(true));
-    } else {
-      const lanBody = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.18, 8), new THREE.MeshBasicMaterial({ color: 0xffd27a }));
-      lanHolder.add(lanBody);
-      npcLanternHolders.push(lanHolder);
-    }
-    chest.add(lanHolder);
-  }
-  g.add(chest);
-
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.078, 0.13, 8), sharedNpcSkinMat);
-  neck.position.y = 1.37; g.add(neck);
-
-  const head = new THREE.Group();
-  head.position.set(0, 1.53, 0.02);
-  const faceMesh = new THREE.Mesh(new THREE.SphereGeometry(0.15, 14, 12), sharedNpcFaceMat);
-  faceMesh.scale.set(0.92, 1.07, 0.95);
-  faceMesh.rotation.y = -Math.PI / 2;
-  head.add(faceMesh);
-  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.024, 0.06, 6), sharedNpcSkinMat);
-  nose.rotation.x = Math.PI / 2; nose.position.set(0, -0.015, 0.15); head.add(nose);
-
-  if (cfg.hatStyle === 'peci') {
-    const peci = new THREE.Mesh(new THREE.CylinderGeometry(0.135, 0.145, 0.13, 12), new THREE.MeshStandardMaterial({ color: 0x111315, roughness: 0.9 }));
-    peci.position.set(0, 0.12, -0.01); peci.rotation.x = -0.15; head.add(peci);
-  } else if (cfg.hatStyle === 'rimba') {
-    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.03, 12), scarfMat);
-    brim.position.set(0, 0.11, 0); head.add(brim);
-    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.145, 0.12, 10), scarfMat);
-    crown.position.set(0, 0.17, 0); head.add(crown);
-  } else if (cfg.hatStyle === 'konde') {
-    const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.153, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.56), sharedNpcHairMat);
-    hairCap.position.set(0, 0.02, -0.02); hairCap.rotation.x = -0.2; head.add(hairCap);
-    const konde = new THREE.Mesh(new THREE.SphereGeometry(0.072, 10, 10), sharedNpcHairMat);
-    konde.position.set(0, -0.02, -0.16); head.add(konde);
-  } else if (cfg.hatStyle === 'cap') {
-    const capMat = new THREE.MeshStandardMaterial({ color: cfg.capHex || 0xb91c1c, roughness: 0.85 });
-    const crown = new THREE.Mesh(new THREE.SphereGeometry(0.155, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), capMat);
-    crown.position.set(0, 0.03, -0.01); head.add(crown);
-    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.025, 0.15), capMat);
-    visor.position.set(0, 0.055, 0.15); visor.rotation.x = 0.15; head.add(visor);
-  } else {
-    const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.154, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.54), sharedNpcHairMat);
-    hairCap.position.set(0, 0.02, -0.02); hairCap.rotation.x = -0.18; head.add(hairCap);
-  }
-  g.add(head);
+  if (pendingLanternHolder) npcLanternHolders.push(pendingLanternHolder);
 
   parentGrp.add(g);
   parentGrp.updateMatrixWorld(true);
@@ -7067,6 +7092,7 @@ export const musholaZones = [];
     },
     spawnZombie: (x, z, heading = 0, opts = {}) => RT.activeZombieHook?.spawn(x, z, heading, opts),
     spawnChainedZombie: (x, z, heading = 0, opts = {}) => RT.activeZombieHook?.spawnChained(x, z, heading, opts),
+    damageZombiesInRadius: (x, y, z, radius = 2.0, dmg = 45, dirX = 0, dirZ = 1) => RT.activeZombieHook?.damageInRadius?.(x, y, z, radius, dmg, dirX, dirZ) ?? 0,
     setIndoorHooks: (opts = {}) => {
       RT.activeSectorFloorFn = opts.evalFloorY || null;
       RT.activeSectorUpdateFn = opts.update || null;
@@ -7093,6 +7119,7 @@ export const musholaZones = [];
     openPadlockModal: (opts) => RT.hooks.openPadlockModal(opts),
     openDocumentModal: (opts) => RT.hooks.openDocumentModal(opts),
     triggerSompralViolation: (reason, sev) => RT.hooks.triggerSompralViolation(reason, sev),
+    triggerEnding: () => RT.hooks.triggerEnding?.(),
     triggerAmbushAt: (ax, az, immediateChase = true) => {
       if (RT.story.mode !== 'horror') return;
       if (RT.hooks.triggerPocongAmbush) RT.hooks.triggerPocongAmbush(ax, az, null, immediateChase);
@@ -8951,226 +8978,11 @@ export function randomizeHorrorLoot() {
 // 5D. POCONG FACTORY (KAIN KAFAN LUSUH & MATA MERAH): ROADSIDE + HUNTER AI
 // =========================================================================
 export const GHOSTS = [];
-export const shroudTex = generateShroudTextures(256, maxAniso);
-export const pocongBaseMat = new THREE.MeshStandardMaterial({
-  map: shroudTex.map,
-  normalMap: shroudTex.normalMap,
-  normalScale: new THREE.Vector2(1.2, 1.2),
-  color: 0xd6cfc2,
-  roughness: 0.96,
-  metalness: 0.02,
-  transparent: true,
-  opacity: 0.98
-});
-export const pocongRagMatBase = new THREE.MeshStandardMaterial({
-  map: shroudTex.map,
-  normalMap: shroudTex.normalMap,
-  color: 0x8f8678,
-  roughness: 0.98,
-  side: THREE.DoubleSide,
-  transparent: true,
-  opacity: 0.92
-});
-export const pocongTieMatBase = new THREE.MeshStandardMaterial({ color: 0x2c251d, roughness: 0.96, transparent: true, opacity: 0.98 });
-
-export function generatePocongFaceTexture(variant = 0) {
-  const c = document.createElement('canvas');
-  c.width = 256; c.height = 256;
-  const ctx = c.getContext('2d');
-  const v = ((variant % 4) + 4) % 4;
-  const bgColors = ['#1d1414', '#747b74', '#8b8372', '#4f463d'];
-  ctx.fillStyle = bgColors[v];
-  ctx.fillRect(0, 0, 256, 256);
-
-  // Hollow shading around cheeks & sunken eyes
-  const g = ctx.createRadialGradient(128, 124, 16, 128, 128, 114);
-  g.addColorStop(0, v === 0 ? '#2b1e1e' : (v === 1 ? '#8c948b' : (v === 2 ? '#a89f8e' : '#655a4e')));
-  g.addColorStop(0.65, bgColors[v]);
-  g.addColorStop(1, '#090707');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 256, 256);
-
-  // Dirt stains, cracks, or claw gashes depending on variant
-  if (v === 0) {
-    // Variant 0: Gosong arang & tetesan darah di bawah mata
-    ctx.fillStyle = 'rgba(130, 8, 12, 0.78)';
-    for (const ex of [96, 160]) {
-      ctx.fillRect(ex - 5, 116, 10, 48);
-      ctx.beginPath(); ctx.arc(ex, 164, 5, 0, Math.PI * 2); ctx.fill();
-    }
-    ctx.strokeStyle = 'rgba(10, 5, 5, 0.75)'; ctx.lineWidth = 3;
-    for (let k = 0; k < 6; k++) {
-      ctx.beginPath(); ctx.moveTo(70 + k * 22, 60); ctx.lineTo(82 + k * 18, 140); ctx.stroke();
-    }
-  } else if (v === 1) {
-    // Variant 1: Wajah pucat retak & seringai sobek lebar
-    ctx.strokeStyle = '#1b0708'; ctx.lineWidth = 5;
-    ctx.beginPath(); ctx.moveTo(74, 164); ctx.quadraticCurveTo(128, 198, 182, 162); ctx.stroke();
-    ctx.strokeStyle = '#0f1210'; ctx.lineWidth = 2.5;
-    for (let sx = 82; sx <= 174; sx += 15) {
-      ctx.beginPath(); ctx.moveTo(sx, 158); ctx.lineTo(sx + 3, 184); ctx.stroke();
-    }
-  } else if (v === 2) {
-    // Variant 2: Tengkorak berlumur tanah & gigi menyeringai
-    ctx.fillStyle = '#110d0b';
-    ctx.beginPath(); ctx.moveTo(120, 142); ctx.lineTo(128, 126); ctx.lineTo(136, 142); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#1c1714'; ctx.fillRect(92, 162, 72, 26);
-    ctx.fillStyle = '#d6ceb8';
-    for (let tx = 96; tx <= 156; tx += 11) {
-      ctx.fillRect(tx, 163, 7, 10);
-      ctx.fillRect(tx, 176, 7, 10);
-    }
-  } else {
-    // Variant 3: Cakaran merah diagonal & mulut menganga hitam
-    ctx.strokeStyle = 'rgba(155, 16, 20, 0.85)'; ctx.lineWidth = 4;
-    for (let cLine = 0; cLine < 3; cLine++) {
-      ctx.beginPath(); ctx.moveTo(84 + cLine * 14, 72); ctx.lineTo(148 + cLine * 14, 178); ctx.stroke();
-    }
-    ctx.fillStyle = '#090405';
-    ctx.beginPath(); ctx.ellipse(128, 176, 20, 26, 0, 0, Math.PI * 2); ctx.fill();
-  }
-
-  // Deep sunken blackened eye hollows & twisted brows
-  for (const ex of [96, 160]) {
-    ctx.fillStyle = '#080506';
-    ctx.beginPath(); ctx.ellipse(ex, 110, v === 2 ? 19 : 16, v === 3 ? 18 : 13, (ex < 128 ? -0.15 : 0.15), 0, Math.PI * 2); ctx.fill();
-  }
-  const tex = new THREE.CanvasTexture(c);
-  tex.encoding = THREE.sRGBEncoding;
-  return tex;
-}
-export const pocongFaceTexPool = [0, 1, 2, 3].map((v) => generatePocongFaceTexture(v));
-export const pocongEyeColors = [0xff1e1e, 0xff5a00, 0xfca5a5, 0xe11d48];
-
-export const redGlowCanvas = document.createElement('canvas');
-redGlowCanvas.width = 64; redGlowCanvas.height = 64;
-export const rgCtx = redGlowCanvas.getContext('2d');
-export const rgGrad = rgCtx.createRadialGradient(32, 32, 2, 32, 32, 31);
-rgGrad.addColorStop(0, 'rgba(255, 65, 65, 0.95)');
-rgGrad.addColorStop(0.35, 'rgba(220, 20, 20, 0.55)');
-rgGrad.addColorStop(1, 'rgba(140, 0, 0, 0)');
-rgCtx.fillStyle = rgGrad;
-rgCtx.fillRect(0, 0, 64, 64);
-export const redGlowTex = new THREE.CanvasTexture(redGlowCanvas);
-redGlowTex.encoding = THREE.sRGBEncoding;
-
-export const pocongPts = [
-  [0.03, 0.00], [0.16, 0.05], [0.18, 0.14], [0.10, 0.23],
-  [0.21, 0.42], [0.25, 0.68], [0.17, 0.90], [0.29, 1.15],
-  [0.31, 1.38], [0.14, 1.54], [0.23, 1.66], [0.24, 1.84],
-  [0.18, 1.96], [0.085, 2.04], [0.17, 2.16], [0.20, 2.26], [0.03, 2.30]
-].map(([r, y]) => new THREE.Vector2(r, y));
-export const pocongBodyGeo = new THREE.LatheGeometry(pocongPts, 18);
-{
-  const posAttr = pocongBodyGeo.attributes.position;
-  for (let vi = 0; vi < posAttr.count; vi++) {
-    const vx = posAttr.getX(vi), vy = posAttr.getY(vi), vz = posAttr.getZ(vi);
-    const angle = Math.atan2(vz, vx);
-    const crinkle = 1 + Math.sin(angle * 5 + vy * 7.2) * 0.045 + Math.cos(vy * 13.0) * 0.025;
-    const tuftTiltX = vy > 2.04 ? (vy - 2.04) * 0.24 : 0;
-    const tuftTiltZ = vy > 2.04 ? (vy - 2.04) * 0.16 : 0;
-    posAttr.setXYZ(vi, vx * crinkle + tuftTiltX, vy, vz * crinkle + tuftTiltZ);
-  }
-  pocongBodyGeo.computeVertexNormals();
-}
-
-export const pocongTieGeos = [
-  { y: 0.23, r: 0.112, tilt: 0.08 },
-  { y: 0.90, r: 0.182, tilt: -0.06 },
-  { y: 1.54, r: 0.152, tilt: 0.05 },
-  { y: 2.04, r: 0.095, tilt: -0.09 }
-].map((t) => ({ ...t, geo: new THREE.TorusGeometry(t.r, 0.024, 6, 16) }));
-
-export const pocongRagGeo = new THREE.PlaneGeometry(0.16, 0.48, 2, 4);
-{
-  const rp = pocongRagGeo.attributes.position;
-  for (let ri = 0; ri < rp.count; ri++) {
-    const ry = rp.getY(ri), rx = rp.getX(ri);
-    const tNorm = Math.max(0, 0.24 - ry) / 0.48;
-    rp.setX(ri, rx * (1 - tNorm * 0.45));
-    rp.setZ(ri, Math.sin(tNorm * Math.PI * 1.4) * 0.05);
-  }
-  pocongRagGeo.computeVertexNormals();
-}
-export const pocongFaceGeo = new THREE.SphereGeometry(0.155, 10, 8);
-export const pocongEyeGeo = new THREE.SphereGeometry(0.024, 8, 8);
-export const pocongHaloGeo = new THREE.PlaneGeometry(0.17, 0.17);
-export const pocongMouthGeo = new THREE.BoxGeometry(0.072, 0.024, 0.028);
 
 export function createPocongEntity(variantIdx = 0) {
-  const g = new THREE.Group();
-  const v = ((variantIdx % 4) + 4) % 4;
-  const bodyMat = pocongBaseMat.clone();
-  const ragMat = pocongRagMatBase.clone();
-  const tieMat = pocongTieMatBase.clone();
-  const faceMat = new THREE.MeshStandardMaterial({
-    map: pocongFaceTexPool[v],
-    roughness: 0.95,
-    transparent: true,
-    opacity: 0.98
-  });
-  const eyeMat = new THREE.MeshBasicMaterial({ color: pocongEyeColors[v], transparent: true, opacity: 1.0 });
-  const haloMat = new THREE.MeshBasicMaterial({
-    map: redGlowTex, transparent: true, opacity: 0.92,
-    blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
-  });
-
-  const body = new THREE.Mesh(pocongBodyGeo, bodyMat);
-  body.castShadow = !RT.isMobileDevice;
-  g.add(body);
-
-  pocongTieGeos.forEach((t) => {
-    const tie = new THREE.Mesh(t.geo, tieMat);
-    tie.position.y = t.y;
-    tie.rotation.x = Math.PI / 2 + t.tilt;
-    tie.rotation.y = variantIdx * 0.7;
-    g.add(tie);
-  });
-
-  const ragSpecs = [
-    { x: -0.22, y: 0.76, z: 0.08, ry: -0.45, rz: -0.14 },
-    { x: 0.23, y: 0.80, z: -0.05, ry: 0.55, rz: 0.16 },
-    { x: -0.16, y: 0.38, z: -0.14, ry: -2.4, rz: -0.12 },
-    { x: 0.17, y: 0.42, z: 0.13, ry: 0.25, rz: 0.15 }
-  ];
-  ragSpecs.forEach((rs) => {
-    const rag = new THREE.Mesh(pocongRagGeo, ragMat);
-    rag.position.set(rs.x, rs.y, rs.z);
-    rag.rotation.set(0.08, rs.ry, rs.rz);
-    g.add(rag);
-  });
-
-  const face = new THREE.Mesh(pocongFaceGeo, faceMat);
-  face.scale.set(0.92, 1.15, 0.72);
-  face.position.set(0, 1.79, 0.13);
-  face.rotation.y = -Math.PI / 2;
-  g.add(face);
-
-  const mouth = new THREE.Mesh(pocongMouthGeo, new THREE.MeshBasicMaterial({ color: 0x0b0405, transparent: true, opacity: 0.96 }));
-  mouth.position.set(0, 1.69, 0.232);
-  mouth.scale.set(v === 1 ? 1.45 : 1.0, v === 3 ? 1.85 : 1.0, 1.0);
-  g.add(mouth);
-
-  for (const es of [-1, 1]) {
-    const ex = es * 0.056;
-    const eye = new THREE.Mesh(pocongEyeGeo, eyeMat);
-    eye.position.set(ex, 1.815, 0.236);
-    g.add(eye);
-    const halo = new THREE.Mesh(pocongHaloGeo, haloMat);
-    halo.position.set(ex, 1.815, 0.252);
-    g.add(halo);
-  }
-
-  worldGroup.add(g);
-  return { mesh: g, bodyMat, ragMat, tieMat, faceMat, eyeMat, haloMat, mouth, x: 0, y: 0, z: 0, triggered: false, fade: 1.0 };
-}
-
-export function setPocongVariant(ent, vIdx) {
-  const v = ((vIdx % 4) + 4) % 4;
-  ent.faceMat.map = pocongFaceTexPool[v];
-  ent.faceMat.needsUpdate = true;
-  ent.eyeMat.color.setHex(pocongEyeColors[v]);
-  if (ent.mouth) ent.mouth.scale.set(v === 1 ? 1.45 : 1.0, v === 3 ? 1.85 : 1.0, 1.0);
+  const ent = buildPocongMesh(variantIdx);
+  worldGroup.add(ent.mesh);
+  return ent;
 }
 
 export const GHOST_BASE_TS = [0.06, 0.24, 0.44, 0.64, 0.77, 0.93];
@@ -9187,8 +8999,8 @@ export function randomizeRoadGhosts() {
     const side = Math.random() < 0.5 ? -1 : 1;
     const dist = f.zone === 3 ? (f.halfW - 0.55) * -1 : side * (f.halfW + 1.0 + Math.random() * 2.5);
     gh.x = f.x + f.rx * dist;
-    gh.y = f.y;
     gh.z = f.z + f.rz * dist;
+    gh.y = sampleVisualTerrainSurfaceY(gh.x, gh.z, f.y);
     gh.triggered = false;
     gh.fade = 1.0;
     gh.mesh.position.set(gh.x, gh.y, gh.z);

@@ -143,7 +143,7 @@ export function generateSmoothAsphaltTextures(size = 512, maxAniso = 4) {
       const grit = (((Math.sin(x * 127.1 + y * 311.7) * 43758.5453) % 1) + 1) % 1;
       base = base * (1 - crack * 0.48) + (grit - 0.5) * 5;
       let r = base, g = base + 2, b = base + 5;
-      let roughVal = 158 - wear * 46 + (macro - 0.5) * 22 + crack * 45;
+      let roughVal = 204 - wear * 18 + (macro - 0.5) * 20 + crack * 34;
 
       const edgeDist = Math.min(u, 1 - u);
       const edgeSoil = Math.max(0, Math.min(1, (0.048 - edgeDist) / 0.036));
@@ -170,48 +170,92 @@ export function generateSmoothAsphaltTextures(size = 512, maxAniso = 4) {
 
       const idx = (y * size + x) * 4;
       albedo[idx] = r; albedo[idx + 1] = g; albedo[idx + 2] = b; albedo[idx + 3] = 255;
-      const rv = Math.max(55, Math.min(245, roughVal));
+      const rv = Math.max(165, Math.min(248, roughVal));
       rough[idx] = rough[idx + 1] = rough[idx + 2] = rv; rough[idx + 3] = 255;
-      height[y * size + x] = Math.max(0, fine * 0.62 + macro * 0.28 + grit * 0.10 - crack * 0.35);
+      height[y * size + x] = Math.max(0, fine * 0.72 + grit * 0.20 + macro * 0.08 - crack * 0.25);
     }
   }
   return {
     map: createTextureFromArray(albedo, size, true, maxAniso),
     roughnessMap: createTextureFromArray(rough, size, false, maxAniso),
-    normalMap: createNormalFromHeight(height, size, 1.55, maxAniso)
+    normalMap: createNormalFromHeight(height, size, 0.82, maxAniso)
   };
 }
 
-export function generateSmoothMeadowTextures(size = 512, maxAniso = 4) {
-  const albedo = new Uint8ClampedArray(size * size * 4);
-  const height = new Float32Array(size * size);
+export function createGroundNoiseTexture(size = 256, maxAniso = 4) {
+  const colorCanvas = document.createElement('canvas');
+  colorCanvas.width = size;
+  colorCanvas.height = size;
+  const ctx = colorCanvas.getContext('2d')!;
+  const imgData = ctx.createImageData(size, size);
+
+  const bumpCanvas = document.createElement('canvas');
+  bumpCanvas.width = size;
+  bumpCanvas.height = size;
+  const bCtx = bumpCanvas.getContext('2d')!;
+  const bData = bCtx.createImageData(size, size);
+
+  const rand = mulberry32(9412);
+  const clumpPeriod = Math.max(16, Math.floor(size / 3));
+  const hData = new Float32Array(size * size);
+
   for (let y = 0; y < size; y++) {
     const v = y / size;
+    const cy = Math.floor(y / 3) % clumpPeriod;
     for (let x = 0; x < size; x++) {
       const u = x / size;
-      const macro = fbm2D(u * 5, v * 5, 4, 5);
-      const mid = fbm2D(u * 18, v * 18, 3, 18);
-      const fine = fbm2D(u * 48, v * 48, 2, 48);
-      const soilPatch = Math.max(0, 0.36 - macro) * 2.1;
-      const blade = (((Math.sin(x * 78.233 + y * 45.164) * 43758.5453) % 1) + 1) % 1;
-      let r = 34 + macro * 24 + mid * 16 + fine * 8 + (blade - 0.5) * 10;
-      let g = 58 + macro * 34 + mid * 22 + fine * 10 + (blade - 0.5) * 14;
-      let b = 22 + macro * 11 + mid * 8 + fine * 4 + (blade - 0.5) * 6;
-      if (soilPatch > 0) {
-        const s = Math.min(0.65, soilPatch);
-        r = r * (1 - s) + 54 * s;
-        g = g * (1 - s) + 46 * s;
-        b = b * (1 - s) + 32 * s;
-      }
-      const idx = (y * size + x) * 4;
-      albedo[idx] = Math.max(0, Math.min(255, r)); albedo[idx + 1] = Math.max(0, Math.min(255, g)); albedo[idx + 2] = Math.max(0, Math.min(255, b)); albedo[idx + 3] = 255;
-      height[y * size + x] = macro * 0.32 + mid * 0.36 + fine * 0.20 + blade * 0.12;
+      const cx = Math.floor(x / 3) % clumpPeriod;
+      const i = (y * size + x) * 4;
+
+      // 3 seamless layers: organic soil/moss patches, medium grass clump blocks (3x3), & fine micro grit
+      const n1 = fbm2D(u * 12 + 2.7, v * 12 + 5.1, 3, 12);
+      const n2 = hash2D(cx, cy);
+      const n3 = rand();
+
+      const mix = n1 * 0.44 + n2 * 0.34 + n3 * 0.22;
+
+      // Dark moss green (#252f1b) blended into damp forest earth brown (#362b1f)
+      const r = Math.floor(34 + mix * 24 + (n3 - 0.5) * 14);
+      const g = Math.floor(42 + (1 - n1) * 18 + mix * 14 + (n3 - 0.5) * 14);
+      const b = Math.floor(24 + mix * 10 + (n3 - 0.5) * 10);
+
+      imgData.data[i] = Math.max(0, Math.min(255, r));
+      imgData.data[i + 1] = Math.max(0, Math.min(255, g));
+      imgData.data[i + 2] = Math.max(0, Math.min(255, b));
+      imgData.data[i + 3] = 255;
+
+      const bumpByte = Math.floor(mix * 255);
+      bData.data[i] = bumpByte;
+      bData.data[i + 1] = bumpByte;
+      bData.data[i + 2] = bumpByte;
+      bData.data[i + 3] = 255;
+      hData[y * size + x] = mix;
     }
   }
+
+  ctx.putImageData(imgData, 0, 0);
+  bCtx.putImageData(bData, 0, 0);
+
+  const map = new THREE.CanvasTexture(colorCanvas);
+  const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+  [map, bumpMap].forEach((t) => {
+    t.wrapS = THREE.RepeatWrapping;
+    t.wrapT = THREE.RepeatWrapping;
+    t.minFilter = THREE.LinearMipmapLinearFilter;
+    t.magFilter = THREE.LinearFilter;
+    t.anisotropy = maxAniso;
+  });
+  map.encoding = THREE.sRGBEncoding;
+
   return {
-    map: createTextureFromArray(albedo, size, true, maxAniso),
-    normalMap: createNormalFromHeight(height, size, 1.95, maxAniso)
+    map,
+    bumpMap,
+    normalMap: createNormalFromHeight(hData, size, 1.0, maxAniso)
   };
+}
+
+export function generateSmoothMeadowTextures(_size = 512, maxAniso = 4) {
+  return createGroundNoiseTexture(256, maxAniso);
 }
 
 export function generateSmoothBarkTextures(size = 256, isPine = false, maxAniso = 4) {
@@ -437,11 +481,16 @@ export function generateFeatheredAlphaTex(size = 128) {
     for (let x = 0; x < size; x++) {
       const dx = (x / size) * 2 - 1;
       const r = Math.hypot(dx, dy);
-      const edgeNoise = (fbm2D(dx * 2.5 + 4, dy * 2.5 + 4, 3) - 0.5) * 0.26;
-      const alpha = Math.max(0, Math.min(1, (0.94 - (r + edgeNoise)) / 0.34));
+      const edgeNoise = (fbm2D(dx * 2.4 + 4.1, dy * 2.4 + 7.3, 3) - 0.5) * 0.36;
+      const t = Math.max(0, Math.min(1, (0.94 - (r + edgeNoise)) / 0.72));
+      const smoothAlpha = t * t * (3 - 2 * t) * 0.78;
+      const byteVal = Math.round(smoothAlpha * 255);
       const idx = (y * size + x) * 4;
-      img.data[idx] = img.data[idx + 1] = img.data[idx + 2] = 255;
-      img.data[idx + 3] = Math.round(alpha * 255);
+      // Write feather mask to RGB AND Alpha so Three.js alphaMap (.g) blends smoothly with zero hard circles!
+      img.data[idx] = byteVal;
+      img.data[idx + 1] = byteVal;
+      img.data[idx + 2] = byteVal;
+      img.data[idx + 3] = byteVal;
     }
   }
   ctx.putImageData(img, 0, 0);
@@ -1023,10 +1072,10 @@ export function generateGrassTuftTexture(size = 256, maxAniso = 4) {
     const bend = (rand() - 0.5) * size * 0.38;
     const w = (size / 256) * (2.6 + rand() * 2.6);
     const grad = ctx.createLinearGradient(bx, by, bx + bend, by - h);
-    const shade = 0.68 + rand() * 0.42;
-    grad.addColorStop(0, `rgb(${Math.floor(24 * shade)}, ${Math.floor(42 * shade)}, ${Math.floor(14 * shade)})`);
-    grad.addColorStop(0.55, `rgb(${Math.floor(54 * shade)}, ${Math.floor(84 * shade)}, ${Math.floor(26 * shade)})`);
-    grad.addColorStop(1, `rgb(${Math.floor(88 * shade)}, ${Math.floor(118 * shade)}, ${Math.floor(38 * shade)})`);
+    const shade = 0.82 + rand() * 0.34;
+    grad.addColorStop(0, `rgb(${Math.floor(28 * shade)}, ${Math.floor(48 * shade)}, ${Math.floor(15 * shade)})`);
+    grad.addColorStop(0.55, `rgb(${Math.floor(54 * shade)}, ${Math.floor(88 * shade)}, ${Math.floor(28 * shade)})`);
+    grad.addColorStop(1, `rgb(${Math.floor(82 * shade)}, ${Math.floor(118 * shade)}, ${Math.floor(40 * shade)})`);
     ctx.fillStyle = grad;
     ctx.beginPath();
     ctx.moveTo(bx - w * 0.5, by);
