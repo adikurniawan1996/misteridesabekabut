@@ -20,7 +20,8 @@ import {
   warungGroup
 } from './world-geometry';
 import { createZombieRig } from '../entities/registry';
-import { attachWoundDecal, getWoundTexture } from '../entities/zombie-wounds';
+import { getWoundTexture } from '../entities/zombie-wounds';
+import { HitEffects } from '../entities/hit-effects';
 import type {
   WeaponDamageType,
   ZombieDropPickupOpts,
@@ -130,11 +131,25 @@ export interface DroppedNpcPickup {
 export const activeZombies: ZombieEntity[] = [];
 const thrownProjectiles: ThrownProjectile[] = [];
 const bloodDroplets: BloodDroplet[] = [];
+let hitFx: HitEffects | null = null;
+const hitRaycaster = new THREE.Raycaster();
+const hitRayOrigin = new THREE.Vector3();
+const hitRayDir = new THREE.Vector3();
+const hitPointTmp = new THREE.Vector3();
+const getHitFx = () => {
+  if (!hitFx) {
+    hitFx = new HitEffects(scene, 0, (x, z, y) => resolveGroundY(x, z, y ?? RT.player.y));
+  }
+  return hitFx;
+};
 const bloodMists: BloodMist[] = [];
 const bloodDecals: BloodDecal[] = [];
 const droppedNpcPickups: DroppedNpcPickup[] = [];
 const MAX_BLOOD_DECALS = 36;
-const MELEE_SWING_DURATION = 0.48;
+const MELEE_SWING_DURATION = 0.46;
+const FIST_SWING_DURATION = 0.28;
+const getMeleeSwingDuration = (weapon: 'fist' | 'crowbar' | 'chainsaw') =>
+  weapon === 'chainsaw' ? 0.62 : (weapon === 'crowbar' ? MELEE_SWING_DURATION : FIST_SWING_DURATION);
 let nextZombieId = 1;
 let meleeSwingTimer = 0;
 let meleeCooldown = 0;
@@ -686,6 +701,7 @@ export function clearCombatZombies() {
     bloodDecals[i].mat.dispose();
   }
   bloodDecals.length = 0;
+  hitFx?.clear();
   for (let i = droppedNpcPickups.length - 1; i >= 0; i--) {
     scene.remove(droppedNpcPickups[i].mesh);
   }
@@ -785,7 +801,7 @@ export function stunZombiesInRadius(x: number, z: number, radius = 3.2, stunSec 
 }
 
 export function getMeleeSwingProgress(): number {
-  const dur = getEquippedMeleeWeapon() === 'chainsaw' ? 0.62 : MELEE_SWING_DURATION;
+  const dur = getMeleeSwingDuration(getEquippedMeleeWeapon());
   return meleeSwingTimer > 0 ? (1 - meleeSwingTimer / dur) : 0;
 }
 
@@ -1632,17 +1648,24 @@ export function damageZombie(
     RT.hooks.showToast('💪 Kulit Brute terlalu tebal untuk tangan kosong! Gunakan Linggis, Gergaji Mesin, atau lempar peti!');
   }
 
-  const cosY = Math.cos(zmb.yaw), sinY = Math.sin(zmb.yaw);
-  const dx = hitX - zmb.x, dz = hitZ - zmb.z;
-  const lx = dx * cosY - dz * sinY;
-  const lz = dx * sinY + dz * cosY;
-  const ly = Math.max(0.16, Math.min(0.74, hitY - zmb.y - (zmb.variant === 'crawler' ? 0.36 : 0.88)));
-  attachWoundDecal(zmb, kind, new THREE.Vector3(lx, ly, lz));
-  const dropCount = kind === 'sharp' ? 24 : (kind === 'thrown' ? 12 : 16);
-  spawnBloodBurst(hitX, hitY, hitZ, dirX, dirZ, dropCount, true);
-
   const dLen = Math.hypot(dirX, dirZ) || 1;
   const nx = dirX / dLen, nz = dirZ / dLen;
+  // Use HitEffects (curved bruise decal + directional droplets + terrain-grounded drying splats)
+  const fx = getHitFx();
+  const bloodColor = zmb.variant === 'crawler' ? 0x0c0d0b : 0x4a0306;
+  const dropCount = kind === 'sharp' ? 55 : (kind === 'thrown' ? 32 : 42);
+  hitRayOrigin.set(hitX - nx * 1.4, hitY, hitZ - nz * 1.4);
+  hitRayDir.set(nx, 0, nz).normalize();
+  hitRaycaster.set(hitRayOrigin, hitRayDir);
+  hitRaycaster.far = 3.2;
+  zmb.group.updateMatrixWorld(true);
+  const hit = hitRaycaster.intersectObject(zmb.group, true).find((h) => !h.object.userData?.isContactShadow);
+  if (hit) {
+    fx.hit(hit, hitRayDir, bloodColor);
+  } else {
+    hitPointTmp.set(hitX, hitY, hitZ);
+    fx.burst(hitPointTmp, hitRayDir, bloodColor, dropCount);
+  }
   let staggerDur = knockForceOverride ? Math.min(1.4, 0.55 + knockForceOverride * 0.04) : (kind === 'thrown' ? 0.78 : (kind === 'sharp' ? 0.62 : (kind === 'firearm' ? 0.56 : 0.48)));
   let kbForce = knockForceOverride ?? (kind === 'thrown' ? 6.2 : (kind === 'sharp' ? 5.6 : (kind === 'firearm' ? 4.8 : 4.2)));
   if (isBrute) {
@@ -2053,8 +2076,8 @@ export function triggerFootPrimaryAttack(): boolean {
   }
 
   const weapon = getEquippedMeleeWeapon();
-  meleeSwingTimer = weapon === 'chainsaw' ? 0.62 : MELEE_SWING_DURATION;
-  meleeCooldown = weapon === 'chainsaw' ? 0.70 : 0.54;
+  meleeSwingTimer = getMeleeSwingDuration(weapon);
+  meleeCooldown = weapon === 'chainsaw' ? 0.70 : (weapon === 'crowbar' ? 0.50 : 0.30);
   meleeSwingHitApplied = false;
   meleeHitCombo = meleeCombo;
   meleeCombo = (meleeCombo + 1) % 2;
@@ -2186,7 +2209,8 @@ export function updateCombatZombies(dt: number, clockTime: number) {
   if (shotgunMuzzleTimer > 0 && dt > 0) shotgunMuzzleTimer = Math.max(0, shotgunMuzzleTimer - dt);
   if (meleeSwingTimer > 0 && dt > 0) {
     meleeSwingTimer = Math.max(0, meleeSwingTimer - dt);
-    if (!meleeSwingHitApplied && meleeSwingTimer <= MELEE_SWING_DURATION * 0.60) {
+    const dur = getMeleeSwingDuration(getEquippedMeleeWeapon());
+    if (!meleeSwingHitApplied && meleeSwingTimer <= dur * 0.62) {
       meleeSwingHitApplied = true;
       applyMeleeHitCheck();
     }
@@ -2450,6 +2474,7 @@ export function updateCombatZombies(dt: number, clockTime: number) {
     }
   }
 
+  hitFx?.update(dt);
   for (let i = bloodDroplets.length - 1; i >= 0; i--) {
     const bd = bloodDroplets[i];
     bd.life -= dt;

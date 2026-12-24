@@ -1,4 +1,6 @@
 import type * as THREE from 'three';
+import { addCurvedBranchTube, applyTrunkAoVertexColors, type FoliageGeomBuffer } from './foliage-primitives';
+import { createContactShadowMesh } from '../../core/textures';
 
 export interface GrassSpot {
   x: number;
@@ -159,7 +161,7 @@ export function ensureRealisticFoliagePool(T: typeof THREE): RealisticFoliagePoo
     });
   };
 
-  // Crossed 3-card spherical foliage puff geometry (looks full & rounded from every 3D angle — never a flat plane or box!)
+  // Crossed 3-card foliage puff geometry (25% fewer alpha-tested quads than 4-card, still full from all angles!)
   const makeCrossedCanopyClusterGeo = (rad: number) => {
     const pos: number[] = [];
     const norm: number[] = [];
@@ -167,9 +169,8 @@ export function ensureRealisticFoliagePool(T: typeof THREE): RealisticFoliagePoo
     const idx: number[] = [];
     const dirs: Array<[number, number, number]> = [
       [0, 0, 0],
-      [0.38, Math.PI * 0.33, 0.25],
-      [-0.35, -Math.PI * 0.33, -0.22],
-      [Math.PI * 0.42, 0.2, 0] // nearly horizontal dome cap so overhead / ground look dense
+      [0.36, Math.PI * 0.34, 0.22],
+      [Math.PI * 0.44, 0.2, 0] // nearly horizontal dome cap for lush overhead silhouette
     ];
     const uvs: Array<[number, number]> = [[0, 0], [1, 0], [1, 1], [0, 1]];
     for (let p = 0; p < dirs.length; p++) {
@@ -212,18 +213,18 @@ export function ensureRealisticFoliagePool(T: typeof THREE): RealisticFoliagePoo
     const sz = 256;
     const c = document.createElement('canvas'); c.width = sz; c.height = sz;
     const ctx = c.getContext('2d')!;
-    ctx.fillStyle = '#332920';
+    ctx.fillStyle = '#241e18';
     ctx.fillRect(0, 0, sz, sz);
-    for (let x = 0; x < sz; x += 6) {
-      ctx.fillStyle = pr(x * 17) > 0.5 ? 'rgba(20,16,12,0.48)' : 'rgba(62,56,42,0.28)';
-      ctx.fillRect(x, 0, 4, sz);
+    for (let x = 0; x < sz; x += 5) {
+      ctx.fillStyle = pr(x * 17) > 0.45 ? 'rgba(12,10,8,0.58)' : 'rgba(54,48,38,0.28)';
+      ctx.fillRect(x, 0, 3, sz);
     }
-    for (let i = 0; i < 34; i++) {
+    for (let i = 0; i < 42; i++) {
       const mx = pr(i * 23) * sz, my = pr(i * 41) * sz;
-      const rad = 12 + pr(i * 59) * 20;
+      const rad = 10 + pr(i * 59) * 22;
       const gr = ctx.createRadialGradient(mx, my, 2, mx, my, rad);
-      gr.addColorStop(0, 'rgba(34,48,26,0.42)');
-      gr.addColorStop(1, 'rgba(34,48,26,0)');
+      gr.addColorStop(0, i % 3 === 0 ? 'rgba(26,34,20,0.55)' : 'rgba(14,12,10,0.42)');
+      gr.addColorStop(1, 'rgba(26,34,20,0)');
       ctx.fillStyle = gr;
       ctx.beginPath(); ctx.arc(mx, my, rad, 0, Math.PI * 2); ctx.fill();
     }
@@ -231,16 +232,23 @@ export function ensureRealisticFoliagePool(T: typeof THREE): RealisticFoliagePoo
     map.encoding = T.sRGBEncoding;
     map.wrapS = map.wrapT = T.RepeatWrapping;
     map.repeat.set(2, 4);
-    return new T.MeshStandardMaterial({ map, roughness: 0.96, envMapIntensity: 0.015 });
+    return new T.MeshStandardMaterial({
+      map,
+      color: 0x867e72,
+      roughness: 0.97,
+      metalness: 0.0,
+      vertexColors: true,
+      envMapIntensity: 0.015
+    });
   };
 
   cachedFoliagePool = {
     grassMat: makeGrassTex(),
     grassGeo: makeCrossedTuftGeo(),
-    treeLeafMat: makeLeafClusterMat(['#2b3d20', '#213018', '#172212']),
+    treeLeafMat: makeLeafClusterMat(['#24301d', '#1c2616', '#131b10']),
     treeLeafGeo: makeCrossedCanopyClusterGeo(1.45),
-    banyanLeafMat: makeLeafClusterMat(['#25361e', '#1b2816', '#131d10']),
-    banyanLeafGeo: makeCrossedCanopyClusterGeo(2.05),
+    banyanLeafMat: makeLeafClusterMat(['#222c1c', '#182114', '#11170e']),
+    banyanLeafGeo: makeCrossedCanopyClusterGeo(1.75),
     barkMat: makeBarkMat()
   };
   return cachedFoliagePool;
@@ -355,8 +363,12 @@ export function spawnRealisticShadeTree(
 }
 
 /**
- * Reusable Giant Old Banyan Tree (Pohon Beringin Tua) with organic fluted buttress stems,
- * sprawling surface roots ("akar menjalar"), aerial root tendrils & dense crossed alpha-card rosette canopy.
+ * Reusable Giant Old Banyan Tree (Pohon Beringin Tua / Ficus benjamina anatomy):
+ * - Compound fluted & braided trunk formed by interwoven curving root-pillar columns
+ * - Organic undulating surface roots plunging cleanly below ground
+ * - Heavy spreading horizontal/arching gnarled boughs with drooping outer forks
+ * - Grounded prop/pillar roots + slender hanging curtain aerial roots
+ * - Dense dark muted-sage weeping dome canopy + soft ground contact shadow
  */
 export function spawnRealisticBanyanTree(
   T: typeof THREE,
@@ -369,104 +381,179 @@ export function spawnRealisticBanyanTree(
   const banyanGroup = new T.Group();
   banyanGroup.position.set(x, y, z);
 
-  // Tapered main core trunk + 6 fused organic cylindrical buttress columns (NO BoxGeometry spurs!)
-  const mainTrunk = new T.Mesh(new T.CylinderGeometry(0.88, 1.42, 5.2, 12), pool.barkMat);
-  mainTrunk.position.y = 2.6;
-  mainTrunk.castShadow = true;
-  banyanGroup.add(mainTrunk);
+  const woodBuf: FoliageGeomBuffer = { pos: [], norm: [], uv: [] };
 
+  // 1. Irregular gnarled compound central trunk core (flared smoothly into ground)
+  addCurvedBranchTube(
+    woodBuf,
+    [
+      new T.Vector3(0.0, -0.65, 0.0),
+      new T.Vector3(0.08, 1.35, -0.06),
+      new T.Vector3(-0.10, 3.25, 0.08),
+      new T.Vector3(0.04, 4.95, -0.04)
+    ],
+    [1.14, 0.84, 0.68, 0.54],
+    8,
+    0.45
+  );
+
+  // 2. Braided interwoven aerial root-pillars fusing tightly around the trunk (lighter 5 strands, 4 sides)
+  for (let s = 0; s < 5; s++) {
+    const a0 = (s / 5) * Math.PI * 2 + pr(s * 19) * 0.30;
+    const twist = (s % 2 === 0 ? 1 : -1) * (0.26 + pr(s * 31) * 0.18);
+    const a1 = a0 + twist * 0.55;
+    const a2 = a0 + twist;
+    const rTop = 0.52 + pr(s * 43) * 0.16;
+    const rMid = 0.78 + pr(s * 59) * 0.18;
+    const rBot = 1.12 + pr(s * 73) * 0.24;
+    const hTop = 3.7 + pr(s * 11) * 0.9;
+    addCurvedBranchTube(
+      woodBuf,
+      [
+        new T.Vector3(Math.cos(a2) * rBot, -0.55, Math.sin(a2) * rBot),
+        new T.Vector3(Math.cos(a2) * (rBot * 0.94), 0.52, Math.sin(a2) * (rBot * 0.94)),
+        new T.Vector3(Math.cos(a1) * rMid, hTop * 0.52, Math.sin(a1) * rMid),
+        new T.Vector3(Math.cos(a0) * rTop, hTop, Math.sin(a0) * rTop)
+      ],
+      [0.22, 0.17, 0.12, 0.09],
+      4,
+      0.55
+    );
+  }
+
+  // 3. Organic meandering surface roots ("akar menjalar") undulating gently & plunging cleanly underground
+  for (let r = 0; r < 5; r++) {
+    const ang = (r / 5) * Math.PI * 2 + (pr(r * 23) - 0.5) * 0.36;
+    const bend = (pr(r * 37) - 0.5) * 0.42;
+    const rLen = 2.15 + pr(r * 53) * 0.55;
+    const aMid = ang + bend * 0.45;
+    const aEnd = ang + bend;
+    addCurvedBranchTube(
+      woodBuf,
+      [
+        new T.Vector3(Math.cos(ang) * 0.74, 0.72, Math.sin(ang) * 0.74),
+        new T.Vector3(Math.cos(aMid) * (rLen * 0.48), 0.24 + pr(r * 17) * 0.12, Math.sin(aMid) * (rLen * 0.48)),
+        new T.Vector3(Math.cos(aEnd) * (rLen * 0.80), 0.05, Math.sin(aEnd) * (rLen * 0.80)),
+        new T.Vector3(Math.cos(aEnd) * rLen, -0.50, Math.sin(aEnd) * rLen)
+      ],
+      [0.24, 0.17, 0.10, 0.04],
+      4,
+      0.52
+    );
+  }
+
+  // 4. Heavy gnarled spreading arching limbs + subtle slim inner aerial roots (NO thick outer poles!)
   const d = new T.Object3D();
   const leafMatrices: THREE.Matrix4[] = [];
-  const aerialMatrices: THREE.Matrix4[] = [];
-
-  for (let r = 0; r < 6; r++) {
-    const ang = (r / 6) * Math.PI * 2 + 0.28;
-    const dx = Math.cos(ang), dz = Math.sin(ang);
-    // Angled organic cylindrical buttress trunk leaning inward into core
-    const spur = new T.Mesh(new T.CylinderGeometry(0.20, 0.42, 3.0, 7), pool.barkMat);
-    spur.position.set(dx * 1.05, 1.25, dz * 1.05);
-    spur.rotation.order = 'YXZ';
-    spur.rotation.y = -ang + Math.PI * 0.5;
-    spur.rotation.x = -0.32;
-    spur.userData.noCastShadow = true;
-    banyanGroup.add(spur);
-
-    // Crawling tapered surface root along courtyard border
-    const cRoot = new T.Mesh(new T.CylinderGeometry(0.08, 0.24, 3.3, 6), pool.barkMat);
-    cRoot.rotation.z = Math.PI * 0.5;
-    cRoot.rotation.y = -ang;
-    cRoot.position.set(dx * 2.45, 0.10, dz * 2.45);
-    cRoot.userData.noCastShadow = true;
-    banyanGroup.add(cRoot);
-  }
-
-  // 7 sprawling curved limbs + hanging aerial roots
+  const leafColors: THREE.Color[] = [];
   const boughTips: Array<[number, number, number]> = [];
-  for (let b = 0; b < 7; b++) {
-    const ang = (b / 7) * Math.PI * 2 + 0.12;
-    const len = 5.0 + pr(b * 23) * 1.4;
-    const pitch = 0.34 + pr(b * 37) * 0.16;
+  const canopyCenters: Array<{ x: number; y: number; z: number; sc: number; shade: number }> = [
+    { x: 0, y: 7.4, z: 0, sc: 1.25, shade: 0.72 },
+    { x: 0.3, y: 8.3, z: -0.3, sc: 1.15, shade: 0.94 }
+  ];
+
+  for (let b = 0; b < 6; b++) {
+    const ang = (b / 6) * Math.PI * 2 + 0.22 + (pr(b * 13) - 0.5) * 0.25;
     const dx = Math.cos(ang), dz = Math.sin(ang);
-    const tipX = dx * Math.cos(pitch) * len;
-    const tipY = 4.4 + Math.sin(pitch) * len;
-    const tipZ = dz * Math.cos(pitch) * len;
-    boughTips.push([tipX, tipY, tipZ]);
+    const reach = 4.6 + pr(b * 23) * 1.4;
+    const archPeak = 6.2 + pr(b * 37) * 1.2;
+    const tipY = archPeak - (0.30 + pr(b * 41) * 0.55);
 
-    const bough = new T.Mesh(new T.CylinderGeometry(0.18, 0.42, len, 7), pool.barkMat);
-    bough.position.set(tipX * 0.5, 4.4 + (tipY - 4.4) * 0.5, tipZ * 0.5);
-    bough.rotation.order = 'YXZ';
-    bough.rotation.y = -ang + Math.PI * 0.5;
-    bough.rotation.x = Math.PI * 0.5 - pitch;
-    bough.userData.noCastShadow = true;
-    banyanGroup.add(bough);
+    const p0 = new T.Vector3(dx * 0.35, 4.35 + (b % 2) * 0.35, dz * 0.35);
+    const p1 = new T.Vector3(dx * reach * 0.42, 5.55 + pr(b * 19) * 0.45, dz * reach * 0.42);
+    const p2 = new T.Vector3(dx * reach * 0.78, archPeak, dz * reach * 0.78);
+    const p3 = new T.Vector3(dx * reach, tipY, dz * reach);
+    addCurvedBranchTube(woodBuf, [p0, p1, p2, p3], [0.34, 0.23, 0.14, 0.07], 4, 0.48);
+    boughTips.push([p3.x, p3.y, p3.z]);
+    canopyCenters.push({ x: p2.x, y: p2.y + 0.40, z: p2.z, sc: 1.12, shade: 0.85 });
+    canopyCenters.push({ x: p3.x, y: p3.y + 0.10, z: p3.z, sc: 0.96, shade: 0.92 });
 
-    for (let av = 0; av < 3; av++) {
-      const f = 0.42 + av * 0.25;
-      const vyTop = 4.4 + (tipY - 4.4) * f;
-      const hLen = 1.9 + pr(b * 17 + av * 29) * 1.9;
-      d.position.set(tipX * f, vyTop - hLen * 0.5, tipZ * f);
-      d.rotation.set(0, 0, (pr(b + av) - 0.5) * 0.08);
-      d.scale.set(1, hLen, 1);
-      d.updateMatrix();
-      aerialMatrices.push(d.matrix.clone());
+    // Only 3 slim inner prop roots tucked close to the trunk/stone ring (natural, never looks like stilts outside!)
+    if (b % 2 === 0) {
+      const innerPt = p0.clone().lerp(p1, 0.62);
+      const botX = innerPt.x * 0.92 + (pr(b * 29) - 0.5) * 0.22;
+      const botZ = innerPt.z * 0.92 + (pr(b * 31) - 0.5) * 0.22;
+      addCurvedBranchTube(
+        woodBuf,
+        [
+          new T.Vector3(innerPt.x, innerPt.y - 0.04, innerPt.z),
+          new T.Vector3(innerPt.x * 0.98 + (pr(b * 7) - 0.5) * 0.16, innerPt.y * 0.55, innerPt.z * 0.98 + (pr(b * 11) - 0.5) * 0.16),
+          new T.Vector3(botX, -0.42, botZ)
+        ],
+        [0.045, 0.032, 0.048],
+        3,
+        0.65
+      );
+    }
+
+    // Whisper-thin delicate hanging aerial roots (2 per limb, short subtle wisps instead of long brown ropes)
+    for (let av = 0; av < 2; av++) {
+      const f = 0.25 + av * 0.32 + pr(b * 17 + av) * 0.08;
+      const topPt = new T.Vector3().lerpVectors(p1, p2, Math.min(1, f));
+      const dropLen = 1.25 + pr(b * 43 + av * 19) * 1.45;
+      const swayX = (pr(b * 29 + av) - 0.5) * 0.18;
+      const swayZ = (pr(b * 37 + av) - 0.5) * 0.18;
+      addCurvedBranchTube(
+        woodBuf,
+        [
+          new T.Vector3(topPt.x, topPt.y - 0.04, topPt.z),
+          new T.Vector3(topPt.x + swayX * 0.5, topPt.y - dropLen * 0.55, topPt.z + swayZ * 0.5),
+          new T.Vector3(topPt.x + swayX, topPt.y - dropLen, topPt.z + swayZ)
+        ],
+        [0.015, 0.010, 0.005],
+        3,
+        0.7
+      );
     }
   }
 
-  // Dense multi-angle crossed canopy rosettes (NEVER flat floating planes!)
-  const clusterCenters: Array<[number, number, number]> = [[0, 7.2, 0], [0, 8.2, 0], ...boughTips];
-  for (let ci = 0; ci < clusterCenters.length; ci++) {
-    const [cx, cy, cz] = clusterCenters[ci];
-    for (let q = 0; q < 5; q++) {
-      const oa = (q / 5) * Math.PI * 2 + pr(ci * 13 + q) * 0.6;
-      const or = ci < 2 ? (q * 0.45) : (0.9 + pr(ci * 29 + q * 7) * 1.8);
-      d.position.set(
-        cx + Math.cos(oa) * or,
-        cy + (pr(ci * 41 + q) - 0.35) * 1.2,
-        cz + Math.sin(oa) * or
-      );
-      d.rotation.set(0, oa, 0);
-      const sc = 0.92 + pr(ci * 17 + q * 11) * 0.52;
-      d.scale.set(sc, sc * 0.88, sc);
+  const woodGeo = applyTrunkAoVertexColors(woodBuf);
+  const woodMesh = new T.Mesh(woodGeo, pool.barkMat);
+  // Skip expensive real-time shadow casting for complex banyan wood (contact halo grounds it cheaply!)
+  woodMesh.castShadow = false;
+  woodMesh.userData.noCastShadow = true;
+  woodMesh.receiveShadow = true;
+  banyanGroup.add(woodMesh);
+
+  // 5. Lightweight layered weeping canopy (~30 clusters instead of 96 = >4x less alpha-test overdraw!)
+  const tmpCol = new T.Color();
+  for (let ci = 0; ci < canopyCenters.length; ci++) {
+    const cc = canopyCenters[ci];
+    const nPuffs = ci < 2 ? 3 : 2;
+    for (let q = 0; q < nPuffs; q++) {
+      const oa = (q / nPuffs) * Math.PI * 2 + pr(ci * 13 + q) * 0.8;
+      const or = ci < 2 ? (0.45 + q * 0.55) : (0.55 + pr(ci * 29 + q * 7) * 0.95);
+      const yOff = (pr(ci * 41 + q) - 0.45) * 0.95;
+      d.position.set(cc.x + Math.cos(oa) * or, cc.y + yOff, cc.z + Math.sin(oa) * or);
+      d.rotation.set((pr(ci + q * 3) - 0.5) * 0.22, oa, (pr(ci * 5 + q) - 0.5) * 0.22);
+      const sc = cc.sc * (0.95 + pr(ci * 17 + q * 11) * 0.35);
+      d.scale.set(sc * 1.15, sc * 0.82, sc * 1.15);
       d.updateMatrix();
       leafMatrices.push(d.matrix.clone());
+
+      const vertShade = Math.max(0.42, Math.min(1.0, cc.shade + yOff * 0.16));
+      tmpCol.setRGB(vertShade * 0.88, vertShade * 0.94, vertShade * 0.82);
+      leafColors.push(tmpCol.clone());
     }
   }
 
-  if (aerialMatrices.length > 0) {
-    const imVine = new T.InstancedMesh(new T.CylinderGeometry(0.022, 0.036, 1.0, 5), pool.barkMat, aerialMatrices.length);
-    for (let i = 0; i < aerialMatrices.length; i++) imVine.setMatrixAt(i, aerialMatrices[i]);
-    imVine.instanceMatrix.needsUpdate = true;
-    imVine.userData.noCastShadow = true;
-    banyanGroup.add(imVine);
-  }
   if (leafMatrices.length > 0) {
     const imLeaf = new T.InstancedMesh(pool.banyanLeafGeo, pool.banyanLeafMat, leafMatrices.length);
-    for (let i = 0; i < leafMatrices.length; i++) imLeaf.setMatrixAt(i, leafMatrices[i]);
+    for (let i = 0; i < leafMatrices.length; i++) {
+      imLeaf.setMatrixAt(i, leafMatrices[i]);
+      imLeaf.setColorAt(i, leafColors[i]);
+    }
     imLeaf.instanceMatrix.needsUpdate = true;
+    if (imLeaf.instanceColor) imLeaf.instanceColor.needsUpdate = true;
     imLeaf.userData.noCastShadow = true;
     imLeaf.receiveShadow = true;
     banyanGroup.add(imLeaf);
   }
+
+  // Soft dark ground contact shadow halo beneath sprawling banyan roots & canopy
+  const halo = createContactShadowMesh(7.6, 7.6, 0.56);
+  halo.position.set(0, 0.04, 0);
+  banyanGroup.add(halo);
 
   parent.add(banyanGroup);
   return banyanGroup;

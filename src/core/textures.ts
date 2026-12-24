@@ -36,7 +36,7 @@ export function hash2D(ix, iy) {
   return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
 }
 
-export function smoothNoise2D(x, y, period = 0) {
+export function smoothNoise2D(x, y, period = 0, periodY = period) {
   let ix = Math.floor(x);
   let iy = Math.floor(y);
   const fx = x - ix;
@@ -48,9 +48,11 @@ export function smoothNoise2D(x, y, period = 0) {
   let iy1 = iy + 1;
   if (period > 0) {
     ix = ((ix % period) + period) % period;
-    iy = ((iy % period) + period) % period;
     ix1 = (ix + 1) % period;
-    iy1 = (iy + 1) % period;
+  }
+  if (periodY > 0) {
+    iy = ((iy % periodY) + periodY) % periodY;
+    iy1 = (iy + 1) % periodY;
   }
 
   const a = hash2D(ix, iy);
@@ -60,10 +62,15 @@ export function smoothNoise2D(x, y, period = 0) {
   return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
 }
 
-export function fbm2D(x, y, octaves = 4, period = 0) {
+export function fbm2D(x, y, octaves = 4, period = 0, periodY = period) {
   let val = 0, amp = 0.5, freq = 1, norm = 0;
   for (let i = 0; i < octaves; i++) {
-    val += amp * smoothNoise2D(x * freq, y * freq, period ? period * freq : 0);
+    val += amp * smoothNoise2D(
+      x * freq,
+      y * freq,
+      period ? period * freq : 0,
+      periodY ? periodY * freq : 0
+    );
     norm += amp;
     amp *= 0.5;
     freq *= 2;
@@ -258,31 +265,76 @@ export function generateSmoothMeadowTextures(_size = 512, maxAniso = 4) {
   return createGroundNoiseTexture(256, maxAniso);
 }
 
-export function generateSmoothBarkTextures(size = 256, isPine = false, maxAniso = 4) {
+export function generateSmoothBarkTextures(
+  size = 256,
+  isPineOrKind: boolean | 'oak' | 'pine' | 'tropical' | 'driftwood' = false,
+  maxAniso = 4
+) {
+  const kind = isPineOrKind === true ? 'pine' : (isPineOrKind === false ? 'oak' : isPineOrKind);
   const albedo = new Uint8ClampedArray(size * size * 4);
   const height = new Float32Array(size * size);
   for (let y = 0; y < size; y++) {
     const v = y / size;
     for (let x = 0; x < size; x++) {
       const u = x / size;
-      const warp = fbm2D(u * 8, v * 4, 3, 8) * 0.24;
-      const ridge = fbm2D(u * 22 + warp * 4.5, v * 6, 4, 22);
-      const fissure = Math.max(0, 0.46 - ridge) * 1.9;
-      const detail = fbm2D(u * 44, v * 18, 2, 44);
-      const moss = Math.max(0, fbm2D(u * 6 + 1.9, v * 6 + 4.3, 3, 6) - 0.58) * (isPine ? 1.1 : 1.7);
-      const h = Math.max(0, Math.min(1, ridge * 0.68 + detail * 0.32 - fissure * 0.32));
-      const ao = Math.max(0.45, 1 - fissure * 0.65);
-      let r = (isPine ? 36 + h * 50 : 32 + h * 46) * ao;
-      let g = (isPine ? 25 + h * 35 : 29 + h * 42) * ao;
-      let b = (isPine ? 19 + h * 24 : 24 + h * 32) * ao;
-      if (moss > 0) {
-        const m = Math.min(0.55, moss);
-        r = r * (1 - m) + 34 * m;
-        g = g * (1 - m) + 52 * m;
-        b = b * (1 - m) + 28 * m;
+      // Independent X/Y tile periods ensure 100% seamless wrapping vertically & horizontally (zero horizontal cuts!)
+      const warp = (fbm2D(u * 6, v * 3, 3, 6, 3) - 0.5) * 0.65;
+      const ridge = kind === 'tropical'
+        ? fbm2D(u * 18 + warp * 1.6, v * 4, 4, 18, 4)
+        : kind === 'pine'
+          ? fbm2D(u * 16 + warp * 1.2, v * 5, 4, 16, 5)
+          : fbm2D(u * 22 + warp * 2.0, v * 4, 4, 22, 4);
+      const fiber = fbm2D(u * 40 + warp * 1.4, v * 6, 2, 40, 6);
+      const plate = kind === 'pine' ? fbm2D(u * 8, v * 12, 3, 8, 12) : 0.5;
+      const furrowWave = Math.pow(Math.max(0, 1 - Math.abs(ridge - 0.5) * 2.2), 1.4);
+      const fissure = Math.max(0, (kind === 'tropical' ? 0.44 : 0.48) - ridge) * (kind === 'tropical' ? 1.45 : 1.95);
+      const microCrev = Math.max(0, 0.36 - fiber) * 0.9;
+      const lichen = Math.max(0, fbm2D(u * 8 + 7.1, v * 8 + 2.7, 3, 8, 8) - 0.64) * 1.55;
+      const moss = Math.max(0, fbm2D(u * 5 + 1.9, v * 5 + 4.3, 3, 5, 5) - 0.55) * (kind === 'pine' ? 0.95 : 1.65);
+      const h = Math.max(0, Math.min(1, ridge * 0.55 + fiber * 0.27 + plate * 0.18 - fissure * 0.28 + furrowWave * 0.08));
+      const ao = Math.max(0.36, 1 - fissure * 0.62 - microCrev * 0.30);
+
+      let r = 0, g = 0, b = 0;
+      if (kind === 'pine') {
+        // Muted matte dusty chestnut-umber pine bark (no harsh neon orange under headlights!)
+        r = (62 + h * 44) * ao;
+        g = (50 + h * 36) * ao;
+        b = (42 + h * 30) * ao;
+      } else if (kind === 'tropical') {
+        // Doff weathered grey-olive-taupe tropical hardwood bark
+        r = (60 + h * 42) * ao;
+        g = (58 + h * 40) * ao;
+        b = (49 + h * 34) * ao;
+      } else if (kind === 'driftwood') {
+        // Weathered cool slate-taupe gnarled bark for misty night forest
+        r = (64 + h * 40) * ao;
+        g = (62 + h * 39) * ao;
+        b = (57 + h * 36) * ao;
+      } else {
+        // Deep matte weathered ash-brown oak bark
+        r = (58 + h * 42) * ao;
+        g = (52 + h * 38) * ao;
+        b = (45 + h * 32) * ao;
       }
+
+      if (moss > 0) {
+        const m = Math.min(0.58, moss);
+        r = r * (1 - m) + 40 * m;
+        g = g * (1 - m) + 52 * m;
+        b = b * (1 - m) + 34 * m;
+      }
+      if (lichen > 0) {
+        const lc = Math.min(0.32, lichen);
+        r = r * (1 - lc) + 92 * lc;
+        g = g * (1 - lc) + 96 * lc;
+        b = b * (1 - lc) + 86 * lc;
+      }
+
       const idx = (y * size + x) * 4;
-      albedo[idx] = r; albedo[idx + 1] = g; albedo[idx + 2] = b; albedo[idx + 3] = 255;
+      albedo[idx] = Math.min(255, r);
+      albedo[idx + 1] = Math.min(255, g);
+      albedo[idx + 2] = Math.min(255, b);
+      albedo[idx + 3] = 255;
       height[y * size + x] = h;
     }
   }
@@ -300,17 +352,18 @@ export function generateBirchBarkTextures(size = 256, maxAniso = 4) {
     const v = y / size;
     for (let x = 0; x < size; x++) {
       const u = x / size;
-      const grain = fbm2D(u * 18, v * 5, 4, 18);
-      const mottling = fbm2D(u * 7 + 2.3, v * 9 + 1.1, 3, 7);
-      const knots = fbm2D(u * 10 + 5.7, v * 16 + 4.2, 3, 10);
-      const fissure = Math.max(0, 0.52 - grain) * 1.4;
-      const mossTint = Math.max(0, mottling - 0.56) * 1.3;
-      const h = Math.max(0, Math.min(1, grain * 0.62 + mottling * 0.25 + knots * 0.13 - fissure * 0.35));
-      const baseTone = 72 + h * 46 - fissure * 22;
+      // Birch has chalky silver-cream bark crossed by horizontal dark lenticel bands & flaky knots (seamlessly tiled X/Y!)
+      const paperGrain = fbm2D(u * 8, v * 20, 3, 8, 20);
+      const lenticel = Math.max(0, fbm2D(u * 4 + 3.7, v * 28 + 1.4, 3, 4, 28) - 0.56) * 2.3;
+      const mottling = fbm2D(u * 6 + 2.3, v * 8 + 1.1, 3, 6, 8);
+      const knot = Math.max(0, fbm2D(u * 6 + 5.7, v * 10 + 4.2, 3, 6, 10) - 0.64) * 2.7;
+      const mossTint = Math.max(0, mottling - 0.57) * 1.35;
+      const h = Math.max(0, Math.min(1, paperGrain * 0.56 + mottling * 0.30 - lenticel * 0.35 - knot * 0.4));
+      const baseTone = 78 + h * 36 - lenticel * 48 - knot * 52;
       const idx = (y * size + x) * 4;
-      albedo[idx] = Math.max(30, Math.min(150, baseTone + 8 - mossTint * 16));
-      albedo[idx + 1] = Math.max(30, Math.min(148, baseTone + 4 + mossTint * 12));
-      albedo[idx + 2] = Math.max(26, Math.min(136, baseTone - 4 - mossTint * 14));
+      albedo[idx] = Math.max(26, Math.min(126, baseTone + 3 - mossTint * 16));
+      albedo[idx + 1] = Math.max(28, Math.min(124, baseTone + 3 + mossTint * 8));
+      albedo[idx + 2] = Math.max(24, Math.min(116, baseTone - 3 - mossTint * 16));
       albedo[idx + 3] = 255;
       height[y * size + x] = h;
     }

@@ -5,6 +5,7 @@ import { CIRCUIT_WAYPOINTS, routeCurve, ROUTE_LENGTH_M, ROAD_SAMPLES, roadFrames
 import { asphaltTex, roadMat, branchRoadMat, meadowTex, terrainMat, oakBarkTex, oakBarkMat, pineBarkTex, pineBarkMat, birchBarkTex, birchBarkMat, rockTex, rockMat, cliffWallMat, oakLeafTex, oakLeafMat, treeCrownLeafMat, pineLeafTex, pineLeafMat, pineCrownLeafMat, grassTuftTex, grassTuftMat, woodFenceMat, railSteelMat, waterNormal1, worldGroup, bridgeGroup, swampGroup, tunnelGroup, CLIFF_LAT, CLIFF_H, evalCliffSurface, appendGeometry, createForkedTrunkGeo, _shellZ, _shellOut, _shellQuat, addCuppedLeafSpray, buildVolumetricCrownGeo, createBroadleafCrownGeo, createPineCrownGeo, createBirchTrunkGeo, createBirchCrownGeo, createUmbrellaTrunkGeo, createUmbrellaCrownGeo, createShrubGeo, createBoulderGeo, createGrassTuftGeo, forkedTrunkGeo, broadleafCrownGeo, pineTrunkGeo, pineCrownGeo, birchTrunkGeo, birchCrownGeo, umbrellaTrunkGeo, umbrellaCrownGeo, shrubGeo, boulderGeoA, boulderGeoB, grassTuftGeo, fencePostGeo, fenceRailGeo, guardBeamGeo, NUM_SECTORS, NUM_BRANCH_SECTORS, TOTAL_SECTORS, sectors, sectorBuckets, sectorCenters, sectorBounds, updateSectorVisibility, solidObstacles, OBS_CELL, OBS_MIN, OBS_MAX, OBS_DIM, obsGrid, addSolidObstacle, clearSolidObstaclesByTag, resolveCircleObstacles, spawnInstanced, propRand, isInsideLake, isInsideSwamp, isInTunnelClearance, tryAddTree, addMixedTree, addShrub, addGroundedGrass, addRockCluster, isOuterBuiltCorridor, mossyBrickTex, gapuraStoneMat, gapuraTrimMat, gapuraMossMat, gapuraVineMat, gapuraLanternMat, gpPlinthGeo, gpPedestalGeo, gpColGeo, gpCollarGeo, gpCorbelTopGeo, gpTier1Geo, gpTier2Geo, gpFinialGeo, gpBracketGeo, gpKalaGeo, gpLanternHousingGeo, gpLanternCoreGeo, gpMossPadGeo, gpVinePlaneGeo, addGapuraRootTube, timberGapuraMat, dockLanternMat, GAPURA_CONFIGS, createGapuraSignTexture, addGapuraSignPlaque, checkpointArches, createMbahFaceTexture, createLurikClothTexture, mbahChestMesh, mbahHeadGroup, warungGroup, exploreZones, HIDING_SPOTS, NOISE_TRAPS, walkBoxes, colonialHouses, colonialDoors, colonialProps, villageDoorObj, rakaHazardMats, dirtTex, featherAlphaTex, bambooTex, plankTex, roofTileTex, expWoodMat, expRoofMat, expRoofSlateMat, expRoofThatchMat, expDirtMat, expWallMat, expWallLimeMat, expPlankMat, expWallDarkPlankMat, expStoneWellMat, expPuddleMat, registerWalkBox, resolveWalkBoxes, addWorldWallCollider, addDirtTrailToAnchor, buildVillageHouse, addHidingBush, addNoiseTrap, addVillageFenceLine, expPt, randomLootSpots, ZONE_SHORT_NAMES, pondokCandidates, villageKeyCandidates, villageItem1Candidates, villageItem2Candidates, villageLockedSpot, pierCandidates, pierDeckRef, rakaItemSpot, villageCampFires, addCampfireProp, rakaEndNpc, buildCenterSettlement, vSouthGroup, vMidGroup, vNorthGroup, NPCS, npcCampGroups, sharedNpcFaceTex, sharedNpcSkinMat, sharedNpcFaceMat, sharedNpcHairMat, createVillagerNPC, addLoneForestCamp, gasStationGroups, musholaZones, makeCorrugatedTinTex, makeStripedTarpTex, tinRustMat, tinGalvMat, tarpBlueMat, tarpRedMat, graveyardStoneMat, ironRustMat, industrialConcreteMat, teaHedgeMat, townWallCremaMat, townWallTealMat, createZoneBase, buildTownHouse, buildStreetLampRow, loadedSectorScripts, SECTOR_META, activeOuterSectorKey, activeOuterSectorGroup, activeOuterSectorDispose, activeSectorInteractables, disposeGroupHierarchy, unloadActiveOuterSector, sectorApi, loadOuterSector, getSectorKeyForBranch, SECTOR_BORDER_GATES, sampleGroundLocalY, sampleMinGroundLocalY, sampleVisualTerrainSurfaceY, fallenTreeObj, landslideObj, shovelPickup, chainsawPickup, CLUES, clueRingMat, clueRiskRingMat, clueBeamMat, clueRiskBeamMat, keyRingMat, makeItemLabelTex, createRealisticKeyModel, createRealisticClueModel, villageKeyItem, randomizeHorrorLoot, GHOSTS, shroudTex, pocongBaseMat, pocongRagMatBase, pocongTieMatBase, generatePocongFaceTexture, pocongFaceTexPool, pocongEyeColors, redGlowCanvas, rgCtx, rgGrad, redGlowTex, pocongPts, pocongBodyGeo, pocongTieGeos, pocongRagGeo, pocongFaceGeo, pocongEyeGeo, pocongHaloGeo, pocongMouthGeo, createPocongEntity, setPocongVariant, GHOST_BASE_TS, randomizeRoadGhosts, hunterPocong, trafficCars, createTrafficCar, DUST_COUNT, dustGeo, dustPos, dustSeeds, dustMat, dustPoints, MIST_COUNT, fogMistGeo, fogMistPos, fogMistSeeds, fogMistMat, fogMistPoints, sunRayUniforms, sunRayMat, sunRayGroup, sunShafts, SUN_RAY_COUNT, RAY_SPAN, RAY_HALF, rayPlaneGeo, rayRand, _sunDirNorm, _sunRayQuat, glbVehicleSystem, glbSharedItemAssets, updateStageBarricades } from './world-geometry';
 import { RT, requestAppFullscreen, isValidQualityMode, normalizeActiveQualityMode, saveQualityMode, QualityMode } from './runtime';
 import { setUseGlbTrees } from './world-geometry';
+import { createPovHandsRig } from '../assets/player/pov-hands';
 import {
   clearCombatZombies,
   collectDroppedPickup,
@@ -60,7 +61,7 @@ export const hoodGeo = new THREE.BoxGeometry(1.76, 0.22, 1.48, 22, 2, 14);
   hoodGeo.computeVertexNormals();
 }
 export const hoodMesh = new THREE.Mesh(hoodGeo, hoodPaintMat);
-hoodMesh.position.set(0, 0.72, -1.52);
+hoodMesh.position.set(0, 0.67, -1.52);
 hoodMesh.castShadow = true; hoodMesh.receiveShadow = true;
 chassisTiltGroup.add(hoodMesh);
 
@@ -485,9 +486,7 @@ export function applyQualityMode(qMode: any, isUserChoice = false) {
   const isUltra = mode === 'ultra';
   setUseGlbTrees(isHigh || isUltra);
 
-  const dprCap = RT.isMobileDevice
-    ? (isLow ? 0.90 : (isUltra ? 1.15 : 1.0))
-    : (isLow ? 0.85 : (isUltra ? 1.25 : 1.0));
+  const dprCap = isLow ? 0.75 : 1.0;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
   renderer.setSize(window.innerWidth, window.innerHeight);
 
@@ -869,7 +868,28 @@ export function drawRouteMap(ctx, w, h, pad, showLabels = false) {
     ctx.restore();
   });
 
-  // Highlight Terowongan Batu on Tunnel Highway (BRANCH_ROADS[4], u = 0.36..0.54)
+  // Highlight Terowongan Batu & 2.5 KM Labyrinth corridors on Map
+  if (RT.tunnelSys && RT.tunnelSys.corridors) {
+    ctx.save();
+    const lockTun = isBranchLocked(4);
+    for (const cor of RT.tunnelSys.corridors) {
+      if (!cor.frames || cor.frames.length < 2) continue;
+      ctx.strokeStyle = lockTun ? 'rgba(71, 85, 105, 0.5)' : (cor.isDeadEnd ? 'rgba(239, 68, 68, 0.65)' : (cor.isMainChase ? 'rgba(96, 165, 250, 0.85)' : 'rgba(56, 189, 248, 0.55)'));
+      ctx.lineWidth = showLabels ? (cor.isMainChase ? 2.8 * sc : 1.9 * sc) : 1.4;
+      ctx.beginPath();
+      for (let ci = 0; ci < cor.frames.length; ci += 2) {
+        const cf = cor.frames[ci];
+        const cp = toPt(cf.x, cf.z);
+        if (ci === 0) ctx.moveTo(cp.x, cp.y);
+        else ctx.lineTo(cp.x, cp.y);
+      }
+      const cfLast = cor.frames[cor.frames.length - 1];
+      const cpLast = toPt(cfLast.x, cfLast.z);
+      ctx.lineTo(cpLast.x, cpLast.y);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
   if (BRANCH_ROADS[4]) {
     const tf = BRANCH_ROADS[4].frames[Math.floor(BRANCH_ROADS[4].frames.length * 0.45)];
     if (tf) {
@@ -877,7 +897,7 @@ export function drawRouteMap(ctx, w, h, pad, showLabels = false) {
       const lockTun = isBranchLocked(4);
       ctx.fillStyle = lockTun ? '#475569' : '#94a3b8';
       ctx.beginPath(); ctx.arc(tp.x, tp.y, showLabels ? 6 * sc : 3, 0, Math.PI * 2); ctx.fill();
-      if (showLabels && mapZoom >= 1.45) drawMapLabel(ctx, lockTun ? '🔒 Terowongan Batu' : '🚇 Terowongan Batu', tp.x, tp.y, w, h, lockTun ? '#64748b' : '#e2e8f0', `bold ${Math.round(9.5 * sc)}px sans-serif`, 10 * sc, 4 * sc, placedBoxes, false);
+      if (showLabels && mapZoom >= 1.45) drawMapLabel(ctx, lockTun ? '🔒 Labirin Terowongan 2.5KM' : '🚇 Labirin Terowongan 2.5KM', tp.x, tp.y, w, h, lockTun ? '#64748b' : '#e2e8f0', `bold ${Math.round(9.5 * sc)}px sans-serif`, 10 * sc, 4 * sc, placedBoxes, false);
     }
   }
 
@@ -2444,406 +2464,19 @@ heldBottleGroup.add(bottleLiquidMesh);
 heldBottleGroup.visible = false;
 camera.add(heldBottleGroup);
 
-// Cohesive Slim Anatomical POV Hands & Forearms (Forearm + Sleeve Cuff + Slim Palm + 2-Joint Articulated Fingers)
-const makePovSkinMat = () => {
-  const sz = 128;
-  const c = document.createElement('canvas'); c.width = sz; c.height = sz;
-  const ctx = c.getContext('2d');
-  if (ctx) {
-    ctx.fillStyle = '#a88162';
-    ctx.fillRect(0, 0, sz, sz);
-    for (let i = 0; i < 18; i++) {
-      const gx = ((i * 53) % sz), gy = ((i * 79) % sz);
-      const gr = ctx.createRadialGradient(gx, gy, 2, gx, gy, 28);
-      gr.addColorStop(0, i % 2 === 0 ? 'rgba(84, 58, 40, 0.20)' : 'rgba(184, 145, 114, 0.14)');
-      gr.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = gr;
-      ctx.beginPath(); ctx.arc(gx, gy, 28, 0, Math.PI * 2); ctx.fill();
-    }
-  }
-  const tex = new THREE.CanvasTexture(c);
-  tex.encoding = THREE.sRGBEncoding;
-  return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.88, metalness: 0.0, envMapIntensity: 0.02 });
-};
-
-const makePovSleeveMat = () => {
-  const sz = 128;
-  const c = document.createElement('canvas'); c.width = sz; c.height = sz;
-  const ctx = c.getContext('2d');
-  if (ctx) {
-    ctx.fillStyle = '#2e332f';
-    ctx.fillRect(0, 0, sz, sz);
-    ctx.fillStyle = 'rgba(18, 20, 18, 0.25)';
-    for (let y = 0; y < sz; y += 6) ctx.fillRect(0, y, sz, 2);
-  }
-  const tex = new THREE.CanvasTexture(c);
-  tex.encoding = THREE.sRGBEncoding;
-  return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.94, metalness: 0.0, envMapIntensity: 0.015 });
-};
-
-const skinMat = makePovSkinMat();
-const sleeveCuffMat = makePovSleeveMat();
-const gripMat = new THREE.MeshStandardMaterial({ color: 0x1a1d20, roughness: 0.62, metalness: 0.26, envMapIntensity: 0.08 });
-const switchMat = new THREE.MeshStandardMaterial({ color: 0x992a2a, roughness: 0.55, envMapIntensity: 0.06 });
-const strapMat = new THREE.MeshStandardMaterial({ color: 0x121415, roughness: 0.88, envMapIntensity: 0.02 });
-
-/** Helper constructing a slim 2-phalanx jointed finger (proximal + distal pivots) */
-const buildJointedFinger = (
-  radius: number,
-  len1: number,
-  len2: number,
-  bend1: number,
-  bend2: number,
-  yaw = 0
-) => {
-  const root = new THREE.Group();
-  root.rotation.y = yaw;
-
-  const knk = new THREE.Mesh(new THREE.SphereGeometry(radius * 1.12, 8, 6), skinMat);
-  root.add(knk);
-
-  const p1 = new THREE.Group();
-  p1.rotation.x = bend1;
-  root.add(p1);
-  const seg1 = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.94, radius, len1, 8), skinMat);
-  seg1.position.y = -len1 * 0.5;
-  p1.add(seg1);
-
-  const midJ = new THREE.Mesh(new THREE.SphereGeometry(radius * 0.95, 8, 6), skinMat);
-  midJ.position.y = -len1;
-  p1.add(midJ);
-
-  const p2 = new THREE.Group();
-  p2.position.y = -len1;
-  p2.rotation.x = bend2;
-  p1.add(p2);
-  const seg2 = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.82, radius * 0.92, len2, 8), skinMat);
-  seg2.position.y = -len2 * 0.5;
-  p2.add(seg2);
-  const tip = new THREE.Mesh(new THREE.SphereGeometry(radius * 0.82, 8, 6), skinMat);
-  tip.position.y = -len2;
-  p2.add(tip);
-
-  return root;
-};
-
-/** Helper building tapered forearm + dark weathered sleeve cuff + wrist */
-const buildForearmAndCuff = (isLeft: boolean) => {
-  const armGrp = new THREE.Group();
-  const sign = isLeft ? -1 : 1;
-  // Forearm tapering cleanly toward wrist (radius 0.032 -> 0.048, length 0.35m)
-  const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.031, 0.046, 0.34, 14), skinMat);
-  forearm.rotation.set(Math.PI * 0.44, sign * 0.14, -sign * 0.22);
-  forearm.position.set(sign * 0.072, -0.095, 0.185);
-  armGrp.add(forearm);
-
-  const wrist = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.032, 0.045, 12), skinMat);
-  wrist.scale.set(1.18, 1.0, 0.72);
-  wrist.rotation.set(Math.PI * 0.44, sign * 0.10, -sign * 0.16);
-  wrist.position.set(sign * 0.015, -0.014, 0.052);
-  armGrp.add(wrist);
-
-  const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.054, 0.17, 14), sleeveCuffMat);
-  cuff.rotation.set(Math.PI * 0.44, sign * 0.14, -sign * 0.22);
-  cuff.position.set(sign * 0.118, -0.158, 0.305);
-  armGrp.add(cuff);
-  return armGrp;
-};
-
-export const povFlashlightGroup = new THREE.Group();
-povFlashlightGroup.position.set(-0.20, -0.20, -0.37);
-povFlashlightGroup.rotation.set(0.04, -0.24, 0.08);
-
-// Left forearm + dark sleeve + slim contoured palm cradling flashlight barrel from lower-left
-povFlashlightGroup.add(buildForearmAndCuff(true));
-const lPalm = new THREE.Mesh(new THREE.SphereGeometry(0.042, 14, 10), skinMat);
-lPalm.scale.set(0.88, 0.34, 1.05);
-lPalm.rotation.set(0.18, 0.10, -Math.PI * 0.42);
-lPalm.position.set(-0.022, -0.012, 0.008);
-povFlashlightGroup.add(lPalm);
-
-// Ergonomic black flashlight body + flared lens head + red tactile switch + lanyard loop
-const bodyGroup = new THREE.Group();
-bodyGroup.position.set(0.0, 0.006, -0.015);
-const gripCore = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.135, 14), gripMat);
-gripCore.rotation.x = Math.PI / 2;
-bodyGroup.add(gripCore);
-const neckRim = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.021, 0.040, 16), gripMat);
-neckRim.rotation.x = Math.PI / 2;
-neckRim.position.set(0, 0.0, -0.082);
-bodyGroup.add(neckRim);
-const lensMesh = new THREE.Mesh(new THREE.CircleGeometry(0.024, 14), new THREE.MeshBasicMaterial({ color: 0xffe8c2 }));
-lensMesh.rotation.y = Math.PI;
-lensMesh.position.set(0, 0.0, -0.103);
-bodyGroup.add(lensMesh);
-const btnMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.0065, 0.0065, 0.006, 10), switchMat);
-btnMesh.position.set(0.0, 0.020, -0.040);
-bodyGroup.add(btnMesh);
-const strapLoop = new THREE.Mesh(new THREE.TorusGeometry(0.020, 0.0024, 6, 14, Math.PI * 1.3), strapMat);
-strapLoop.rotation.set(0.35, -Math.PI * 0.5, 0);
-strapLoop.position.set(-0.004, -0.020, 0.072);
-bodyGroup.add(strapLoop);
-povFlashlightGroup.add(bodyGroup);
-
-// Slim 2-joint thumb resting naturally behind the red switch on top of flashlight
-const lThumb = buildJointedFinger(0.0092, 0.032, 0.024, 1.35, 0.35, -0.32);
-lThumb.position.set(-0.022, 0.022, 0.018);
-lThumb.rotation.z = -0.35;
-povFlashlightGroup.add(lThumb);
-
-// 4 Slim 2-joint fingers wrapping smoothly around flashlight grip from underside & right flank
-for (let fi = 0; fi < 4; fi++) {
-  const fz = -0.042 + fi * 0.019;
-  const fLenScale = fi === 1 ? 1.06 : (fi === 3 ? 0.86 : 1.0);
-  const f = buildJointedFinger(0.0082 * fLenScale, 0.030 * fLenScale, 0.024 * fLenScale, 1.30, 1.25);
-  f.position.set(0.006, -0.022, fz);
-  f.rotation.set(0, 0, Math.PI * 0.54);
-  povFlashlightGroup.add(f);
-}
-
-povFlashlightGroup.visible = false;
-camera.add(povFlashlightGroup);
-
-// POV Right Fist: Natural Angled Forearm + Slim Contoured Palm + Properly Curled 2-Joint Fingers & Anchored Thumb
-export const povFistGroup = new THREE.Group();
-povFistGroup.position.set(0.21, -0.19, -0.37);
-povFistGroup.rotation.set(0.14, -0.22, 0.12);
-{
-  const handRoot = new THREE.Group();
-  handRoot.add(buildForearmAndCuff(false));
-
-  const fistCluster = new THREE.Group();
-  fistCluster.rotation.set(0.08, -0.08, 0.56); // Natural relaxed fist tilt (thumb-side up-inward)
-  handRoot.add(fistCluster);
-
-  // Slim contoured palm (~8.2cm wide, 2.8cm thick, 9.2cm long) without sharp box corners
-  const fPalm = new THREE.Mesh(new THREE.SphereGeometry(0.045, 14, 10), skinMat);
-  fPalm.scale.set(0.92, 0.32, 1.04);
-  fPalm.position.set(0.0, 0.0, 0.0);
-  fistCluster.add(fPalm);
-
-  const knuckleBridge = new THREE.Mesh(new THREE.CapsuleGeometry(0.011, 0.056, 6, 10), skinMat);
-  knuckleBridge.rotation.z = Math.PI * 0.5;
-  knuckleBridge.position.set(0.0, 0.004, -0.042);
-  fistCluster.add(knuckleBridge);
-
-  // 4 Slim 2-joint fingers extending forward from knuckles & curling cleanly inward under the palm
-  const fingerLayout = [
-    { x: -0.026, z: -0.042, s: 0.98 },
-    { x: -0.009, z: -0.045, s: 1.04 },
-    { x: 0.009, z: -0.044, s: 0.98 },
-    { x: 0.026, z: -0.040, s: 0.86 }
-  ];
-  for (let fi = 0; fi < fingerLayout.length; fi++) {
-    const fl = fingerLayout[fi];
-    const jf = buildJointedFinger(0.0085 * fl.s, 0.032 * fl.s, 0.025 * fl.s, 1.22, -1.78);
-    jf.position.set(fl.x, 0.005, fl.z);
-    fistCluster.add(jf);
-  }
-  // 2-joint thumb anchored directly onto radial palm side & folding across the curled index/middle knuckles
-  const rThumb = buildJointedFinger(0.0094, 0.030, 0.024, 1.05, -1.10, -0.58);
-  rThumb.position.set(-0.036, 0.004, -0.012);
-  rThumb.rotation.z = 0.72;
-  fistCluster.add(rThumb);
-
-  povFistGroup.add(handRoot);
-}
-povFistGroup.visible = false;
-camera.add(povFistGroup);
-
-export const povCrowbarGroup = new THREE.Group();
-povCrowbarGroup.position.set(0.24, -0.19, -0.36);
-povCrowbarGroup.rotation.set(0.24, -0.26, 0.16);
-{
-  povCrowbarGroup.add(buildForearmAndCuff(false));
-  const rPalm = new THREE.Mesh(new THREE.BoxGeometry(0.078, 0.024, 0.088), skinMat);
-  rPalm.rotation.set(0.1, 0, Math.PI * 0.42);
-  rPalm.position.set(0.016, -0.008, 0.018);
-  povCrowbarGroup.add(rPalm);
-  for (let fi = 0; fi < 4; fi++) {
-    const f = buildJointedFinger(0.0082, 0.028, 0.022, 1.25, 1.32);
-    f.position.set(0.008, -0.018 + fi * 0.014, -0.002 - fi * 0.005);
-    f.rotation.set(0, 0, -Math.PI * 0.52);
-    povCrowbarGroup.add(f);
-  }
-
-  const cbIronMat = new THREE.MeshStandardMaterial({ color: 0x4b1d1c, roughness: 0.72, metalness: 0.35 });
-  const cbSteelMat = new THREE.MeshStandardMaterial({ color: 0x525a64, roughness: 0.58, metalness: 0.52 });
-  const cbShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.56, 6), cbIronMat);
-  cbShaft.rotation.x = -0.32;
-  cbShaft.position.set(0, 0.16, -0.10);
-  cbShaft.userData.isFallbackCrowbar = true;
-  povCrowbarGroup.add(cbShaft);
-  const cbHook = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.014, 6, 12, Math.PI * 0.85), cbSteelMat);
-  cbHook.position.set(0, 0.40, -0.22);
-  cbHook.rotation.set(0.25, Math.PI * 0.5, 0.4);
-  cbHook.userData.isFallbackCrowbar = true;
-  povCrowbarGroup.add(cbHook);
-  const cbClaw = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.012, 0.07), cbSteelMat);
-  cbClaw.position.set(0, 0.43, -0.26);
-  cbClaw.rotation.x = 0.55;
-  cbClaw.userData.isFallbackCrowbar = true;
-  povCrowbarGroup.add(cbClaw);
-
-  const applyPovCrowbarGlb = (tpl) => {
-    if (!tpl) return;
-    for (let i = povCrowbarGroup.children.length - 1; i >= 0; i--) {
-      if (povCrowbarGroup.children[i].userData?.isFallbackCrowbar) {
-        povCrowbarGroup.remove(povCrowbarGroup.children[i]);
-      }
-    }
-    const tiltPivot = new THREE.Group();
-    tiltPivot.position.set(0.010, 0.19, -0.09);
-    tiltPivot.rotation.set(-0.36, 0.08, -0.06);
-    const barMesh = tpl.clone(true);
-    barMesh.scale.setScalar(0.84);
-    barMesh.rotation.set(0, 0, -Math.PI * 0.5); // Gooseneck hook points forward-upward
-    tiltPivot.add(barMesh);
-    povCrowbarGroup.add(tiltPivot);
-  };
-  if (glbSharedItemAssets.crowbarTemplate) applyPovCrowbarGlb(glbSharedItemAssets.crowbarTemplate);
-  else glbSharedItemAssets.onCrowbarReady = applyPovCrowbarGlb;
-}
-povCrowbarGroup.visible = false;
-camera.add(povCrowbarGroup);
-
-// POV Right Hand Holding Powered Chainsaw ("Gergaji Mesin")
-export const povChainsawGroup = new THREE.Group();
-povChainsawGroup.position.set(0.24, -0.22, -0.44);
-povChainsawGroup.rotation.set(0.12, -0.18, 0.08);
-{
-  povChainsawGroup.add(buildForearmAndCuff(false));
-  const rPalm = new THREE.Mesh(new THREE.BoxGeometry(0.080, 0.026, 0.090), skinMat);
-  rPalm.rotation.set(0.12, 0, Math.PI * 0.36);
-  rPalm.position.set(0.014, -0.014, 0.026);
-  povChainsawGroup.add(rPalm);
-
-  // Fallback procedural chainsaw until GLB finishes loading
-  const sawBodyMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.52, metalness: 0.24 });
-  const sawSteelMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.42, metalness: 0.72 });
-  const fbBody = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.14, 0.24), sawBodyMat);
-  fbBody.position.set(0.0, 0.01, -0.04);
-  fbBody.userData.isFallbackChainsaw = true;
-  povChainsawGroup.add(fbBody);
-  const fbBar = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.075, 0.36), sawSteelMat);
-  fbBar.position.set(0.0, 0.015, -0.32);
-  fbBar.userData.isFallbackChainsaw = true;
-  povChainsawGroup.add(fbBar);
-
-  const applyPovChainsawGlb = (tpl) => {
-    if (!tpl) return;
-    for (let i = povChainsawGroup.children.length - 1; i >= 0; i--) {
-      if (povChainsawGroup.children[i].userData?.isFallbackChainsaw) {
-        povChainsawGroup.remove(povChainsawGroup.children[i]);
-      }
-    }
-    const holder = new THREE.Group();
-    holder.position.set(0.0, 0.02, -0.14);
-    holder.rotation.set(0.04, Math.PI * 0.5, 0.02);
-    const mesh = tpl.clone(true);
-    mesh.scale.setScalar(0.54);
-    holder.add(mesh);
-    povChainsawGroup.add(holder);
-  };
-  if (glbSharedItemAssets.chainsawTemplate) applyPovChainsawGlb(glbSharedItemAssets.chainsawTemplate);
-  else glbSharedItemAssets.onChainsawReady = applyPovChainsawGlb;
-}
-povChainsawGroup.visible = false;
-camera.add(povChainsawGroup);
-
-// POV Right Hand Holding Tactical Pistol [4] + Muzzle Flash
-export const povPistolGroup = new THREE.Group();
-povPistolGroup.position.set(0.22, -0.19, -0.40);
-povPistolGroup.rotation.set(0.03, -0.06, 0.02);
-export const povPistolFlash = new THREE.Group();
-{
-  povPistolGroup.add(buildForearmAndCuff(false));
-  const rPalm = new THREE.Mesh(new THREE.BoxGeometry(0.076, 0.024, 0.086), skinMat);
-  rPalm.rotation.set(0.16, 0, Math.PI * 0.44);
-  rPalm.position.set(0.010, -0.018, 0.022);
-  povPistolGroup.add(rPalm);
-
-  const gunSteelMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.34, metalness: 0.78 });
-  const gunFrameMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.48, metalness: 0.62 });
-  const gripWoodMat = new THREE.MeshStandardMaterial({ color: 0x5c2d16, roughness: 0.80 });
-  const sightMat = new THREE.MeshBasicMaterial({ color: 0x22c55e });
-
-  const slide = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.042, 0.21), gunSteelMat);
-  slide.position.set(0, 0.028, -0.06);
-  povPistolGroup.add(slide);
-  const frame = new THREE.Mesh(new THREE.BoxGeometry(0.030, 0.024, 0.17), gunFrameMat);
-  frame.position.set(0, 0.004, -0.042);
-  povPistolGroup.add(frame);
-  const grip = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.095, 0.044), gripWoodMat);
-  grip.position.set(0, -0.042, 0.014);
-  grip.rotation.x = 0.24;
-  povPistolGroup.add(grip);
-  const frontSight = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.008, 0.010), sightMat);
-  frontSight.position.set(0, 0.052, -0.155);
-  povPistolGroup.add(frontSight);
-
-  const flashMat = new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.92, side: THREE.DoubleSide });
-  const f1 = new THREE.Mesh(new THREE.ConeGeometry(0.048, 0.14, 6), flashMat);
-  f1.rotation.x = -Math.PI * 0.5;
-  const f2 = new THREE.Mesh(new THREE.OctahedronGeometry(0.045, 0), new THREE.MeshBasicMaterial({ color: 0xfb923c, transparent: true, opacity: 0.88 }));
-  povPistolFlash.add(f1, f2);
-  povPistolFlash.position.set(0, 0.030, -0.21);
-  povPistolFlash.visible = false;
-  povPistolGroup.add(povPistolFlash);
-}
-povPistolGroup.visible = false;
-camera.add(povPistolGroup);
-
-// POV Two-Handed Pump-Action Shotgun [5] + Muzzle Flash
-export const povShotgunGroup = new THREE.Group();
-povShotgunGroup.position.set(0.18, -0.21, -0.38);
-povShotgunGroup.rotation.set(0.04, -0.05, 0.02);
-export const povShotgunFlash = new THREE.Group();
-{
-  povShotgunGroup.add(buildForearmAndCuff(false));
-  const rPalm = new THREE.Mesh(new THREE.BoxGeometry(0.078, 0.025, 0.088), skinMat);
-  rPalm.rotation.set(0.14, 0, Math.PI * 0.42);
-  rPalm.position.set(0.012, -0.018, 0.026);
-  povShotgunGroup.add(rPalm);
-
-  const sgMetalMat = new THREE.MeshStandardMaterial({ color: 0x262b33, roughness: 0.36, metalness: 0.80 });
-  const sgWoodMat = new THREE.MeshStandardMaterial({ color: 0x4b2814, roughness: 0.78 });
-  const sgBeadMat = new THREE.MeshBasicMaterial({ color: 0xf97316 });
-
-  const receiver = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.054, 0.22), sgMetalMat);
-  receiver.position.set(0, 0.022, -0.04);
-  povShotgunGroup.add(receiver);
-  const stock = new THREE.Mesh(new THREE.BoxGeometry(0.040, 0.072, 0.18), sgWoodMat);
-  stock.position.set(0, -0.018, 0.12);
-  stock.rotation.x = 0.24;
-  povShotgunGroup.add(stock);
-  const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.015, 0.46, 10), sgMetalMat);
-  barrel.rotation.x = Math.PI * 0.5;
-  barrel.position.set(0, 0.038, -0.35);
-  povShotgunGroup.add(barrel);
-  const magTube = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.38, 10), sgMetalMat);
-  magTube.rotation.x = Math.PI * 0.5;
-  magTube.position.set(0, 0.012, -0.31);
-  povShotgunGroup.add(magTube);
-  const pumpGrip = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.16, 10), sgWoodMat);
-  pumpGrip.rotation.x = Math.PI * 0.5;
-  pumpGrip.position.set(0, 0.010, -0.27);
-  povShotgunGroup.add(pumpGrip);
-  const bead = new THREE.Mesh(new THREE.SphereGeometry(0.005, 6, 6), sgBeadMat);
-  bead.position.set(0, 0.054, -0.57);
-  povShotgunGroup.add(bead);
-
-  const flashMat = new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.94, side: THREE.DoubleSide });
-  const f1 = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.22, 7), flashMat);
-  f1.rotation.x = -Math.PI * 0.5;
-  const f2 = new THREE.Mesh(new THREE.OctahedronGeometry(0.075, 0), new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.90 }));
-  povShotgunFlash.add(f1, f2);
-  povShotgunFlash.position.set(0, 0.038, -0.64);
-  povShotgunFlash.visible = false;
-  povShotgunGroup.add(povShotgunFlash);
-}
-povShotgunGroup.visible = false;
-camera.add(povShotgunGroup);
+// Standalone First-Person POV Hands & Held Gear Asset (src/assets/player/pov-hands.ts)
+export const {
+  povFlashlightGroup,
+  povFistGroup,
+  povCrowbarGroup,
+  povChainsawGroup,
+  povPistolGroup,
+  povPistolFlash,
+  povShotgunGroup,
+  povShotgunFlash,
+  setFistClench,
+  punch: triggerPovFistPunch
+} = createPovHandsRig(THREE, { camera, glbSharedItemAssets });
 
 export const povCarriedGroup = new THREE.Group();
 povCarriedGroup.position.set(0.21, -0.22, -0.48);
@@ -3447,6 +3080,7 @@ export function exitCarToFoot() {
   RT.player.flashlightOn = RT.timeIdx >= 3; // Auto switch on pocket flashlight in night/fog
   cockpitGroup.visible = false;
   exteriorBodyGroup.visible = true;
+  const carInTun = RT.tunnelSys ? RT.tunnelSys.evaluatePoint(RT.car.x, RT.car.z, RT.car.y, 0.95) : null;
   const cosH = Math.cos(RT.car.heading), sinH = Math.sin(RT.car.heading);
   const exitCandidates = [
     [RT.car.x - cosH * 1.85, RT.car.z + sinH * 1.85], // Driver left
@@ -3457,6 +3091,17 @@ export function exitCarToFoot() {
   let bestEx = exitCandidates[0][0], bestEz = exitCandidates[0][1];
   for (let ei = 0; ei < exitCandidates.length; ei++) {
     const [cx, cz] = exitCandidates[ei];
+    if (carInTun?.inTunnel && RT.tunnelSys) {
+      const te = RT.tunnelSys.evaluatePoint(cx, cz, RT.car.y, 0.45);
+      if (te?.inTunnel && !te.hitWall) {
+        bestEx = cx; bestEz = cz; break;
+      }
+      if (ei === 0) {
+        bestEx = cx + (te?.pushX || 0);
+        bestEz = cz + (te?.pushZ || 0);
+      }
+      continue;
+    }
     const gY = computeWorldTerrainHeight(cx, cz);
     const [wx, wz] = resolveWalkBoxes(cx, cz, 0.45, false, gY);
     const obs = resolveCircleObstacles(wx, wz, 0.45);
@@ -3467,7 +3112,8 @@ export function exitCarToFoot() {
   }
   RT.player.x = bestEx;
   RT.player.z = bestEz;
-  const rawExitY = sampleVisualTerrainSurfaceY(RT.player.x, RT.player.z);
+  const exitTun = (carInTun?.inTunnel && RT.tunnelSys) ? RT.tunnelSys.evaluatePoint(RT.player.x, RT.player.z, RT.car.y, 0.45) : null;
+  const rawExitY = exitTun?.inTunnel ? exitTun.floorY : sampleVisualTerrainSurfaceY(RT.player.x, RT.player.z, RT.car.y);
   const lakeDExit = Math.hypot((RT.player.x - LAKE_CENTER_X) / 1.25, RT.player.z - LAKE_CENTER_Z);
   const swampDExit = Math.hypot((RT.player.x - SWAMP_CENTER_X) / 1.45, RT.player.z - SWAMP_CENTER_Z);
   const exitWaterSurf = lakeDExit < 134 && rawExitY < LAKE_WATER_Y + 0.1

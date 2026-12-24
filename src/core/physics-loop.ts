@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { showFatalError } from './textures';
 import { CIRCUIT_WAYPOINTS, routeCurve, ROUTE_LENGTH_M, ROAD_SAMPLES, roadFrames, LAKE_CENTER_X, LAKE_CENTER_Z, LAKE_WATER_Y, ZONES, CHECKPOINTS, getZoneAtT, smoothstep01, wrapAngle, GRID_MIN, GRID_MAX, GRID_CELL, GRID_DIM, roadGrid, naturalRollingH, HUB_CEN_X, HUB_CEN_Z, HUB_CEN_Y, HUB_NORTH_X, HUB_NORTH_Z, HUB_NORTH_Y, SWAMP_CENTER_X, SWAMP_CENTER_Z, SWAMP_WATER_Y, branchPoint, mainPtAtT, BRANCH_SPECS, BRANCH_ROADS, allBranchFrames, queryNearestRoad, WARUNG_FRAME, WARUNG_POS, isNearWarungArea, makeExploreAnchor, makeBranchAnchor, EXPLORE_ANCHORS, EXPLORE_ANCHOR_LIST, campHendraAnchor, LONE_CAMPS, GAS_STATIONS, MUSHOLA_LIST, distToSegmentXZ, isNearExploreZone, computeWorldTerrainHeight, SoundEngine, canvas, renderer, maxAniso, HD_TEX, HD_LEAF, scene, camera, skyUniforms, skyMat, skyDome, hemiLight, sunLight, dCam, warmLightSources, pooledWarmLights, setActiveSectorBuildTag, registerWarmLight, clearWarmLightsByTag, pmremGenerator, updateEnvironmentMap, TIME_PRESETS } from './world-data-audio';
 import { asphaltTex, roadMat, meadowTex, terrainMat, oakBarkTex, oakBarkMat, pineBarkTex, pineBarkMat, birchBarkTex, birchBarkMat, rockTex, rockMat, cliffWallMat, oakLeafTex, oakLeafMat, treeCrownLeafMat, pineLeafTex, pineLeafMat, pineCrownLeafMat, grassTuftTex, grassTuftMat, woodFenceMat, railSteelMat, waterNormal1, worldGroup, bridgeGroup, swampGroup, tunnelGroup, CLIFF_LAT, CLIFF_H, evalCliffSurface, appendGeometry, createForkedTrunkGeo, _shellZ, _shellOut, _shellQuat, addCuppedLeafSpray, buildVolumetricCrownGeo, createBroadleafCrownGeo, createPineCrownGeo, createBirchTrunkGeo, createBirchCrownGeo, createUmbrellaTrunkGeo, createUmbrellaCrownGeo, createShrubGeo, createBoulderGeo, createGrassTuftGeo, forkedTrunkGeo, broadleafCrownGeo, pineTrunkGeo, pineCrownGeo, birchTrunkGeo, birchCrownGeo, umbrellaTrunkGeo, umbrellaCrownGeo, shrubGeo, boulderGeoA, boulderGeoB, grassTuftGeo, fencePostGeo, fenceRailGeo, guardBeamGeo, NUM_SECTORS, NUM_BRANCH_SECTORS, TOTAL_SECTORS, sectors, sectorBuckets, sectorCenters, sectorBounds, updateSectorVisibility, setUseGlbTrees, glbTreeReady, solidObstacles, OBS_CELL, OBS_MIN, OBS_MAX, OBS_DIM, obsGrid, addSolidObstacle, clearSolidObstaclesByTag, resolveCircleObstacles, spawnInstanced, propRand, isInsideLake, isInsideSwamp, isInTunnelClearance, tryAddTree, addMixedTree, addShrub, addGroundedGrass, addRockCluster, isOuterBuiltCorridor, mossyBrickTex, gapuraStoneMat, gapuraTrimMat, gapuraMossMat, gapuraVineMat, gapuraLanternMat, gpPlinthGeo, gpPedestalGeo, gpColGeo, gpCollarGeo, gpCorbelTopGeo, gpTier1Geo, gpTier2Geo, gpFinialGeo, gpBracketGeo, gpKalaGeo, gpLanternHousingGeo, gpLanternCoreGeo, gpMossPadGeo, gpVinePlaneGeo, addGapuraRootTube, timberGapuraMat, dockLanternMat, GAPURA_CONFIGS, createGapuraSignTexture, addGapuraSignPlaque, checkpointArches, createMbahFaceTexture, createLurikClothTexture, mbahChestMesh, mbahHeadGroup, warungGroup, exploreZones, HIDING_SPOTS, NOISE_TRAPS, walkBoxes, villageDoorObj, colonialHouses, colonialDoors, colonialProps, rakaHazardMats, dirtTex, featherAlphaTex, bambooTex, plankTex, roofTileTex, expWoodMat, expRoofMat, expRoofSlateMat, expRoofThatchMat, expDirtMat, expWallMat, expWallLimeMat, expPlankMat, expWallDarkPlankMat, expStoneWellMat, expPuddleMat, registerWalkBox, resolveWalkBoxes, addWorldWallCollider, addDirtTrailToAnchor, buildVillageHouse, addHidingBush, addNoiseTrap, addVillageFenceLine, expPt, randomLootSpots, ZONE_SHORT_NAMES, pondokCandidates, villageKeyCandidates, villageItem1Candidates, villageItem2Candidates, villageLockedSpot, pierCandidates, pierDeckRef, mooredBoats, rakaItemSpot, villageCampFires, addCampfireProp, rakaEndNpc, buildCenterSettlement, vSouthGroup, vMidGroup, vNorthGroup, NPCS, npcCampGroups, sharedNpcFaceTex, sharedNpcSkinMat, sharedNpcFaceMat, sharedNpcHairMat, createVillagerNPC, addLoneForestCamp, gasStationGroups, musholaZones, makeCorrugatedTinTex, makeStripedTarpTex, tinRustMat, tinGalvMat, tarpBlueMat, tarpRedMat, graveyardStoneMat, ironRustMat, industrialConcreteMat, teaHedgeMat, townWallCremaMat, townWallTealMat, createZoneBase, buildTownHouse, buildStreetLampRow, loadedSectorScripts, SECTOR_META, activeOuterSectorKey, activeOuterSectorGroup, activeOuterSectorDispose, activeSectorInteractables, disposeGroupHierarchy, unloadActiveOuterSector, sectorApi, loadOuterSector, getSectorKeyForBranch, SECTOR_BORDER_GATES, sampleGroundLocalY, sampleMinGroundLocalY, sampleVisualTerrainSurfaceY, fallenTreeObj, landslideObj, shovelPickup, chainsawPickup, CLUES, clueRingMat, clueRiskRingMat, clueBeamMat, clueRiskBeamMat, keyRingMat, makeItemLabelTex, createRealisticKeyModel, createRealisticClueModel, villageKeyItem, randomizeHorrorLoot, GHOSTS, shroudTex, pocongBaseMat, pocongRagMatBase, pocongTieMatBase, generatePocongFaceTexture, pocongFaceTexPool, pocongEyeColors, redGlowCanvas, rgCtx, rgGrad, redGlowTex, pocongPts, pocongBodyGeo, pocongTieGeos, pocongRagGeo, pocongFaceGeo, pocongEyeGeo, pocongHaloGeo, pocongMouthGeo, createPocongEntity, setPocongVariant, GHOST_BASE_TS, randomizeRoadGhosts, hunterPocong, trafficCars, createTrafficCar, DUST_COUNT, dustGeo, dustPos, dustSeeds, dustMat, dustPoints, waterWakeGroup, waterWakeRings, waterWakeBow, SPLASH_COUNT, splashGeo, splashPos, splashVel, splashLife, waterSplashPoints, MIST_COUNT, fogMistGeo, fogMistPos, fogMistSeeds, fogMistMat, fogMistPoints, sunRayUniforms, sunRayMat, sunRayGroup, sunShafts, SUN_RAY_COUNT, RAY_SPAN, RAY_HALF, rayPlaneGeo, rayRand, _sunDirNorm, _sunRayQuat } from './world-geometry';
-import { carGroup, chassisTiltGroup, leatherTex, dashMat, trimDarkMat, brushedMetalMat, hoodPaintMat, hoodGeo, hoodMesh, exteriorBodyGroup, extHeadMat, cockpitGroup, DRIVER_X, dashBody, cowlPanel, dashBolster, dashAccent, gaugeCanvas, gCtx, gaugeTex, clusterFrame, gaugeScreen, drawDashboardGauges, navCanvas, navCtx, navTex, navBezel, navScreen, drawCockpitNavScreen, steeringWheelGroup, topMarker, hub, hubEmblem, spokeLeft, spokeRight, spokeBottom, createAlignedPillar, roofHeader, rearMirror, createSideMirror, WINDSHIELD_TILT, windshield, setWindshieldCracked, wiperMat, wiperPivotL, wiperBladeL, wiperPivotR, wiperBladeR, headLightL, headLightR, HEADLIGHT_INTENSITIES, HEADLIGHT_DISTANCES, flashlightSpot, flashlightBounce, flashlightTarget, povFlashlightGroup, povFistGroup, povCrowbarGroup, povChainsawGroup, povPistolGroup, povPistolFlash, povShotgunGroup, povShotgunFlash, povCarriedGroup, syncPovCarriedMesh, applyQualityMode, QUALITY_LABELS, applyHeadlights, RAIN_COUNT, rainGeo, rainPos, rainSeeds, rainAlphaAttr, rainUniforms, rainMat, rainLines, updateSunRayMood, setRain, applyTimePreset, miniCanvas, miniCtx, fullCanvas, fullCtx, mapModal, WORLD_CX, WORLD_CZ, WORLD_W, WORLD_H, FULL_MAP_PAD, selectedBiomeId, hoveredBiomeId, mapZoom, mapPanX, mapPanZ, isDraggingMap, mapDragMoved, mapDragStartX, mapDragStartY, getMapViewport, worldToMap, isTInZone, drawMapLabel, findClosestRoadFrameAny, mapHoverFrame, getMapHoverFrameFromEvent, drawRouteMap, drawMiniMap, drawFullMap, syncBiomeTabHighlightUI, setDevTeleportEnabled, zoneListEl, modeModal, docModal, inventoryModal, closeDocumentModal, toggleInventoryModal, triggerSompralViolation, queueStoryBeats, startHorrorPrologue, WARUNG_LORE, HORROR_MONOLOGUES, heldBottleGroup, bShell, bNeck, bCap, bottleLiquidMesh, _mbahWorldPos, showSubtitle, hideSubtitle, getWarungMainChoices, showWarungMenuLine, startWarungDialogue, closeWarungDialogue, getDynamicClueHintText, describeDirectionFromNpc, showNpcWayfindingMenu, getNpcDialogChoices, startNpcDialogue, syncTouchLayoutForFoot, triggerPocongAmbush, deactivateHunterPocong, exitCarToFoot, enterCarFromFoot, getAvailableAction, executeAction, updateStoryUI, openEndingModal, finishEndingCutscene, triggerEnding, resetHorrorCampaign, setGhostOpacity, setStoryMode, requestLandscapeFullscreen, checkOrientationHint, updatePauseState, toggleFullMap, toggleModeModal, closeEntitiesViewer, closeSaveModal, closeAboutModal } from './cockpit-map-ui';
+import { carGroup, chassisTiltGroup, leatherTex, dashMat, trimDarkMat, brushedMetalMat, hoodPaintMat, hoodGeo, hoodMesh, exteriorBodyGroup, extHeadMat, cockpitGroup, DRIVER_X, dashBody, cowlPanel, dashBolster, dashAccent, gaugeCanvas, gCtx, gaugeTex, clusterFrame, gaugeScreen, drawDashboardGauges, navCanvas, navCtx, navTex, navBezel, navScreen, drawCockpitNavScreen, steeringWheelGroup, topMarker, hub, hubEmblem, spokeLeft, spokeRight, spokeBottom, createAlignedPillar, roofHeader, rearMirror, createSideMirror, WINDSHIELD_TILT, windshield, setWindshieldCracked, wiperMat, wiperPivotL, wiperBladeL, wiperPivotR, wiperBladeR, headLightL, headLightR, HEADLIGHT_INTENSITIES, HEADLIGHT_DISTANCES, flashlightSpot, flashlightBounce, flashlightTarget, povFlashlightGroup, povFistGroup, povCrowbarGroup, povChainsawGroup, povPistolGroup, povPistolFlash, povShotgunGroup, povShotgunFlash, setFistClench, povCarriedGroup, syncPovCarriedMesh, applyQualityMode, QUALITY_LABELS, applyHeadlights, RAIN_COUNT, rainGeo, rainPos, rainSeeds, rainAlphaAttr, rainUniforms, rainMat, rainLines, updateSunRayMood, setRain, applyTimePreset, miniCanvas, miniCtx, fullCanvas, fullCtx, mapModal, WORLD_CX, WORLD_CZ, WORLD_W, WORLD_H, FULL_MAP_PAD, selectedBiomeId, hoveredBiomeId, mapZoom, mapPanX, mapPanZ, isDraggingMap, mapDragMoved, mapDragStartX, mapDragStartY, getMapViewport, worldToMap, isTInZone, drawMapLabel, findClosestRoadFrameAny, mapHoverFrame, getMapHoverFrameFromEvent, drawRouteMap, drawMiniMap, drawFullMap, syncBiomeTabHighlightUI, setDevTeleportEnabled, zoneListEl, modeModal, docModal, inventoryModal, closeDocumentModal, toggleInventoryModal, triggerSompralViolation, queueStoryBeats, startHorrorPrologue, WARUNG_LORE, HORROR_MONOLOGUES, heldBottleGroup, bShell, bNeck, bCap, bottleLiquidMesh, _mbahWorldPos, showSubtitle, hideSubtitle, getWarungMainChoices, showWarungMenuLine, startWarungDialogue, closeWarungDialogue, getDynamicClueHintText, describeDirectionFromNpc, showNpcWayfindingMenu, getNpcDialogChoices, startNpcDialogue, syncTouchLayoutForFoot, triggerPocongAmbush, deactivateHunterPocong, exitCarToFoot, enterCarFromFoot, getAvailableAction, executeAction, updateStoryUI, openEndingModal, finishEndingCutscene, triggerEnding, resetHorrorCampaign, setGhostOpacity, setStoryMode, requestLandscapeFullscreen, checkOrientationHint, updatePauseState, toggleFullMap, toggleModeModal, closeEntitiesViewer, closeSaveModal, closeAboutModal } from './cockpit-map-ui';
 import { RT, ENABLE_GLB_HIGH_PRESETS, probeWebGLPerf, resolveInitialQualityMode, isValidQualityMode, QualityMode } from './runtime';
 import { STAGE_BARRICADES, isStageBarricadeLocked, updateStageBarricades, SHACK_DAMAGE_LIST } from './world-geometry';
 import { clearCombatZombies, damageZombiesInRadius, getMeleeCameraKick, getMeleeSwingProgress, getMeleeSwingState, getPistolShotState, getShotgunShotState, getZombieDangerLevel, resolveNpcWalkCollision, resolveZombieCarCollision, resolveZombieWalkCollision, spawnChainedZombie, spawnZombie, stepChaseWithObstacleAvoidance, stunZombiesInRadius, triggerFootPrimaryAttack, updateCombatZombies } from './combat-zombies';
@@ -1294,9 +1294,15 @@ export function stepWalkingPhysics(dt) {
           sxN = RT.car.x + ((sxN - RT.car.x) / dc) * 1.65;
           szN = RT.car.z + ((szN - RT.car.z) / dc) * 1.65;
         }
+        const playerInTunnelNow = !!(RT.tunnelSys && RT.tunnelSys.evaluatePoint(sxN, szN, RT.player.y, 0.44)?.inTunnel);
         for (let pass = 0; pass < 2; pass++) {
-          const res = resolveCircleObstacles(sxN, szN, 0.44);
-          sxN = res.x; szN = res.z;
+          if (!playerInTunnelNow) {
+            const res = resolveCircleObstacles(sxN, szN, 0.44);
+            sxN = res.x; szN = res.z;
+          } else {
+            const tWalk = RT.tunnelSys.evaluatePoint(sxN, szN, RT.player.y, 0.44);
+            if (tWalk?.hitWall) { sxN += tWalk.pushX; szN += tWalk.pushZ; }
+          }
           [sxN, szN] = resolveWalkBoxes(sxN, szN, 0.42, false, RT.player.y);
           [sxN, szN] = resolveZombieWalkCollision(sxN, szN, 0.42);
           [sxN, szN] = resolveNpcWalkCollision(sxN, szN, RT.player.y, 0.40);
@@ -1438,6 +1444,10 @@ export function stepWalkingPhysics(dt) {
   if (RT.activeSectorFloorFn) {
     const sy = RT.activeSectorFloorFn(RT.player.x, RT.player.z, RT.player.y);
     if (sy !== null && sy !== undefined && Number.isFinite(sy)) groundY = Math.max(groundY, sy);
+  }
+  if (RT.tunnelSys) {
+    const tGround = RT.tunnelSys.evaluatePoint(RT.player.x, RT.player.z, RT.player.y, 0.4);
+    if (tGround?.inTunnel) groundY = tGround.floorY;
   }
   let playerOnPierNow = false;
   if (typeof pierDeckRef !== 'undefined' && pierDeckRef) {
@@ -1685,54 +1695,64 @@ export function stepWalkingPhysics(dt) {
     povChainsawGroup.visible = false;
     povPistolGroup.visible = false;
     povPistolFlash.visible = false;
-    povFistGroup.visible = true;
-    let fx = 0.21 + bobSwayX, fy = -0.18 + bob * 0.65, fz = -0.37;
-    let frx = 0.16, fry = -0.22, frz = 0.14;
+    // Hide empty right hand while walking normally; clench tightly and punch fast when sw > 0
     if (sw > 0) {
+      povFistGroup.visible = true;
+      // Tightly clench into fist immediately on windup & keep clenched across strike!
+      const clenchAmt = sw < 0.14
+        ? (0.55 + 0.45 * (sw / 0.14))
+        : (sw < 0.74 ? 1.0 : Math.max(0, 1.0 - (sw - 0.74) / 0.26));
+      setFistClench(clenchAmt);
+      let fx = 0.21 + bobSwayX, fy = -0.18 + bob * 0.65, fz = -0.37;
+      let frx = 0.16, fry = -0.22, frz = 0.14;
       const isHook = swState.combo % 2 === 1;
-      if (sw < 0.18) {
-        // Phase 1: Pull fist back near shoulder
-        const k = Math.sin((sw / 0.18) * Math.PI * 0.5);
-        fx += k * (isHook ? 0.12 : 0.05);
-        fy -= k * 0.03;
-        fz += k * 0.07;
-        frx -= k * 0.28;
-        fry -= k * (isHook ? 0.55 : 0.18);
-        frz -= k * (isHook ? 0.50 : 0.22);
-      } else if (sw < 0.42) {
-        // Phase 2: Explosive jab/cross OR wide diagonal hook straight into crosshair
-        const u = (sw - 0.18) / 0.24;
-        const snap = 1 - Math.pow(1 - u, 2.8);
+      if (sw < 0.14) {
+        // Phase 1: Quick pull back & raise from guard
+        const u = sw / 0.14;
+        const k = Math.sin(u * Math.PI * 0.5);
+        fx += k * (isHook ? 0.11 : 0.05);
+        fy -= (1 - k) * 0.20 + k * 0.02;
+        fz += k * 0.06;
+        frx -= k * 0.26;
+        fry -= k * (isHook ? 0.50 : 0.16);
+        frz -= k * (isHook ? 0.48 : 0.20);
+      } else if (sw < 0.38) {
+        // Phase 2: Fast explosive jab/cross or hook into crosshair
+        const u = (sw - 0.14) / 0.24;
+        const snap = 1 - Math.pow(1 - u, 3.0);
         if (isHook) {
-          fx += 0.12 - 0.44 * snap + hitRecoil * 0.7;
-          fy += -0.03 + 0.17 * snap;
-          fz += 0.07 - 0.31 * Math.sin(u * Math.PI * 0.8) + hitRecoil;
-          frx += -0.28 + 0.34 * snap;
-          fry += -0.55 + 1.55 * snap;
-          frz += -0.50 + 1.38 * snap;
+          fx += 0.11 - 0.43 * snap + hitRecoil * 0.7;
+          fy += -0.02 + 0.16 * snap;
+          fz += 0.06 - 0.31 * Math.sin(u * Math.PI * 0.8) + hitRecoil;
+          frx += -0.26 + 0.32 * snap;
+          fry += -0.50 + 1.50 * snap;
+          frz += -0.48 + 1.36 * snap;
         } else {
           fx += 0.05 - 0.24 * snap + hitRecoil * 0.5;
-          fy += -0.03 + 0.18 * snap;
-          fz += 0.07 - 0.33 * snap + hitRecoil * 1.3;
-          frx += -0.28 + 0.14 * snap;
-          fry += -0.18 + 0.36 * snap;
-          frz += -0.22 + 1.05 * snap;
+          fy += -0.02 + 0.17 * snap;
+          fz += 0.06 - 0.34 * snap + hitRecoil * 1.3;
+          frx += -0.26 + 0.14 * snap;
+          fry += -0.16 + 0.34 * snap;
+          frz += -0.20 + 1.02 * snap;
         }
       } else {
-        // Phase 3: Snap return to guard
-        const u = (sw - 0.42) / 0.58;
+        // Phase 3: Crisp return & lower out of view
+        const u = (sw - 0.38) / 0.62;
         const s = u * u * (3 - 2 * u);
         const f = 1 - s;
         fx += (isHook ? -0.32 : -0.19) * f + hitRecoil * 0.4;
-        fy += (isHook ? 0.14 : 0.15) * f;
-        fz += (isHook ? -0.12 : -0.26) * f + hitRecoil;
-        frx += (isHook ? 0.06 : -0.14) * f;
+        fy += (isHook ? 0.14 : 0.15) * f - s * 0.24;
+        fz += (isHook ? -0.12 : -0.28) * f + hitRecoil;
+        frx += (isHook ? 0.06 : -0.12) * f;
         fry += (isHook ? 1.00 : 0.18) * f;
-        frz += (isHook ? 0.88 : 0.83) * f;
+        frz += (isHook ? 0.88 : 0.82) * f;
       }
+      povFistGroup.position.set(fx, fy, fz);
+      povFistGroup.rotation.set(frx, fry, frz);
+    } else {
+      setFistClench(0);
+      povFistGroup.visible = false;
     }
-    povFistGroup.position.set(fx, fy, fz);
-    povFistGroup.rotation.set(frx, fry, frz);
   } else {
     povCrowbarGroup.visible = false;
     povChainsawGroup.visible = false;
@@ -2557,7 +2577,19 @@ export function stepPhysics(dt) {
   const maxCourtyardPerp = (nf.isBranch && nf.branchId === 8 && nf.u >= 0.34 && nf.u <= 0.66) ? 68.0
     : ((nf.isBranch && nf.branchId === 6 && nf.u >= 0.48 && nf.u <= 0.68) ? 54.0
     : ((nf.isBranch && nf.branchId === 3 && ((nf.u >= 0.30 && nf.u <= 0.54) || (nf.u >= 0.56 && nf.u <= 0.86))) ? 64.0 : 26.0));
-  if (onBridgeCorridor && newPerp > -7.5 && newPerp < 7.5 && RT.car.y > nf.y - 1.8) {
+  const tunCarPre = RT.tunnelSys ? RT.tunnelSys.evaluatePoint(RT.car.x, RT.car.z, RT.car.y, 1.05) : null;
+  if (tunCarPre?.inTunnel) {
+    RT.car.offRoad = false;
+    if (tunCarPre.hitWall) {
+      RT.car.x += tunCarPre.pushX;
+      RT.car.z += tunCarPre.pushZ;
+      if (Math.abs(RT.car.speed) > 4.5 && dt > 0) {
+        RT.sound.playCrash(Math.min(0.75, Math.abs(RT.car.speed) / 16));
+        RT.car.shakeIntensity = Math.max(RT.car.shakeIntensity, 0.04);
+      }
+      RT.car.speed *= 0.82;
+    }
+  } else if (onBridgeCorridor && newPerp > -7.5 && newPerp < 7.5 && RT.car.y > nf.y - 1.8) {
     const bridgeLim = 4.38;
     if (minCarPerp < -bridgeLim) {
       const pen = -bridgeLim - minCarPerp;
@@ -2577,22 +2609,6 @@ export function stepPhysics(dt) {
       if (Math.abs(dH) > Math.PI * 0.5) dH = wrapAngle((nf.heading + Math.PI) - RT.car.heading);
       RT.car.heading = wrapAngle(RT.car.heading + dH * 0.36);
       RT.car.shakeIntensity = Math.max(RT.car.shakeIntensity, 0.032);
-    }
-  } else if (nf.isBranch && nf.branchId === 4 && nf.u >= 0.35 && nf.u <= 0.55) {
-    // Allow driving cleanly into the 2 service bypass shortcuts & 1 maintenance bay while bounding outer walls
-    let leftLim = -4.65;
-    let rightLim = 4.65;
-    if (nf.u >= 0.380 && nf.u <= 0.438) leftLim = -15.0;
-    if (nf.u >= 0.406 && nf.u <= 0.443) rightLim = 11.8;
-    if (nf.u >= 0.454 && nf.u <= 0.514) rightLim = 15.0;
-    if (minCarPerp < leftLim) {
-      const pen = leftLim - minCarPerp;
-      RT.car.x += nf.rx * pen; RT.car.z += nf.rz * pen;
-      RT.car.speed *= 0.78; RT.car.heading = RT.car.heading * 0.72 + nf.heading * 0.28;
-    } else if (maxCarPerp > rightLim) {
-      const pen = maxCarPerp - rightLim;
-      RT.car.x -= nf.rx * pen; RT.car.z -= nf.rz * pen;
-      RT.car.speed *= 0.78; RT.car.heading = RT.car.heading * 0.72 + nf.heading * 0.28;
     }
   } else if (nf.cliffBlend > 0.02) {
     // 5-point bounding check against inner rock wall curb so hood/windshield NEVER clip into the cliff!
@@ -2685,16 +2701,19 @@ export function stepPhysics(dt) {
   ];
   let hitObs = false;
   let hitWallBox = false;
+  const inDeepTunnelCar = !!tunCarPre?.inTunnel;
   for (let pass = 0; pass < 4; pass++) {
     for (let bp = 0; bp < bodyPts.length; bp++) {
       const fwd = bodyPts[bp][0], bodyR = bodyPts[bp][1];
       let bx = RT.car.x + pfX2 * fwd, bz = RT.car.z + pfZ2 * fwd;
-      const res = resolveCircleObstacles(bx, bz, bodyR);
-      if (res.hit) {
-        RT.car.x += (res.x - bx);
-        RT.car.z += (res.z - bz);
-        bx = res.x; bz = res.z;
-        hitObs = true;
+      if (!inDeepTunnelCar) {
+        const res = resolveCircleObstacles(bx, bz, bodyR);
+        if (res.hit) {
+          RT.car.x += (res.x - bx);
+          RT.car.z += (res.z - bz);
+          bx = res.x; bz = res.z;
+          hitObs = true;
+        }
       }
       const [wx, wz] = resolveWalkBoxes(bx, bz, bodyR, true, RT.car.y);
       if (wx !== bx || wz !== bz) {
@@ -3079,8 +3098,16 @@ export function stepPhysics(dt) {
 
     const deepSinkProgress = Math.min(1, (RT.car.deepWaterTimer || 0) / 3.0);
     const wadeSink = RT.car.inWater ? Math.min(0.46, waterDepth * 0.22) + deepSinkProgress * 0.80 : 0;
-    const waterFloorY = RT.car.inWater ? Math.max(rawTerrCenter + 0.06, waterSurface - wadeSink) : (RT.car.offRoad ? terrainAtCar : nf.y + 0.03);
-    RT.car.y += (waterFloorY - RT.car.y) * Math.min(1, dt * 14);
+    const tunFloorEval = RT.tunnelSys ? RT.tunnelSys.evaluatePoint(RT.car.x, RT.car.z, RT.car.y, 0.95) : null;
+    if (tunFloorEval?.inTunnel) RT.car.offRoad = false;
+    const waterFloorY = tunFloorEval?.inTunnel
+      ? tunFloorEval.floorY + 0.04
+      : (RT.car.inWater ? Math.max(rawTerrCenter + 0.06, waterSurface - wadeSink) : (RT.car.offRoad ? terrainAtCar : nf.y + 0.03));
+    if (tunFloorEval?.inTunnel) {
+      RT.car.y = waterFloorY;
+    } else {
+      RT.car.y += (waterFloorY - RT.car.y) * Math.min(1, dt * 14);
+    }
 
     if (RT.car.inWater && !prevInWater && !inDeepCenter) {
       showToast('🌊 Mobil masuk air dangkal — tetap bisa melaju, jangan terlalu ke tengah!');
@@ -3089,7 +3116,7 @@ export function stepPhysics(dt) {
     if (dt > 0) {
       const overLakeOrSwamp = nearLakeWater || nearSwampWater || lakeDistNow < 134 || swampDistNow < 162;
       const inSafeExploreZone = isNearExploreZone(RT.car.x, RT.car.z) || (nf.isBranch && nf.branchId === 3);
-      if (!nf.isBranch && !inSafeExploreZone && RT.car.offRoad && !overLakeOrSwamp && ((nf.cliffBlend > 0.15 && RT.car.y < nf.y - 4.8) || RT.car.y < nf.y - 10.5)) {
+      if (!tunFloorEval?.inTunnel && !nf.isBranch && !inSafeExploreZone && RT.car.offRoad && !overLakeOrSwamp && ((nf.cliffBlend > 0.15 && RT.car.y < nf.y - 4.8) || RT.car.y < nf.y - 10.5)) {
         triggerFailRespawn('Terjatuh ke jurang!', false);
         nf = roadFrames[RT.car.frameIdx];
       } else if (RT.car.inWater && RT.car.deepWaterTimer >= 3.0) {
@@ -3103,7 +3130,7 @@ export function stepPhysics(dt) {
     const bumpWave = isBumpyVerge
       ? (Math.sin(RT.car.x * 1.45 + RT.car.z * 0.95) * 0.55 + Math.cos(RT.car.z * 2.15 - RT.car.x * 0.85) * 0.45) * Math.min(1, speedAbs / 6.5)
       : 0;
-    const baseSlopePitch = RT.car.offRoad ? slopePitch : nf.ty * 0.9;
+    const baseSlopePitch = RT.car.offRoad ? slopePitch : (tunFloorEval?.inTunnel ? tunFloorEval.frame.ty * 0.85 : nf.ty * 0.9);
     const targetPitch = (accel * 0.0022) + baseSlopePitch + RT.car.pitchKick + bumpWave * 0.022;
     const targetRoll = (RT.car.offRoad ? slopeRoll : 0) + RT.car.steer * Math.min(1, speedAbs / 18) * 0.05 + (isBumpyVerge ? Math.sin(RT.car.vibPhase * 0.65) * 0.024 * Math.min(1, speedAbs / 8) : 0);
     RT.car.pitch += (targetPitch - RT.car.pitch) * Math.min(1, dt * 8);
@@ -3128,8 +3155,8 @@ export function stepPhysics(dt) {
     camera.rotation.order = 'YXZ';
     if (RT.camMode === 0) {
       const autoLookTurn = -RT.car.steer * 0.14 * Math.min(1, speedAbs / 20);
-      camera.rotation.set(RT.car.pitch * 0.4 + RT.mouseState.lookPitch - 0.045, RT.car.heading + autoLookTurn + RT.mouseState.lookYaw, RT.car.roll * 0.45);
-      _camOffset.set(DRIVER_X + shakeX, 1.15 + vibY * 0.5 + shakeY, -0.04);
+      camera.rotation.set(RT.car.pitch * 0.88 + RT.mouseState.lookPitch - 0.055, RT.car.heading + autoLookTurn + RT.mouseState.lookYaw, RT.car.roll * 0.45);
+      _camOffset.set(DRIVER_X + shakeX, 1.24 + vibY * 0.5 + shakeY, -0.04);
     } else {
       camera.rotation.set(RT.car.pitch * 0.5 - 0.04, RT.car.heading + RT.mouseState.lookYaw, RT.car.roll * 0.3);
       _camOffset.set(shakeX, 1.04 + shakeY, -1.25);
@@ -3267,6 +3294,9 @@ export function stepPhysics(dt) {
   const curSector = Math.min(NUM_SECTORS - 1, Math.floor((mainRefIdx / ROAD_SAMPLES) * NUM_SECTORS));
   RT.lastActiveSector = curSector;
   updateSectorVisibility(viewX, viewZ, curSector);
+  if (RT.tunnelSys) {
+    RT.tunnelSys.updateCulling(camera.position.x, camera.position.y, camera.position.z, RT.isMobileDevice, RT.qualityMode);
+  }
   for (let i = 0; i < checkpointArches.length; i++) {
     const ca = checkpointArches[i];
     ca.group.visible = Math.hypot(viewX - ca.x, viewZ - ca.z) < cullDist;
@@ -3630,9 +3660,7 @@ export function animate(now) {
 export function onViewportResize() {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
-  const dprCap = RT.isMobileDevice
-    ? (RT.qualityMode === 'low' ? 0.90 : (RT.qualityMode === 'ultra' ? 1.15 : 1.0))
-    : (RT.qualityMode === 'low' ? 0.85 : (RT.qualityMode === 'ultra' ? 1.25 : 1.0));
+  const dprCap = RT.qualityMode === 'low' ? 0.75 : 1.0;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
   renderer.setSize(window.innerWidth, window.innerHeight);
   RT.needsPausedRender = true;

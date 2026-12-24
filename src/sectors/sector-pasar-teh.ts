@@ -1,6 +1,7 @@
 import type * as THREE from 'three';
 import type { SectorApi } from '../types/sector';
 import { createSectorEnvHelpers } from './sector-props';
+import { buildColonialPlantationHouse } from '../builders/ColonialPlantationHouse';
 
 // STAGE 1: PASAR MALAM & KAMPUNG PEMETIK TEH (BRANCH_ROADS[3] — Compact Loop)
 export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
@@ -1306,199 +1307,49 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     });
   }
 
-  // Spacious 2-Story Old Plantation Rumah Mandor (Rumah Pengabdi Setan silhouette + Colonial Kepsek cracked weathered plaster + dark interior!)
+  // Spacious 2-Story Dutch Colonial Plantation House ("Rumah Mandor 1928" — 10.0m x 14.0m, 9.8m steep gable)
   {
     const mx = kAnchor.x + 0.0 * cosK + (-12.0) * sinK;
     const mz = kAnchor.z - 0.0 * sinK + (-12.0) * cosK;
     const mRot = kRot;
     const cosM = Math.cos(mRot), sinM = Math.sin(mRot);
-    const my = h.sampleFootprintMaxY(mx, mz, mRot, 8.2, 8.6);
+    const my = h.sampleFootprintMaxY(mx, mz, mRot, 5.4, 7.6);
     const mGrp = new T.Group();
-    mGrp.position.set(mx, my, mz); mGrp.rotation.y = mRot;
+    mGrp.position.set(mx, my, mz);
+    mGrp.rotation.y = mRot;
     sectorGrp.add(mGrp);
 
-    // Exterior: dark weathered horizontal wooden plank siding (Rumah Pengabdi Setan clapboard look!)
-    const plankCanvas = document.createElement('canvas');
-    plankCanvas.width = 256; plankCanvas.height = 256;
-    const plCtx = plankCanvas.getContext('2d')!;
-    const bumpCanvas = document.createElement('canvas');
-    bumpCanvas.width = 256; bumpCanvas.height = 256;
-    const bmCtx = bumpCanvas.getContext('2d')!;
-    const plankRows = 12, rowH = 256 / plankRows;
-    for (let r = 0; r < plankRows; r++) {
-      const py = Math.floor(r * rowH), phRow = Math.ceil(rowH);
-      const tone = 66 + ((r * 37) % 18);
-      plCtx.fillStyle = `rgb(${tone}, ${Math.round(tone * 0.84)}, ${Math.round(tone * 0.68)})`;
-      plCtx.fillRect(0, py, 256, phRow);
-      // Horizontal plank grain streaks & subtle weathering
-      for (let g = 0; g < 16; g++) {
-        const gy = py + 2 + ((g * 5) % Math.max(4, phRow - 4));
-        plCtx.fillStyle = g % 2 === 0 ? 'rgba(26,20,14,0.22)' : 'rgba(104,88,70,0.16)';
-        plCtx.fillRect((g * 43 + r * 29) % 220, gy, 38 + (g % 3) * 22, 1.5);
+    const house = buildColonialPlantationHouse(T, {
+      signText: 'RUMAH MANDOR (EST. 1928)',
+      signSubText: 'ONDERNEMING PANGALENGAN',
+      foundationSkirtDepth: 2.6,
+      includeBalconyEscapeStair: true,
+      onRegisterCollider: (c) => {
+        addWorldWallCollider(mGrp, c.cx, c.cz, mRot, c.hx, c.hz, c.tag, my + c.minY, my + c.maxY, c.carSolid);
       }
-      // Subtle top bevel & crisp dark overlap groove at bottom of each horizontal board
-      plCtx.fillStyle = 'rgba(115,98,80,0.18)';
-      plCtx.fillRect(0, py, 256, 2);
-      plCtx.fillStyle = 'rgba(14,10,8,0.72)';
-      plCtx.fillRect(0, py + phRow - 3, 256, 3);
-
-      // Matching bump height gradient per clapboard plank
-      const bmGrd = bmCtx.createLinearGradient(0, py, 0, py + phRow);
-      bmGrd.addColorStop(0, '#888');
-      bmGrd.addColorStop(0.84, '#d8d8d8');
-      bmGrd.addColorStop(0.92, '#222');
-      bmGrd.addColorStop(1, '#111');
-      bmCtx.fillStyle = bmGrd;
-      bmCtx.fillRect(0, py, 256, phRow);
-    }
-    const dampGrad = plCtx.createLinearGradient(0, 145, 0, 256);
-    dampGrad.addColorStop(0, 'rgba(14,12,9,0)');
-    dampGrad.addColorStop(1, 'rgba(14,12,9,0.44)');
-    plCtx.fillStyle = dampGrad; plCtx.fillRect(0, 145, 256, 111);
-
-    const extPlankTex = new T.CanvasTexture(plankCanvas);
-    extPlankTex.encoding = T.sRGBEncoding;
-    extPlankTex.wrapS = extPlankTex.wrapT = T.RepeatWrapping;
-    extPlankTex.repeat.set(3, 2);
-    const extPlankBump = new T.CanvasTexture(bumpCanvas);
-    extPlankBump.wrapS = extPlankBump.wrapT = T.RepeatWrapping;
-    extPlankBump.repeat.set(3, 2);
-
-    const extPlasterMat = new T.MeshStandardMaterial({
-      map: extPlankTex,
-      bumpMap: extPlankBump,
-      bumpScale: 0.045,
-      color: 0xb8ad9c,
-      roughness: 0.94,
-      metalness: 0.02,
-      envMapIntensity: 0.008
     });
+    mGrp.add(house.group);
 
-    // Interior: keep grungy damp cracked off-white colonial plaster
-    const intPlasterMat = (mats.colonialIntMat || h.plasterDarkMat).clone();
-    intPlasterMat.color.setHex(0x746f64);
-    intPlasterMat.roughness = 0.98;
-    intPlasterMat.envMapIntensity = 0.006;
-
-    const stoneBaseMat = (mats.expStoneWellMat || mats.rockMat).clone();
-    stoneBaseMat.color.setHex(0x3a3733);
-    stoneBaseMat.roughness = 0.96;
-    stoneBaseMat.envMapIntensity = 0.01;
-    if (stoneBaseMat.map) { stoneBaseMat.map = stoneBaseMat.map.clone(); stoneBaseMat.map.repeat.set(6, 1.6); stoneBaseMat.map.needsUpdate = true; }
-    if (stoneBaseMat.normalMap) { stoneBaseMat.normalMap = stoneBaseMat.normalMap.clone(); stoneBaseMat.normalMap.repeat.set(6, 1.6); stoneBaseMat.normalMap.needsUpdate = true; }
-
-    const darkFloorMat = (mats.expWallDarkPlankMat || mats.expPlankMat).clone();
-    darkFloorMat.color.setHex(0x463a2e);
-    darkFloorMat.roughness = 0.94;
-    darkFloorMat.envMapIntensity = 0.01;
-
-    // Dark Javanese slate tiles with cream floral border frame (Gambar 1 motif) for Rumah Mandor!
-    const tileStepMat = (mats.mandorSlateTileMat || mats.colonialTileMat || stoneBaseMat);
-    const mandorTileMat = (mats.mandorBorderTileMat || tileStepMat);
-
-    const roofClayMat = (mats.colonialRoofMat || mats.expRoofMat).clone();
-    roofClayMat.color.setHex(0x6b5d52);
-    roofClayMat.envMapIntensity = 0.01;
-
-    const glassDarkMat = mats.colonialGlassDarkMat || new T.MeshStandardMaterial({ color: 0x090d10, roughness: 0.35, metalness: 0.25 });
-    const shutterMat = mats.colonialShutterMat || h.timberDarkMat;
-    const doorWoodMat = mats.colonialDoorMat || mats.expWallDarkPlankMat;
-
-    const ph = 0.72, wh = 3.55, wh2 = 3.25, roofH2 = 5.45;
+    const ph = house.dimensions.f1FloorY; // 0.90m
+    const f1H = house.dimensions.f1CeilingY - ph; // 3.40m
+    const deckY = house.dimensions.f2FloorY; // 4.30m
+    const f2H = house.dimensions.f2WallTopY - deckY + 1.85;
     const groundFloorY = my + ph;
-    const gMaxY = groundFloorY + 3.1;
-    const f2FloorY = groundFloorY + wh;
-    const f2MinY = f2FloorY - 0.5;
+    const gMaxY = my + house.dimensions.f1CeilingY - 0.08;
+    const f2FloorY = my + deckY;
+    const f2MinY = f2FloorY - 0.45;
 
-    // Helper for weathered cracked off-white plantation wall (dark stone base + cracked off-white exterior/grungy interior)
-    const addPlantationWall = (lx: number, lz: number, w: number, d: number, hTot = wh, baseY = ph, tag = 'm-wall', minY = -999, maxY = gMaxY) => {
-      const skirtH = Math.min(0.82, hTot * 0.30);
-      h.addBox(mGrp, lx, lz, mRot, w, d, skirtH, baseY, stoneBaseMat, false, tag);
-      h.addBox(mGrp, lx, lz, mRot, w, d, hTot - skirtH, baseY + skirtH, extPlasterMat, false, tag);
-      addWorldWallCollider(mGrp, lx, lz, mRot, w * 0.5, d * 0.5, tag, minY, maxY, minY < 0);
-    };
+    const stoneBaseMat = house.materials.stoneFoundationMat;
+    const darkFloorMat = house.materials.teakTimberMat;
+    const doorWoodMat = house.materials.teakTimberMat;
+    const intPlasterMat = house.materials.interiorWoodWallMat;
+    const furnBrassMat = new T.MeshStandardMaterial({ color: 0xb68a36, roughness: 0.36, metalness: 0.85, envMapIntensity: 0.04 });
+    const furnFabricMat = mats.wornFabricMat || new T.MeshStandardMaterial({ color: 0x3a3229, roughness: 0.94, envMapIntensity: 0.03 });
+    const furnBedSheetMat = mats.wornMattressMat || new T.MeshStandardMaterial({ color: 0x8d8472, roughness: 0.95, envMapIntensity: 0.03 });
 
-    const addWindowCluster = (lx: number, lz: number, panes = 3, rotY = 0, baseY = ph + 1.05, winH = 1.45) => {
-      const wg = new T.Group();
-      wg.position.set(lx, baseY + winH * 0.5, lz);
-      wg.rotation.y = rotY;
-      const totW = panes * 0.78;
-      const frame = new T.Mesh(new T.BoxGeometry(totW + 0.16, winH + 0.14, 0.42), shutterMat);
-      wg.add(frame);
-      const pane = new T.Mesh(new T.BoxGeometry(totW, winH, 0.44), glassDarkMat);
-      wg.add(pane);
-      for (let p = 1; p < panes; p++) {
-        const mull = new T.Mesh(new T.BoxGeometry(0.06, winH, 0.46), shutterMat);
-        mull.position.x = -totW * 0.5 + p * 0.78;
-        wg.add(mull);
-      }
-      const midBar = new T.Mesh(new T.BoxGeometry(totW + 0.04, 0.06, 0.46), shutterMat);
-      wg.add(midBar);
-      mGrp.add(wg);
-    };
-
-    // Deep slope-proof dark stone plinth under Main House (15.6 x 12.4), Front Veranda (10.6 x 2.2), & Rear Kitchen Wing (7.0 x 5.8)
-    h.addBox(mGrp, 0, 0, mRot, 15.6, 12.4, ph + 2.4, ph - (ph + 2.4), stoneBaseMat, false);
-    h.addBox(mGrp, 2.4, 7.0, mRot, 10.6, 2.2, ph + 2.4, ph - (ph + 2.4), stoneBaseMat, false);
-    h.addBox(mGrp, 4.0, -8.6, mRot, 7.0, 5.8, ph + 2.4, ph - (ph + 2.4), stoneBaseMat, false);
-
-    // Solid ground-level front plinth colliders left & right of entrance stairs so nobody passes through porch walls!
-    addWorldWallCollider(mGrp, -0.55, 8.05, mRot, 2.25, 0.34, 'mandor-plinth-fl', -999, gMaxY, true);
-    addWorldWallCollider(mGrp, 5.45, 8.05, mRot, 2.25, 0.34, 'mandor-plinth-fr', -999, gMaxY, true);
-    addWorldWallCollider(mGrp, -2.85, 7.0, mRot, 0.25, 1.15, 'mandor-plinth-side-l', -999, gMaxY, true);
-    addWorldWallCollider(mGrp, 7.65, 7.0, mRot, 0.25, 1.15, 'mandor-plinth-side-r', -999, gMaxY, true);
-
-    // Low stone planter box framing left of porch stairs (matching reference photo!)
-    h.addBox(mGrp, -0.45, 8.25, mRot, 2.1, 1.25, 0.62, ph - 0.1, stoneBaseMat, true, 'mandor-planter', -999, gMaxY);
-    h.addBox(mGrp, -0.45, 8.25, mRot, 1.7, 0.85, 0.35, ph + 0.35, mats.expDirtMat, false);
-
-    // Solid grounded Entrance Staircase reaching all the way down to terrain + cheek walls + ramp collider!
-    const stairX = 2.45;
-    const stairFootWx = mx + stairX * cosM + 10.55 * sinM;
-    const stairFootWz = mz - stairX * sinM + 10.55 * cosM;
-    const stairGroundLocalY = computeWorldTerrainHeight(stairFootWx, stairFootWz) - my;
-    const stairBotY = Math.min(-0.25, stairGroundLocalY - 0.20);
-    const frontSteps = Math.max(6, Math.ceil((ph - stairBotY) / 0.16));
-    const stepZStart = 10.45, stepZEnd = 8.05, stepSpan = stepZStart - stepZEnd;
-    for (let s = 0; s < frontSteps; s++) {
-      const t0 = s / frontSteps, t1 = (s + 1) / frontSteps;
-      const stepTop = stairBotY + (ph - stairBotY) * t1;
-      const stepH = Math.max(0.24, stepTop - stairBotY + 0.35);
-      const szCenter = stepZStart - ((t0 + t1) * 0.5) * stepSpan;
-      const szDepth = (stepSpan / frontSteps) + 0.18;
-      const riser = new T.Mesh(new T.BoxGeometry(2.75, stepH, szDepth), stoneBaseMat);
-      riser.position.set(stairX, stepTop - stepH * 0.5, szCenter); riser.receiveShadow = true; mGrp.add(riser);
-      const tread = new T.Mesh(new T.BoxGeometry(2.82, 0.06, szDepth + 0.03), tileStepMat);
-      tread.position.set(stairX, stepTop + 0.025, szCenter); tread.receiveShadow = true; mGrp.add(tread);
-    }
-    h.addBox(mGrp, stairX - 1.50, 9.25, mRot, 0.24, 2.55, ph - stairBotY + 0.42, stairBotY, extPlasterMat, true, 'mandor-stair-cheek-l', -999, gMaxY);
-    h.addBox(mGrp, stairX + 1.50, 9.25, mRot, 0.24, 2.55, ph - stairBotY + 0.42, stairBotY, extPlasterMat, true, 'mandor-stair-cheek-r', -999, gMaxY);
-
-    const porchFl = new T.Mesh(new T.PlaneGeometry(10.4, 2.2), tileStepMat);
-    porchFl.rotation.x = -Math.PI / 2; porchFl.position.set(2.4, ph + 0.02, 7.1); mGrp.add(porchFl);
-    const fl1Base = new T.Mesh(new T.PlaneGeometry(15.2, 12.0), tileStepMat);
-    fl1Base.rotation.x = -Math.PI / 2; fl1Base.position.set(0, ph + 0.016, 0.2); mGrp.add(fl1Base);
-    // Per-room framed Javanese slate & cream floral border floors (never cuts across partitions!)
-    for (const [rx, rz, rw, rd] of [
-      [0.0, 0.2, 5.28, 11.44],
-      [-5.2, 2.6, 4.48, 6.08],
-      [-5.2, -3.2, 4.48, 4.88],
-      [5.2, -1.7, 4.48, 7.88],
-      [5.2, 4.2, 4.48, 3.28],
-      [4.0, -8.6, 6.46, 5.26]
-    ]) {
-      const rFl = new T.Mesh(new T.PlaneGeometry(rw, rd), mandorTileMat);
-      rFl.rotation.x = -Math.PI / 2; rFl.position.set(rx, ph + 0.026, rz); mGrp.add(rFl);
-    }
-    // Porch Pillars
-    for (const px of [-2.4, 0.85, 4.05, 7.3]) {
-      h.addBox(mGrp, px, 7.9, mRot, 0.26, 0.26, wh - 0.1, ph, extPlasterMat, true, 'mandor-porch-post', -999, gMaxY);
-    }
-
-    // Ground Floor Exterior Walls (dull cracked colonial plaster + dark stone base)
-    addPlantationWall(-3.4, 6.0, 8.8, 0.36, wh, ph, 'mandor-f1');
-    addPlantationWall(5.1, 6.0, 5.4, 0.36, wh, ph, 'mandor-f2');
-    const frontMandorDoor = h.addSwingDoor(mGrp, 1.70, 6.0, mRot, ph, wh, 1.42, 2.48, 'Pintu Utama Rumah Mandor', 1.55, true, 0, -999, gMaxY);
+    // Doors (Floor 1 & Floor 2 — aligned cleanly to ColonialPlantationHouse door openings)
+    const fd = house.spots.frontDoor;
+    const frontMandorDoor = h.addSwingDoor(mGrp, fd.x, fd.z, mRot, fd.baseY, f1H, fd.doorW, fd.doorH, fd.label, 1.55, true, fd.wallYaw, my + fd.minY, my + fd.maxY);
     activeSectorInteractables.push({
       id: 'stage1-mandor-front-door',
       label: () => (getStory().stage1FrontDoorLocked && !getStory().stage1SafeUnlocked)
@@ -1517,116 +1368,93 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
         sound.playUnlock();
       }
     });
-    addWindowCluster(-5.5, 6.0, 3);
-    addWindowCluster(-0.9, 6.0, 2);
-    addWindowCluster(4.9, 6.0, 3);
+    const bd = house.spots.backDoor;
+    h.addSwingDoor(mGrp, bd.x, bd.z, mRot, bd.baseY, f1H, bd.doorW, bd.doorH, 'Pintu Belakang Dapur', 1.55, false, bd.wallYaw, my + bd.minY, my + bd.maxY);
+    h.addSwingDoor(mGrp, -2.00, 3.825, mRot, ph, f1H, 1.24, 2.34, 'Pintu Kamar Ibu', 1.55, false, Math.PI / 2, -999, gMaxY);
+    h.addSwingDoor(mGrp, -2.00, 0.15, mRot, ph, f1H, 1.18, 2.34, 'Pintu Kamar Mandi', 1.55, false, Math.PI / 2, -999, gMaxY);
 
-    addPlantationWall(-7.6, 0.2, 0.36, 12.0, wh, ph, 'mandor-l');
-    addPlantationWall(7.6, 0.2, 0.36, 12.0, wh, ph, 'mandor-r');
-    addWindowCluster(-7.6, 4.2, 2, Math.PI / 2);
-    addWindowCluster(7.6, 4.2, 2, Math.PI / 2);
-    addWindowCluster(7.6, -2.5, 2, Math.PI / 2);
+    const balD = house.spots.balconyDoor;
+    h.addSwingDoor(mGrp, balD.x, balD.z, mRot, balD.baseY, f2H, balD.doorW, balD.doorH, 'Pintu Balkon Loteng', 1.55, false, balD.wallYaw, f2MinY, 999);
+    h.addSwingDoor(mGrp, -1.45, 2.025, mRot, deckY, f2H, 1.22, 2.20, 'Pintu Kamar Anak (Lantai 2)', 1.55, false, Math.PI / 2, f2MinY, 999);
+    h.addSwingDoor(mGrp, 1.45, 2.025, mRot, deckY, f2H, 1.22, 2.20, 'Pintu Kamar Tidur 3', 1.55, false, Math.PI / 2, f2MinY, 999);
+    h.addSwingDoor(mGrp, 2.75, -1.80, mRot, deckY, f2H, 1.18, 2.20, 'Pintu Ruang Gudang Loteng', 1.55, false, 0, f2MinY, 999);
 
-    addPlantationWall(-2.2, -5.8, 11.0, 0.36, wh, ph, 'mandor-b1');
-    addPlantationWall(6.2, -5.8, 2.8, 0.36, wh, ph, 'mandor-b2');
-
-    // Rear Kitchen Wing Exterior Walls (x = 0.6..7.4, z = -11.4..-5.8)
-    addPlantationWall(0.6, -8.6, 0.34, 5.6, wh - 0.3, ph, 'mandor-kl');
-    addPlantationWall(7.4, -8.6, 0.34, 5.6, wh - 0.3, ph, 'mandor-kr');
-    addPlantationWall(1.9, -11.4, 2.6, 0.34, wh - 0.3, ph, 'mandor-kb1');
-    addPlantationWall(6.1, -11.4, 2.6, 0.34, wh - 0.3, ph, 'mandor-kb2');
-    h.addSwingDoor(mGrp, 4.0, -11.4, mRot, ph, wh - 0.3, 1.56, 2.38, 'Pintu Belakang Dapur', 1.55, false, 0, -999, gMaxY);
-
-    // Grungy Stained & Cracked Interior Walls (intPlasterMat!)
-    h.addBox(mGrp, -2.8, 0.55, mRot, 0.32, 2.3, wh, ph, intPlasterMat, true, 'mandor-int-l1', -999, gMaxY);
-    h.addBox(mGrp, -2.8, 4.7, mRot, 0.32, 2.6, wh, ph, intPlasterMat, true, 'mandor-int-l2', -999, gMaxY);
-    h.addSwingDoor(mGrp, -2.8, 2.55, mRot, ph, wh, 1.48, 2.40, 'Pintu Kamar Kiri', 1.55, false, Math.PI / 2, -999, gMaxY);
-    h.addBox(mGrp, -5.2, -0.6, mRot, 4.8, 0.32, wh, ph, intPlasterMat, true, 'mandor-int-lb', -999, gMaxY);
-
-    h.addBox(mGrp, 2.8, -3.3, mRot, 0.32, 5.0, wh, ph, intPlasterMat, true, 'mandor-int-r1', -999, gMaxY);
-    h.addBox(mGrp, 2.8, 1.65, mRot, 0.32, 1.5, wh, ph, intPlasterMat, true, 'mandor-int-r2', -999, gMaxY);
-    h.addSwingDoor(mGrp, 2.8, 0.05, mRot, ph, wh, 1.52, 2.40, 'Pintu Ruang Kerja Mandor', 1.55, false, Math.PI / 2, -999, gMaxY);
-    h.addBox(mGrp, 5.2, 2.4, mRot, 4.8, 0.32, wh, ph, intPlasterMat, true, 'mandor-int-rf', -999, gMaxY);
-
-    // Interior Furniture & Interactive Clues (weathered aged colonial timber, stained cushions, cabinets, desk, stove)
-    const furnBrassMat = new T.MeshStandardMaterial({ color: 0xb68a36, roughness: 0.36, metalness: 0.85, envMapIntensity: 0.04 });
-    const furnFabricMat = mats.wornFabricMat || new T.MeshStandardMaterial({ color: 0x3a3229, roughness: 0.94, envMapIntensity: 0.03 });
-    const furnBedSheetMat = mats.wornMattressMat || new T.MeshStandardMaterial({ color: 0x8d8472, roughness: 0.95, envMapIntensity: 0.03 });
-
-    // Living room center table with 4 legs
+    // Living Room (Ruang Tamu Utama) Table & Sofa
     {
-      const tg = new T.Group(); tg.position.set(-0.6, ph, 2.8);
-      const tTop = new T.Mesh(new T.BoxGeometry(1.70, 0.07, 0.90), h.timberDarkMat); tTop.position.y = 0.52; tg.add(tTop);
-      const tApron = new T.Mesh(new T.BoxGeometry(1.52, 0.09, 0.72), darkFloorMat); tApron.position.y = 0.44; tg.add(tApron);
-      for (const lx of [-0.72, 0.72]) for (const lz of [-0.32, 0.32]) {
+      const tg = new T.Group(); tg.position.set(0.0, ph, 3.6);
+      const tTop = new T.Mesh(new T.BoxGeometry(1.50, 0.07, 0.85), h.timberDarkMat); tTop.position.y = 0.52; tg.add(tTop);
+      const tApron = new T.Mesh(new T.BoxGeometry(1.34, 0.09, 0.68), darkFloorMat); tApron.position.y = 0.44; tg.add(tApron);
+      for (const lx of [-0.62, 0.62]) for (const lz of [-0.30, 0.30]) {
         const leg = new T.Mesh(new T.BoxGeometry(0.08, 0.50, 0.08), h.timberDarkMat); leg.position.set(lx, 0.25, lz); tg.add(leg);
       }
       mGrp.add(tg);
-      addWorldWallCollider(mGrp, -0.6, 2.8, mRot, 0.85, 0.45, 'mandor-tamu-table', -999, gMaxY, true);
+      addWorldWallCollider(mGrp, 0.0, 3.6, mRot, 0.76, 0.43, 'mandor-tamu-table', -999, gMaxY, true);
     }
-    // Living room sofa with armrests & backrest cushion
     {
-      const sg = new T.Group(); sg.position.set(0.6, ph, -4.6);
-      const sBase = new T.Mesh(new T.BoxGeometry(1.80, 0.28, 0.84), h.timberDarkMat); sBase.position.y = 0.18; sg.add(sBase);
-      const sSeat = new T.Mesh(new T.BoxGeometry(1.56, 0.16, 0.72), furnFabricMat); sSeat.position.set(0, 0.38, 0.04); sg.add(sSeat);
-      const sBack = new T.Mesh(new T.BoxGeometry(1.76, 0.52, 0.18), furnFabricMat); sBack.position.set(0, 0.62, -0.32); sg.add(sBack);
-      for (const ax of [-0.82, 0.82]) {
-        const arm = new T.Mesh(new T.BoxGeometry(0.18, 0.38, 0.82), h.timberDarkMat); arm.position.set(ax, 0.46, 0); sg.add(arm);
+      const sg = new T.Group(); sg.position.set(0.0, ph, 0.4);
+      const sBase = new T.Mesh(new T.BoxGeometry(1.70, 0.28, 0.82), h.timberDarkMat); sBase.position.y = 0.18; sg.add(sBase);
+      const sSeat = new T.Mesh(new T.BoxGeometry(1.48, 0.16, 0.70), furnFabricMat); sSeat.position.set(0, 0.38, 0.04); sg.add(sSeat);
+      const sBack = new T.Mesh(new T.BoxGeometry(1.66, 0.52, 0.18), furnFabricMat); sBack.position.set(0, 0.62, -0.30); sg.add(sBack);
+      for (const ax of [-0.78, 0.78]) {
+        const arm = new T.Mesh(new T.BoxGeometry(0.16, 0.38, 0.80), h.timberDarkMat); arm.position.set(ax, 0.46, 0); sg.add(arm);
       }
       mGrp.add(sg);
-      addWorldWallCollider(mGrp, 0.6, -4.6, mRot, 0.90, 0.42, 'mandor-sofa', -999, gMaxY, true);
+      addWorldWallCollider(mGrp, 0.0, 0.4, mRot, 0.86, 0.42, 'mandor-sofa', -999, gMaxY, true);
     }
-    // Bedroom bed with headboard, footboard, mattress & pillow
+
+    // Kamar Tidur 1 (Kamar Ibu): Bed, Antique Wardrobe, Cracked Mirror, Red Calendar
     {
-      const bg = new T.Group(); bg.position.set(-6.2, ph, 4.2);
-      const bFr = new T.Mesh(new T.BoxGeometry(1.65, 0.24, 2.25), h.timberDarkMat); bFr.position.y = 0.20; bg.add(bFr);
-      const bMt = new T.Mesh(new T.BoxGeometry(1.52, 0.22, 2.10), furnBedSheetMat); bMt.position.y = 0.42; bg.add(bMt);
-      const bHb = new T.Mesh(new T.BoxGeometry(1.66, 0.98, 0.11), doorWoodMat); bHb.position.set(0, 0.52, 1.08); bg.add(bHb);
-      const bFb = new T.Mesh(new T.BoxGeometry(1.66, 0.54, 0.09), doorWoodMat); bFb.position.set(0, 0.30, -1.08); bg.add(bFb);
-      const bPil = new T.Mesh(new T.BoxGeometry(0.95, 0.13, 0.40), intPlasterMat); bPil.position.set(0, 0.58, 0.72); bg.add(bPil);
+      const bg = new T.Group(); bg.position.set(-3.95, ph, 5.55);
+      const bFr = new T.Mesh(new T.BoxGeometry(1.55, 0.24, 2.05), h.timberDarkMat); bFr.position.y = 0.20; bg.add(bFr);
+      const bMt = new T.Mesh(new T.BoxGeometry(1.42, 0.22, 1.92), furnBedSheetMat); bMt.position.y = 0.42; bg.add(bMt);
+      const bHb = new T.Mesh(new T.BoxGeometry(1.56, 0.94, 0.11), doorWoodMat); bHb.position.set(0, 0.52, 0.98); bg.add(bHb);
+      const bFb = new T.Mesh(new T.BoxGeometry(1.56, 0.52, 0.09), doorWoodMat); bFb.position.set(0, 0.30, -0.98); bg.add(bFb);
+      const bPil = new T.Mesh(new T.BoxGeometry(0.88, 0.13, 0.38), intPlasterMat); bPil.position.set(0, 0.58, 0.68); bg.add(bPil);
       mGrp.add(bg);
-      addWorldWallCollider(mGrp, -6.2, 4.2, mRot, 0.82, 1.12, 'mandor-bed', -999, gMaxY, true);
+      addWorldWallCollider(mGrp, -3.95, 5.55, mRot, 0.78, 1.04, 'mandor-bed', -999, gMaxY, true);
     }
-    // Antique 2-door teak wardrobe ("lemari") with cornice, recessed door panels, brass knobs & drawer
     {
-      const wg = new T.Group(); wg.position.set(-4.2, ph, 0.15);
-      for (const fx of [-0.62, 0.62]) for (const fz of [-0.28, 0.28]) {
-        const leg = new T.Mesh(new T.BoxGeometry(0.09, 0.14, 0.09), h.timberDarkMat); leg.position.set(fx, 0.07, fz); wg.add(leg);
+      const wg = new T.Group(); wg.position.set(-3.75, ph, 2.38);
+      for (const fx of [-0.56, 0.56]) for (const fz of [-0.26, 0.26]) {
+        const leg = new T.Mesh(new T.BoxGeometry(0.08, 0.14, 0.08), h.timberDarkMat); leg.position.set(fx, 0.07, fz); wg.add(leg);
       }
-      const wBody = new T.Mesh(new T.BoxGeometry(1.45, 1.88, 0.70), doorWoodMat); wBody.position.y = 1.06; wg.add(wBody);
-      const wCrown = new T.Mesh(new T.BoxGeometry(1.55, 0.10, 0.78), h.timberDarkMat); wCrown.position.y = 2.04; wg.add(wCrown);
-      for (const dx of [-0.34, 0.34]) {
-        const dPan = new T.Mesh(new T.BoxGeometry(0.58, 1.24, 0.04), h.timberDarkMat); dPan.position.set(dx, 1.26, 0.36); wg.add(dPan);
-        const knob = new T.Mesh(new T.SphereGeometry(0.032, 8, 8), furnBrassMat); knob.position.set(dx + (dx < 0 ? 0.20 : -0.20), 1.22, 0.40); wg.add(knob);
-      }
-      const wDrw = new T.Mesh(new T.BoxGeometry(1.26, 0.30, 0.04), h.timberDarkMat); wDrw.position.set(0, 0.42, 0.36); wg.add(wDrw);
-      for (const kx of [-0.28, 0.28]) {
-        const pull = new T.Mesh(new T.BoxGeometry(0.09, 0.03, 0.03), furnBrassMat); pull.position.set(kx, 0.42, 0.39); wg.add(pull);
+      const wBody = new T.Mesh(new T.BoxGeometry(1.32, 1.84, 0.66), doorWoodMat); wBody.position.y = 1.04; wg.add(wBody);
+      const wCrown = new T.Mesh(new T.BoxGeometry(1.42, 0.10, 0.74), h.timberDarkMat); wCrown.position.y = 2.00; wg.add(wCrown);
+      for (const dx of [-0.31, 0.31]) {
+        const dPan = new T.Mesh(new T.BoxGeometry(0.52, 1.20, 0.04), h.timberDarkMat); dPan.position.set(dx, 1.24, 0.34); wg.add(dPan);
+        const knob = new T.Mesh(new T.SphereGeometry(0.030, 8, 8), furnBrassMat); knob.position.set(dx + (dx < 0 ? 0.18 : -0.18), 1.20, 0.38); wg.add(knob);
       }
       mGrp.add(wg);
-      addWorldWallCollider(mGrp, -4.2, 0.15, mRot, 0.72, 0.36, 'mandor-wardrobe', -999, gMaxY, true);
+      addWorldWallCollider(mGrp, -3.75, 2.38, mRot, 0.68, 0.34, 'mandor-wardrobe', -999, gMaxY, true);
     }
-    const calBoard = new T.Mesh(new T.BoxGeometry(0.95, 1.15, 0.08), h.makeSignMat('KALENDER MERAH', '#c8c0b0', '#991b1b', '#7f1d1d', 34));
-    calBoard.position.set(-7.36, ph + 1.85, 2.2); calBoard.rotation.y = Math.PI / 2; mGrp.add(calBoard);
+    const calBoard = new T.Mesh(new T.BoxGeometry(0.88, 1.08, 0.07), h.makeSignMat('KALENDER MERAH', '#c8c0b0', '#991b1b', '#7f1d1d', 34));
+    calBoard.position.set(house.spots.bedroom1Calendar.x, ph + 1.82, house.spots.bedroom1Calendar.z);
+    calBoard.rotation.y = house.spots.bedroom1Calendar.rotY;
+    mGrp.add(calBoard);
 
-    // Study desk with legs & drawer pedestal
+    // Kamar Mandi (Old Tiled Bath Tub) & Dapur/Gudang (Stove & Worktable)
+    h.addBox(mGrp, -4.10, -0.95, mRot, 1.35, 0.92, 0.68, ph, stoneBaseMat, true, 'mandor-bathtub', -999, gMaxY);
+    h.addBox(mGrp, -4.05, -5.95, mRot, 1.45, 1.75, 0.88, ph, stoneBaseMat, true, 'mandor-stove', -999, gMaxY);
+    h.addBox(mGrp, -2.55, -5.95, mRot, 1.25, 1.55, 0.78, ph, darkFloorMat, true, 'mandor-kitchen-tbl', -999, gMaxY);
+
+    // Ruang Makan & Sudut Kerja: Study Desk & Detailed Antique Steel Vault Safe ("BRANDKAST")
     {
-      const dg = new T.Group(); dg.position.set(6.2, ph, -2.0);
-      const dTop = new T.Mesh(new T.BoxGeometry(0.95, 0.07, 1.85), h.timberDarkMat); dTop.position.y = 0.78; dg.add(dTop);
-      const dPed = new T.Mesh(new T.BoxGeometry(0.84, 0.72, 0.56), doorWoodMat); dPed.position.set(0, 0.36, -0.58); dg.add(dPed);
-      for (const lz of [-0.74, -0.42]) {
-        const pull = new T.Mesh(new T.BoxGeometry(0.03, 0.03, 0.12), furnBrassMat); pull.position.set(-0.44, 0.54, lz); dg.add(pull);
+      const dg = new T.Group(); dg.position.set(4.18, ph, -1.10);
+      const dTop = new T.Mesh(new T.BoxGeometry(0.88, 0.07, 1.68), h.timberDarkMat); dTop.position.y = 0.78; dg.add(dTop);
+      const dPed = new T.Mesh(new T.BoxGeometry(0.78, 0.72, 0.52), doorWoodMat); dPed.position.set(0, 0.36, -0.52); dg.add(dPed);
+      for (const lz of [-0.66, -0.38]) {
+        const pull = new T.Mesh(new T.BoxGeometry(0.03, 0.03, 0.12), furnBrassMat); pull.position.set(-0.41, 0.54, lz); dg.add(pull);
       }
-      for (const lx of [-0.36, 0.36]) {
-        const leg = new T.Mesh(new T.BoxGeometry(0.08, 0.74, 0.08), h.timberDarkMat); leg.position.set(lx, 0.37, 0.80); dg.add(leg);
+      for (const lx of [-0.34, 0.34]) {
+        const leg = new T.Mesh(new T.BoxGeometry(0.08, 0.74, 0.08), h.timberDarkMat); leg.position.set(lx, 0.37, 0.72); dg.add(leg);
       }
       mGrp.add(dg);
-      addWorldWallCollider(mGrp, 6.2, -2.0, mRot, 0.48, 0.92, 'mandor-desk', -999, gMaxY, true);
+      addWorldWallCollider(mGrp, 4.18, -1.10, mRot, 0.45, 0.85, 'mandor-desk', -999, gMaxY, true);
     }
-    // Detailed Antique Steel Bank Vault Safe ("Brankas Kombinasi")
+
     const safeGroup = new T.Group();
-    safeGroup.position.set(6.5, ph, -4.7);
-    safeGroup.rotation.y = -1.25;
+    safeGroup.position.set(house.spots.safeVault.x, ph, house.spots.safeVault.z);
+    safeGroup.rotation.y = house.spots.safeVault.rotY;
     const safeBodyMat = new T.MeshStandardMaterial({ color: 0x1e252c, roughness: 0.48, metalness: 0.78 });
     const safeTrimMat = new T.MeshStandardMaterial({ color: 0x11161b, roughness: 0.38, metalness: 0.85 });
     const safeBrassMat = new T.MeshStandardMaterial({ color: 0xc2933a, roughness: 0.32, metalness: 0.88 });
@@ -1641,7 +1469,6 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     sTopCrown.position.y = 1.21; safeGroup.add(sTopCrown);
     const sBotSkirt = new T.Mesh(new T.BoxGeometry(1.00, 0.06, 0.86), safeTrimMat);
     sBotSkirt.position.y = 0.11; safeGroup.add(sBotSkirt);
-    // Recessed thick heavy door on +Z face + perimeter bevel frame + dual side barrel hinges
     const sDoorFrame = new T.Mesh(new T.BoxGeometry(0.84, 0.96, 0.05), safeTrimMat);
     sDoorFrame.position.set(0, 0.64, 0.415); safeGroup.add(sDoorFrame);
     const sDoorLeaf = new T.Mesh(new T.BoxGeometry(0.74, 0.86, 0.06), safeBodyMat);
@@ -1650,10 +1477,8 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
       const hinge = new T.Mesh(new T.CylinderGeometry(0.042, 0.042, 0.16, 10), safeBrassMat);
       hinge.position.set(-0.40, hy, 0.445); safeGroup.add(hinge);
     }
-    // Engraved brass nameplate ("BRANDKAST 1924")
     const sPlaque = new T.Mesh(new T.BoxGeometry(0.36, 0.085, 0.02), h.makeSignMat('BRANDKAST', '#1f1810', '#b45309', '#fde68a', 26));
     sPlaque.position.set(0, 1.00, 0.475); safeGroup.add(sPlaque);
-    // Combination dial (0-90 numbered canvas dial + chrome ring + red marker)
     const dialCan = document.createElement('canvas'); dialCan.width = 128; dialCan.height = 128;
     const dCtx = dialCan.getContext('2d');
     if (dCtx) {
@@ -1674,11 +1499,9 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     sDialFace.position.set(-0.12, 0.78, 0.502); safeGroup.add(sDialFace);
     const sDialKnob = new T.Mesh(new T.CylinderGeometry(0.036, 0.042, 0.045, 12), safeChromeMat);
     sDialKnob.rotation.x = Math.PI / 2; sDialKnob.position.set(-0.12, 0.78, 0.515); safeGroup.add(sDialKnob);
-    // 3-spoke heavy brass vault wheel + keyhole plate + locking bar bolts
     const wheelG = new T.Group();
     wheelG.position.set(0.14, 0.62, 0.515);
-    const wRing = new T.Mesh(new T.TorusGeometry(0.115, 0.018, 8, 18), safeBrassMat);
-    wheelG.add(wRing);
+    wheelG.add(new T.Mesh(new T.TorusGeometry(0.115, 0.018, 8, 18), safeBrassMat));
     const wHub = new T.Mesh(new T.CylinderGeometry(0.035, 0.035, 0.045, 10), safeBrassMat);
     wHub.rotation.x = Math.PI / 2; wheelG.add(wHub);
     for (let sp = 0; sp < 3; sp++) {
@@ -1693,159 +1516,24 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
       rivet.position.set(bx, by, 0.47); safeGroup.add(rivet);
     }
     mGrp.add(safeGroup);
-    addWorldWallCollider(mGrp, 6.5, -4.7, mRot, 0.55, 0.50, 'mandor-safe-col', -999, gMaxY, true);
-    h.addBox(mGrp, 1.6, -9.8, mRot, 1.5, 2.4, 0.88, ph, stoneBaseMat, true, 'mandor-stove', -999, gMaxY);
-    h.addBox(mGrp, 6.2, -9.2, mRot, 1.4, 1.9, 0.78, ph, darkFloorMat, true, 'mandor-kitchen-tbl', -999, gMaxY);
+    addWorldWallCollider(mGrp, house.spots.safeVault.x, house.spots.safeVault.z, mRot, 0.54, 0.50, 'mandor-safe-col', -999, gMaxY, true);
 
-    h.spawnDynamicProp(mGrp, 1.2, 3.6, ph, 'chair', 0.4);
-    h.spawnDynamicProp(mGrp, -1.5, 1.4, ph, 'chair', 1.8);
-    h.spawnDynamicProp(mGrp, 5.2, -1.2, ph, 'chair', 2.4);
-    h.spawnDynamicProp(mGrp, 2.2, -8.2, ph, 'crate', 0.3);
-    h.spawnDynamicProp(mGrp, 5.2, -7.8, ph, 'barrel', 0);
-    h.addCobwebCornerCluster(mGrp, -7.2, 7.2, -10.2, 5.0, ph + wh - 0.08, 1.0);
-    h.addCobwebCornerCluster(mGrp, -7.2, 7.2, -10.2, 5.0, ph + wh * 2 - 0.08, 1.05);
+    // Dynamic Interior Props & Cobwebs across Floor 1 and Floor 2 Attic
+    h.spawnDynamicProp(mGrp, 0.9, 2.2, ph, 'chair', 0.4);
+    h.spawnDynamicProp(mGrp, -0.9, 5.2, ph, 'chair', 1.8);
+    h.spawnDynamicProp(mGrp, 3.2, -3.5, ph, 'chair', 2.4);
+    h.spawnDynamicProp(mGrp, -3.2, -4.6, ph, 'crate', 0.3);
+    h.spawnDynamicProp(mGrp, -2.4, -3.0, ph, 'barrel', 0);
+    h.addCobwebCornerCluster(mGrp, -4.6, 4.6, -6.5, 6.5, ph + f1H - 0.10, 0.95);
+    h.addCobwebCornerCluster(mGrp, -4.4, 4.4, -6.5, 6.5, deckY + 2.85, 1.0);
 
-    // Interior Timber Staircase ascending to 2nd Floor Attic (textured wood treads, risers, stringers & solid under-stair spandrel)
-    const stairSteps = 12;
-    for (let s = 0; s < stairSteps; s++) {
-      const frac = (s + 0.5) / stairSteps;
-      const stepTop = ph + ((s + 1) / stairSteps) * wh;
-      const tread = new T.Mesh(new T.BoxGeometry(2.16, 0.08, 0.38), darkFloorMat);
-      tread.position.set(-6.1, stepTop - 0.04, -5.0 + frac * 4.0);
-      mGrp.add(tread);
-      const riser = new T.Mesh(new T.BoxGeometry(2.10, wh / stairSteps + 0.04, 0.07), h.timberDarkMat);
-      riser.position.set(-6.1, stepTop - (wh / stairSteps) * 0.5, -5.0 + (s / stairSteps) * 4.0 + 0.03);
-      mGrp.add(riser);
-    }
-    const inStrLen = Math.hypot(4.0, wh);
-    const inStrAng = Math.atan2(wh, 4.0);
-    for (const sx of [-7.14, -5.06]) {
-      const str = new T.Mesh(new T.BoxGeometry(0.12, 0.24, inStrLen), h.timberDarkMat);
-      str.position.set(sx, ph + wh * 0.5 - 0.14, -3.0);
-      str.rotation.x = -inStrAng;
-      mGrp.add(str);
-      const rail = new T.Mesh(new T.BoxGeometry(0.08, 0.08, inStrLen), h.timberDarkMat);
-      rail.position.set(sx, ph + wh * 0.5 + 0.86, -3.0);
-      rail.rotation.x = -inStrAng;
-      mGrp.add(rail);
-    }
-    // Weathered wooden bookshelf/console tucked cleanly beneath the high end of the stairs (no plaster box clipping!)
-    {
-      const bsG = new T.Group();
-      bsG.position.set(-6.1, ph, -1.55);
-      const bsW = 1.68, bsH = 1.56, bsD = 0.56;
-      for (const lx of [-bsW * 0.44, bsW * 0.44]) for (const lz of [-bsD * 0.40, bsD * 0.40]) {
-        const leg = new T.Mesh(new T.BoxGeometry(0.08, 0.14, 0.08), h.timberDarkMat);
-        leg.position.set(lx, 0.07, lz); bsG.add(leg);
-      }
-      const backP = new T.Mesh(new T.BoxGeometry(bsW - 0.06, bsH - 0.14, 0.04), h.timberDarkMat);
-      backP.position.set(0, 0.14 + (bsH - 0.14) * 0.5, -bsD * 0.5 + 0.02); bsG.add(backP);
-      for (const sx of [-bsW * 0.5 + 0.04, bsW * 0.5 - 0.04]) {
-        const sideP = new T.Mesh(new T.BoxGeometry(0.06, bsH - 0.14, bsD), darkFloorMat);
-        sideP.position.set(sx, 0.14 + (bsH - 0.14) * 0.5, 0); bsG.add(sideP);
-      }
-      for (const sy of [0.16, 0.62, 1.08, bsH]) {
-        const shelf = new T.Mesh(new T.BoxGeometry(bsW + 0.04, 0.05, bsD + 0.04), darkFloorMat);
-        shelf.position.set(0, sy, 0); bsG.add(shelf);
-      }
-      // Dusty worn books & old ledgers on shelves
-      const bookCols = [0x3d241c, 0x26322b, 0x453b2c, 0x3b1f22, 0x2c2b33];
-      for (let row = 0; row < 2; row++) {
-        const baseSy = row === 0 ? 0.645 : 1.105;
-        for (let bi = 0; bi < 7; bi++) {
-          const bkH = 0.24 + ((bi * 17 + row * 7) % 9) * 0.014;
-          const bkM = new T.Mesh(
-            new T.BoxGeometry(0.055, bkH, 0.22),
-            new T.MeshStandardMaterial({ color: bookCols[(bi + row * 2) % bookCols.length], roughness: 0.96, envMapIntensity: 0.01 })
-          );
-          bkM.position.set(-0.56 + bi * 0.15 + (row * 0.06), baseSy + bkH * 0.5, 0.04);
-          if (bi === 5) bkM.rotation.z = -0.18;
-          bsG.add(bkM);
-        }
-      }
-      mGrp.add(bsG);
-    }
-    // Floor-1-only bookshelf collider tucked under the high end of the stairs (never blocks climbing!)
-    addWorldWallCollider(mGrp, -6.1, -1.55, mRot, 0.88, 0.34, 'mandor-stair-under', -999, groundFloorY + 1.55, true);
-    h.addBox(mGrp, -4.95, -3.35, mRot, 0.22, 4.45, 1.05, ph + wh, h.timberDarkMat, true, 'mandor-stair-rail', f2MinY, 999);
-    h.addBox(mGrp, -6.1, -5.55, mRot, 2.35, 0.22, 1.05, ph + wh, h.timberDarkMat, true, 'mandor-stair-rail-back', f2MinY, 999);
-
-    // Full-Width 2nd Floor Deck (top = Javanese tiles, bottom = weathered timber plank ceiling!) + Front Balcony
-    const deckY = ph + wh;
-    const slabMats = [h.timberDarkMat, h.timberDarkMat, mandorTileMat, darkFloorMat, h.timberDarkMat, h.timberDarkMat];
-    const makeFloorSlab = (lx: number, lz: number, w: number, d: number, yPos = deckY) => {
-      const slab = new T.Mesh(new T.BoxGeometry(w, 0.18, d), slabMats);
-      slab.position.set(lx, yPos - 0.08, lz);
-      mGrp.add(slab);
-    };
-    makeFloorSlab(1.25, 0.1, 12.5, 11.6);
-    makeFloorSlab(-6.2, 2.45, 2.6, 6.9);
-    makeFloorSlab(-3.0, 6.85, 5.8, 1.85, deckY);
-    // Exposed weathered timber ceiling joists across 1st floor ceiling
-    for (const bz of [-3.6, -1.2, 1.2, 3.6]) {
-      const beam = new T.Mesh(new T.BoxGeometry(12.2, 0.14, 0.18), h.timberDarkMat);
-      beam.position.set(1.2, deckY - 0.22, bz);
-      mGrp.add(beam);
-    }
-    for (const bx of [-5.5, -3.0, -0.5]) {
-      const strut = new T.Mesh(new T.BoxGeometry(0.16, 1.75, 0.16), h.timberDarkMat);
-      strut.position.set(bx, deckY - 0.72, 6.6);
-      strut.rotation.x = 0.65;
-      mGrp.add(strut);
-    }
-    h.addBox(mGrp, -3.0, 7.68, mRot, 5.8, 0.22, 1.15, deckY, extPlasterMat, true, 'mandor-balc-f', f2MinY, 999);
-    // Leave left balcony edge (-5.8, z=6.85) open to connect Exterior Wooden Emergency Staircase down to front lawn!
-    h.addBox(mGrp, -0.2, 6.85, mRot, 0.22, 1.85, 1.15, deckY, extPlasterMat, true, 'mandor-balc-r', f2MinY, 999);
-    for (let es = 0; es < 10; es++) {
-      const f = (es + 0.5) / 10;
-      const step = new T.Mesh(new T.BoxGeometry(0.42, 0.14, 1.45), h.timberDarkMat);
-      step.position.set(-5.95 - f * 3.4, deckY * (1 - f), 6.85);
-      mGrp.add(step);
-    }
-    // Structural diagonal stringer beams, grounded stone landing plinth, support posts & handrail (no floating steps!)
-    const strLen = Math.hypot(3.6, deckY);
-    const strAng = Math.atan2(deckY, 3.6);
-    for (const sz of [6.18, 7.52]) {
-      const stringer = new T.Mesh(new T.BoxGeometry(strLen, 0.24, 0.14), h.timberDarkMat);
-      stringer.position.set(-7.65, deckY * 0.5 - 0.12, sz);
-      stringer.rotation.z = strAng;
-      mGrp.add(stringer);
-      const rail = new T.Mesh(new T.BoxGeometry(strLen, 0.08, 0.08), h.timberDarkMat);
-      rail.position.set(-7.65, deckY * 0.5 + 0.88, sz);
-      rail.rotation.z = strAng;
-      mGrp.add(rail);
-    }
-    const landingPad = new T.Mesh(new T.BoxGeometry(1.25, 1.35, 1.75), stoneBaseMat);
-    landingPad.position.set(-9.65, -0.58, 6.85);
-    mGrp.add(landingPad);
-    for (const [px, pyTop] of [[-5.95, deckY], [-7.65, deckY * 0.52], [-9.25, 0.25]]) {
-      for (const pz of [6.18, 7.52]) {
-        const postH = pyTop + 1.2;
-        const post = new T.Mesh(new T.BoxGeometry(0.16, postH, 0.16), h.timberDarkMat);
-        post.position.set(px, pyTop - postH * 0.5, pz);
-        mGrp.add(post);
-        const railPost = new T.Mesh(new T.BoxGeometry(0.08, 0.98, 0.08), h.timberDarkMat);
-        railPost.position.set(px, pyTop + 0.44, pz);
-        mGrp.add(railPost);
-      }
-    }
-    const escWx = mx + (-7.65) * cosM + 6.85 * sinM, escWz = mz - (-7.65) * sinM + 6.85 * cosM;
-    h.floorZones.push({
-      wx: escWx, wz: escWz, cosR: cosM, sinR: sinM, hx: 1.85, hz: 0.90,
-      floorY: f2FloorY * 0.5, darkIndoor: false,
-      rampY: (lx) => {
-        const frac = Math.max(0, Math.min(1, (-lx + 1.8) / 3.6));
-        return groundFloorY + (1 - frac) * wh;
-      }
-    });
-
-    // Cracked Cursed Mirror inside Bedroom & Polaroid Photo Climax on 2nd Floor Attic Trunk
+    // Floor 1 Cursed Mirror inside Kamar Ibu
     const mirrorFrm = new T.Mesh(new T.BoxGeometry(0.08, 1.35, 0.86), doorWoodMat);
-    mirrorFrm.position.set(-7.38, ph + 1.65, -0.1); mGrp.add(mirrorFrm);
+    mirrorFrm.position.set(-4.78, ph + 1.65, house.spots.bedroom1Mirror.z); mGrp.add(mirrorFrm);
     const mirrorGlass = new T.Mesh(new T.PlaneGeometry(0.72, 1.18), new T.MeshStandardMaterial({ color: 0x334155, metalness: 0.85, roughness: 0.22 }));
-    mirrorGlass.position.set(-7.33, ph + 1.65, -0.1); mirrorGlass.rotation.y = Math.PI / 2; mGrp.add(mirrorGlass);
+    mirrorGlass.position.set(-4.73, ph + 1.65, house.spots.bedroom1Mirror.z); mirrorGlass.rotation.y = Math.PI / 2; mGrp.add(mirrorGlass);
     mGrp.updateMatrixWorld(true);
-    const mirWp = new T.Vector3(-6.4, ph, -0.1).applyMatrix4(mGrp.matrixWorld);
+    const mirWp = new T.Vector3(-4.05, ph, house.spots.bedroom1Mirror.z).applyMatrix4(mGrp.matrixWorld);
     let mirrorChecked = false;
     activeSectorInteractables.push({
       id: 'stage1-mandor-mirror',
@@ -1868,9 +1556,11 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
       }
     });
 
-    // Detailed Vintage Box/Rangefinder Camera + Sepia Polaroid Photo Print on Floor 2 Trunk
+    // Floor 2 Furniture (Kamar Tidur 2 Anak, Kamar Tidur 3, Ruang Gudang Loteng + Polaroid Trunk)
+    const polPt = house.spots.atticPolaroidTable;
+    h.addBox(mGrp, polPt.x, polPt.z, mRot, 1.15, 0.85, 0.72, deckY, darkFloorMat, true, 'mandor-attic-trunk', f2MinY, 999);
     const polaroidMesh = new T.Group();
-    polaroidMesh.position.set(1.5, deckY + 0.72, -2.2);
+    polaroidMesh.position.set(polPt.x, deckY + 0.72, polPt.z);
     const camLeatherMat = new T.MeshStandardMaterial({ color: 0x16181c, roughness: 0.85 });
     const camGlassMat = new T.MeshStandardMaterial({ color: 0x0ea5e9, metalness: 0.88, roughness: 0.12 });
     const camBody = new T.Mesh(new T.BoxGeometry(0.24, 0.15, 0.12), camLeatherMat);
@@ -1883,13 +1573,12 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     camOptic.rotation.x = Math.PI / 2; camOptic.position.set(-0.15, 0.075, 0.08); polaroidMesh.add(camOptic);
     const flashBar = new T.Mesh(new T.BoxGeometry(0.07, 0.04, 0.05), h.steelMat);
     flashBar.position.set(-0.22, 0.195, -0.04); flashBar.rotation.y = 0.35; polaroidMesh.add(flashBar);
-    // Sepia Polaroid Photo Print beside the camera
     const polCard = new T.Mesh(new T.BoxGeometry(0.28, 0.012, 0.32), h.paperNoteMat);
     polCard.position.set(0.14, 0.008, 0.06); polCard.rotation.y = -0.22; polaroidMesh.add(polCard);
     const polImg = new T.Mesh(new T.PlaneGeometry(0.23, 0.22), new T.MeshStandardMaterial({ color: 0x2f2920, roughness: 0.9 }));
     polImg.rotation.x = -Math.PI / 2; polImg.position.set(0.14, 0.016, 0.04); polImg.rotation.z = -0.22; polaroidMesh.add(polImg);
     mGrp.add(polaroidMesh);
-    const polWp = new T.Vector3(1.5, deckY, -2.2).applyMatrix4(mGrp.matrixWorld);
+    const polWp = new T.Vector3(polPt.x, deckY, polPt.z).applyMatrix4(mGrp.matrixWorld);
     activeSectorInteractables.push({
       id: 'stage1-mandor-polaroid',
       label: '📸 Periksa Foto Polaroid di Peti Loteng',
@@ -1932,117 +1621,52 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
       }
     });
 
-    // 2nd Floor Front Attic Wall (full 15.2m width, tall 3.25m walls) + Balcony Door [E] + Spacious Partitioned Rooms
-    addPlantationWall(-6.55, 6.0, 2.2, 0.32, wh2, deckY, 'mandor-f2-l', f2MinY, 999);
-    addPlantationWall(3.65, 6.0, 8.2, 0.32, wh2, deckY, 'mandor-f2-r', f2MinY, 999);
-    addWindowCluster(-3.8, 6.0, 4, 0, deckY + 0.95, 1.55);
-    h.addBox(mGrp, -3.8, 6.0, mRot, 3.4, 0.30, 0.95, deckY, extPlasterMat, true, 'mandor-f2-winwall', f2MinY, 999);
-    h.addBox(mGrp, -3.8, 6.0, mRot, 3.4, 0.30, 0.75, deckY + 2.50, extPlasterMat, false, 'mandor-f2-winhdr');
-    h.addSwingDoor(mGrp, -1.25, 6.0, mRot, deckY, wh2, 1.38, 2.32, 'Pintu Balkon Loteng', 1.55, false, 0, f2MinY, 999);
-
-    // Full-perimeter 2nd floor solid exterior walls aligned cleanly to 1st floor (-7.6..+7.6, z = -5.8..+6.0)
-    addPlantationWall(-7.6, 0.1, 0.34, 12.0, wh2, deckY, 'mandor-f2-wl', f2MinY, 999);
-    addPlantationWall(7.6, 0.1, 0.34, 12.0, wh2, deckY, 'mandor-f2-wr', f2MinY, 999);
-    addPlantationWall(0.0, -5.8, 15.5, 0.34, wh2, deckY, 'mandor-f2-wb', f2MinY, 999);
-    addWindowCluster(-7.6, 2.6, 2, Math.PI / 2, deckY + 0.95, 1.45);
-    addWindowCluster(7.6, 2.6, 2, Math.PI / 2, deckY + 0.95, 1.45);
-    addWindowCluster(7.6, -2.6, 2, Math.PI / 2, deckY + 0.95, 1.45);
-
-    // 2nd Floor Interior Room Partition (Kamar Tidur Loteng on east side x = +1.8..+7.4) with interactive swing door
-    h.addBox(mGrp, 1.8, -2.65, mRot, 0.30, 6.1, wh2, deckY, intPlasterMat, true, 'mandor-f2-part1', f2MinY, 999);
-    h.addBox(mGrp, 1.8, 4.05, mRot, 0.30, 3.6, wh2, deckY, intPlasterMat, true, 'mandor-f2-part2', f2MinY, 999);
-    h.addSwingDoor(mGrp, 1.8, 1.35, mRot, deckY, wh2, 1.48, 2.32, 'Pintu Kamar Loteng', 1.55, false, Math.PI / 2, f2MinY, 999);
-
-    // Floor 2 Furniture (worn bed, wardrobe, grungy sofa, table, trunk) — all with solid f2MinY..999 colliders!
-    h.addBox(mGrp, 1.5, -2.2, mRot, 1.2, 0.9, 0.72, deckY, darkFloorMat, true, 'mandor-attic-trunk', f2MinY, 999);
+    // Floor 2 Room Furniture (Bed in Kamar Tidur 2, Table & Sofa in Kamar Tidur 3)
     {
-      const s2g = new T.Group(); s2g.position.set(-2.6, deckY, -4.6);
-      const sBase = new T.Mesh(new T.BoxGeometry(1.80, 0.28, 0.84), h.timberDarkMat); sBase.position.y = 0.18; s2g.add(sBase);
-      const sSeat = new T.Mesh(new T.BoxGeometry(1.56, 0.16, 0.72), furnFabricMat); sSeat.position.set(0, 0.38, 0.04); s2g.add(sSeat);
-      const sBack = new T.Mesh(new T.BoxGeometry(1.76, 0.52, 0.18), furnFabricMat); sBack.position.set(0, 0.62, -0.32); s2g.add(sBack);
-      for (const ax of [-0.82, 0.82]) {
-        const arm = new T.Mesh(new T.BoxGeometry(0.18, 0.38, 0.82), h.timberDarkMat); arm.position.set(ax, 0.46, 0); s2g.add(arm);
-      }
-      mGrp.add(s2g);
-      addWorldWallCollider(mGrp, -2.6, -4.6, mRot, 0.92, 0.44, 'mandor-f2-sofa', f2MinY, 999, true);
-    }
-    {
-      const b2g = new T.Group(); b2g.position.set(5.9, deckY, -3.5);
-      const bFr = new T.Mesh(new T.BoxGeometry(1.65, 0.24, 2.25), h.timberDarkMat); bFr.position.y = 0.20; b2g.add(bFr);
-      const bMt = new T.Mesh(new T.BoxGeometry(1.52, 0.22, 2.10), furnBedSheetMat); bMt.position.y = 0.42; b2g.add(bMt);
-      const bHb = new T.Mesh(new T.BoxGeometry(1.66, 0.98, 0.11), doorWoodMat); bHb.position.set(0, 0.52, -1.08); b2g.add(bHb);
-      const bPil = new T.Mesh(new T.BoxGeometry(0.95, 0.13, 0.40), furnBedSheetMat); bPil.position.set(0, 0.58, -0.72); b2g.add(bPil);
+      const b2g = new T.Group(); b2g.position.set(-3.45, deckY, 4.45);
+      const bFr = new T.Mesh(new T.BoxGeometry(1.50, 0.24, 2.05), h.timberDarkMat); bFr.position.y = 0.20; b2g.add(bFr);
+      const bMt = new T.Mesh(new T.BoxGeometry(1.38, 0.22, 1.90), furnBedSheetMat); bMt.position.y = 0.42; b2g.add(bMt);
+      const bHb = new T.Mesh(new T.BoxGeometry(1.52, 0.92, 0.11), doorWoodMat); bHb.position.set(0, 0.52, 0.98); b2g.add(bHb);
+      const bPil = new T.Mesh(new T.BoxGeometry(0.86, 0.13, 0.36), furnBedSheetMat); bPil.position.set(0, 0.58, 0.66); b2g.add(bPil);
       mGrp.add(b2g);
-      addWorldWallCollider(mGrp, 5.9, -3.5, mRot, 0.84, 1.14, 'mandor-f2-bed', f2MinY, 999, true);
+      addWorldWallCollider(mGrp, -3.45, 4.45, mRot, 0.76, 1.04, 'mandor-f2-bed', f2MinY, 999, true);
     }
     {
-      const t2g = new T.Group(); t2g.position.set(4.8, deckY, 3.4);
-      const tTop = new T.Mesh(new T.BoxGeometry(1.60, 0.08, 0.90), h.timberDarkMat); tTop.position.y = 0.68; t2g.add(tTop);
-      for (const lx of [-0.68, 0.68]) for (const lz of [-0.34, 0.34]) {
-        const leg = new T.Mesh(new T.BoxGeometry(0.09, 0.66, 0.09), h.timberDarkMat); leg.position.set(lx, 0.33, lz); t2g.add(leg);
+      const t2g = new T.Group(); t2g.position.set(3.25, deckY, 4.20);
+      const tTop = new T.Mesh(new T.BoxGeometry(1.45, 0.08, 0.85), h.timberDarkMat); tTop.position.y = 0.68; t2g.add(tTop);
+      for (const lx of [-0.60, 0.60]) for (const lz of [-0.30, 0.30]) {
+        const leg = new T.Mesh(new T.BoxGeometry(0.08, 0.66, 0.08), h.timberDarkMat); leg.position.set(lx, 0.33, lz); t2g.add(leg);
       }
       mGrp.add(t2g);
-      addWorldWallCollider(mGrp, 4.8, 3.4, mRot, 0.82, 0.48, 'mandor-f2-table', f2MinY, 999, true);
+      addWorldWallCollider(mGrp, 3.25, 4.20, mRot, 0.75, 0.45, 'mandor-f2-table', f2MinY, 999, true);
     }
-    h.spawnDynamicProp(mGrp, -2.8, 3.4, deckY, 'chair', 0.2);
-    h.spawnDynamicProp(mGrp, 0.2, 2.4, deckY, 'crate', 0.5);
-    h.spawnDynamicProp(mGrp, 4.2, -1.2, deckY, 'chair', 1.1);
-    h.spawnDynamicProp(mGrp, 6.2, 4.2, deckY, 'barrel', 0.0);
+    h.spawnDynamicProp(mGrp, -2.6, 0.4, deckY, 'chair', 0.2);
+    h.spawnDynamicProp(mGrp, 1.6, -4.2, deckY, 'crate', 0.5);
+    h.spawnDynamicProp(mGrp, 3.4, 1.2, deckY, 'chair', 1.1);
+    h.spawnDynamicProp(mGrp, 4.1, -5.8, deckY, 'barrel', 0.0);
 
-    // Tall Steep Dark Mossy Clay-Tile A-Frame Gable Roof (eaves raised cleanly to deckY + wh2 so 2nd floor never clips!)
-    const ridgeY = deckY + roofH2;
-    const eaveY = deckY + wh2 - 0.15;
-    const slopeAng = Math.atan2(ridgeY - eaveY, 9.2);
-    const slopeLen = Math.hypot(9.2, ridgeY - eaveY) + 0.55;
-    for (const side of [-1, 1]) {
-      const rPanel = new T.Mesh(new T.BoxGeometry(slopeLen, 0.22, 13.8), roofClayMat);
-      rPanel.position.set(side * 4.55, (ridgeY + eaveY) * 0.5, 0.2);
-      rPanel.rotation.z = -side * slopeAng;
-      mGrp.add(rPanel);
-    }
-    const gableShape = new T.Shape();
-    gableShape.moveTo(-7.75, 0);
-    gableShape.lineTo(7.75, 0);
-    gableShape.lineTo(0, ridgeY - (deckY + wh2 - 0.05));
-    gableShape.closePath();
-    const gableGeo = new T.ExtrudeGeometry(gableShape, { depth: 0.28, bevelEnabled: false });
-    for (const gz of [5.87, -5.93]) {
-      const gb = new T.Mesh(gableGeo, extPlasterMat);
-      gb.position.set(0, deckY + wh2 - 0.05, gz);
-      mGrp.add(gb);
-    }
-    for (const side of [-1, 1]) {
-      const kr = new T.Mesh(new T.BoxGeometry(4.4, 0.18, 6.4), roofClayMat);
-      kr.position.set(4.0 + side * 1.8, ph + wh + 0.65, -8.6);
-      kr.rotation.z = -side * 0.62;
-      mGrp.add(kr);
-    }
-
-    // 3 Huge Dark Gnarled Ancient Trees Flanking Rumah Mandor (GLB tree 1-3!)
-    for (const [tx, tz, scT] of [[-11.2, 2.8, 1.38], [-10.6, -4.8, 1.24], [10.8, 2.6, 1.35]]) {
+    // 3 Flanking Gnarled Ancient Trees & Overgrown Weeds/Shrubs around 10x14m House Footprint
+    for (const [tx, tz, scT] of [[-8.2, 2.2, 1.35], [-7.8, -5.4, 1.22], [8.2, 1.8, 1.32]]) {
       const treeWx = mx + tx * cosM + tz * sinM, treeWz = mz - tx * sinM + tz * cosM;
       const treeLocalY = computeWorldTerrainHeight(treeWx, treeWz) - my;
       api.spawnGlbTree(mGrp, tx, treeLocalY - 0.12, tz, scT, tx * 0.5 + tz * 0.3, { barkHex: 0x5c4f44, leafHex: 0x3b4d38 });
       addWorldWallCollider(mGrp, tx, tz, mRot, 0.72 * scT, 0.72 * scT, 'mandor-side-tree', -999, 999, true);
     }
 
-    // Wild overgrown tall grass & weeds around empty foundation, sides, rear kitchen wing & base of trees
     const mandorWeeds: Array<[number, number, number]> = [];
-    for (let i = 0; i < 64; i++) {
+    for (let i = 0; i < 56; i++) {
       const zone = i % 5;
       const u = ((i * 0.31) % 1) - 0.5;
       let wx = 0, wz = 0;
-      if (zone === 0) { wx = -8.4 - (i % 4) * 1.1; wz = u * 14.0; }
-      else if (zone === 1) { wx = 8.4 + (i % 4) * 1.1; wz = u * 16.0; }
-      else if (zone === 2) { wx = -4.0 + u * 8.0; wz = -6.8 - (i % 3) * 1.0; }
-      else if (zone === 3) { wx = 4.0 + u * 8.4; wz = -12.2 - (i % 3) * 0.9; }
-      else { wx = -7.8 + ((i % 7) * 0.95); wz = 6.9 + (i % 3) * 0.85; }
+      if (zone === 0) { wx = -5.8 - (i % 4) * 1.05; wz = u * 13.5; }
+      else if (zone === 1) { wx = 5.8 + (i % 4) * 1.05; wz = u * 13.5; }
+      else if (zone === 2) { wx = u * 9.5; wz = -7.8 - (i % 3) * 0.95; }
+      else if (zone === 3) { wx = -4.2 + ((i % 5) * 1.15); wz = 7.6 + (i % 3) * 0.75; }
+      else { wx = 5.2 + (i % 3) * 0.85; wz = 4.2 + ((i % 4) * 0.85); }
       mandorWeeds.push([wx, wz, 0.90 + (i % 4) * 0.22]);
     }
-    // Also flank the entrance planter and porch corners
-    mandorWeeds.push([-2.2, 8.7, 1.15], [-1.3, 9.2, 1.05], [4.5, 8.8, 1.15], [6.8, 8.6, 1.25], [8.1, 7.6, 1.20]);
     h.scatterPerimeterWeeds(mGrp, mx, mz, my, mRot, mandorWeeds);
-    const mandorShrubSpots = [[-8.6, 5.2, 0.82], [-8.8, -4.4, 0.90], [8.6, 4.8, 0.84], [8.2, -9.8, 0.88], [-1.8, 8.9, 0.72]].map(([sx, sz, ss]) => {
+    const mandorShrubSpots = [[-6.0, 5.2, 0.82], [-6.1, -4.4, 0.90], [6.0, 4.8, 0.84], [5.8, -6.2, 0.88], [-0.4, 7.6, 0.72]].map(([sx, sz, ss]) => {
       const sWx = mx + sx * cosM + sz * sinM, sWz = mz - sx * sinM + sz * cosM;
       return {
         x: sx,
@@ -2057,44 +1681,70 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     });
     api.spawnBushInstances(mGrp, mandorShrubSpots, {
       lowDetail: false,
-      baseTint: [0.35, 0.43, 0.29],
+      baseTint: [0.60, 0.66, 0.52],
       fallbackGeo: api.geos?.shrubGeo,
       fallbackMat: mats.grassTuftMat
     });
 
-    const mSign = new T.Mesh(new T.BoxGeometry(3.2, 0.66, 0.10), h.makeSignMat('RUMAH MANDOR (EST. 1924)', '#14110e', '#78633b', '#cfc6b2', 22));
-    mSign.position.set(4.2, ph + 3.05, 6.26); mGrp.add(mSign);
-
-    // Multi-level walkable floors: Front Stair Ramp + Ground Floor + Interior Stair Ramp + 2nd Floor Attic + Balcony!
-    const entWx = mx + stairX * cosM + 9.25 * sinM, entWz = mz - stairX * sinM + 9.25 * cosM;
-    h.floorZones.push({
-      wx: entWx, wz: entWz, cosR: cosM, sinR: sinM, hx: 1.38, hz: 1.40,
-      floorY: groundFloorY * 0.5, darkIndoor: false, maxY: groundFloorY + 1.4,
-      rampY: (_lx, lz) => {
-        const frac = Math.max(0, Math.min(1, (1.20 - lz) / 2.40));
-        return my + stairBotY + frac * (ph - stairBotY);
+    // Lusuh / horror grading: darken & dull all furniture materials (not the house shell, which is already graded)
+    {
+      const wornCache = new Map<any, any>();
+      const wearOf = (m: any) => {
+        if (!m || !m.isMeshStandardMaterial) return m;
+        let w = wornCache.get(m);
+        if (!w) {
+          w = m.clone();
+          w.color.multiplyScalar(0.58);
+          w.roughness = 0.98;
+          w.metalness = Math.min(w.metalness ?? 0, 0.1);
+          w.envMapIntensity = 0.01;
+          wornCache.set(m, w);
+        }
+        return w;
+      };
+      const targets = new Set<any>([h.timberDarkMat, furnFabricMat, furnBedSheetMat]);
+      for (const child of mGrp.children) {
+        if (child === house.group) continue;
+        child.traverse((o: any) => {
+          if (o.isMesh && targets.has(o.material)) o.material = wearOf(o.material);
+        });
       }
-    });
-    h.floorZones.push({ wx: mx, wz: mz, cosR: cosM, sinR: sinM, hx: 7.7, hz: 6.2, floorY: groundFloorY, darkIndoor: true, maxY: groundFloorY + 2.2 });
-    const kWx = mx + 4.0 * cosM + (-8.6) * sinM, kWz = mz - 4.0 * sinM + (-8.6) * cosM;
-    h.floorZones.push({ wx: kWx, wz: kWz, cosR: cosM, sinR: sinM, hx: 3.5, hz: 3.0, floorY: groundFloorY, darkIndoor: true, maxY: groundFloorY + 2.2 });
-    const prWx = mx + 2.4 * cosM + 7.1 * sinM, prWz = mz - 2.4 * sinM + 7.1 * cosM;
-    h.floorZones.push({ wx: prWx, wz: prWz, cosR: cosM, sinR: sinM, hx: 5.3, hz: 1.25, floorY: groundFloorY, darkIndoor: false, maxY: groundFloorY + 2.2 });
-    const stWx = mx + (-6.1) * cosM + (-3.05) * sinM, stWz = mz - (-6.1) * sinM + (-3.05) * cosM;
-    h.floorZones.push({
-      wx: stWx, wz: stWz, cosR: cosM, sinR: sinM, hx: 1.15, hz: 2.2,
-      floorY: groundFloorY + wh * 0.5, darkIndoor: true,
-      rampY: (_lx, lz) => groundFloorY + Math.max(0, Math.min(1, (lz + 2.0) / 4.0)) * wh
-    });
-    h.floorZones.push({ wx: mx, wz: mz, cosR: cosM, sinR: sinM, hx: 7.55, hz: 5.85, floorY: f2FloorY, darkIndoor: true });
-    const blWx = mx + (-3.0) * cosM + 6.85 * sinM, blWz = mz - (-3.0) * sinM + 6.85 * cosM;
-    h.floorZones.push({ wx: blWx, wz: blWz, cosR: cosM, sinR: sinM, hx: 2.9, hz: 0.95, floorY: f2FloorY, darkIndoor: false });
+    }
+
+    // Register Multi-Level Walkable Floors from ColonialPlantationHouse
+    for (const fz of house.floorZonesLocal) {
+      const fWx = mx + fz.cx * cosM + fz.cz * sinM;
+      const fWz = mz - fz.cx * sinM + fz.cz * cosM;
+      h.floorZones.push({
+        wx: fWx,
+        wz: fWz,
+        cosR: cosM,
+        sinR: sinM,
+        hx: fz.hx,
+        hz: fz.hz,
+        floorY: my + fz.floorY,
+        darkIndoor: fz.darkIndoor,
+        darkLevel: fz.darkLevel,
+        maxY: fz.maxY !== undefined ? my + fz.maxY : undefined,
+        rampY: fz.rampY ? (lx, lz) => my + fz.rampY!(lx, lz) : undefined
+      });
+    }
 
     HIDING_SPOTS.push({ x: mx, z: mz, r: 2.8, label: 'Dalam Rumah Mandor Kuno', sectorTag: 'pasar' });
 
     mGrp.updateMatrixWorld(true);
-    const calWp = new T.Vector3(-6.2, ph, 2.2).applyMatrix4(mGrp.matrixWorld);
-    const safeWp = new T.Vector3(5.6, ph, -4.4).applyMatrix4(mGrp.matrixWorld);
+    const calWp = new T.Vector3(house.spots.bedroom1Calendar.x - 0.35, ph, house.spots.bedroom1Calendar.z).applyMatrix4(mGrp.matrixWorld);
+    const safeWp = new T.Vector3(house.spots.safeVault.x - 0.45, ph, house.spots.safeVault.z).applyMatrix4(mGrp.matrixWorld);
+    // Very dim, sickly lamp pools so the interior blends with the horror palette (no bright fill)
+    const houseLamp = (lx: number, ly: number, lz: number, hex: number, inten: number, dist: number) => {
+      const p = new T.Vector3(lx, ly, lz).applyMatrix4(mGrp.matrixWorld);
+      registerWarmLight(p.x, p.y, p.z, hex, inten, dist, 'pasar');
+    };
+    houseLamp(0.0, ph + 2.6, 2.4, 0x7a4c22, 0.40, 9);
+    houseLamp(3.6, ph + 2.4, 5.2, 0x6e4620, 0.34, 7);
+    houseLamp(-3.9, ph + 2.3, 4.4, 0x6a3a2a, 0.26, 6);
+    houseLamp(-3.6, ph + 2.4, -4.4, 0x35503f, 0.26, 7);
+    houseLamp(0.0, deckY + 2.4, 2.0, 0x5e4a2c, 0.30, 8);
     activeSectorInteractables.push({
       id: 'stage1-mandor-calendar',
       label: '📅 Periksa Kalender Dinding Mandor',
@@ -2124,7 +1774,7 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
             ],
             stamp: 'LINGKARAN MERAH',
             footerNote: 'Tulisan tangan miring dengan tinta pena di atas kertas kalender.',
-            targetX: calWp.x, targetY: my + ph + 1.85, targetZ: calWp.z,
+            targetX: calWp.x, targetY: my + ph + 1.82, targetZ: calWp.z,
             onAfterClose: () => showToast(`📅 Kalender melingkari Tanggal ${head2}`)
           });
         }

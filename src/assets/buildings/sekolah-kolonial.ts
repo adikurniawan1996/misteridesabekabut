@@ -1,5 +1,6 @@
 import type * as THREE from 'three';
 import type { SectorApi } from '../../types/sector';
+import { createColonialTable } from '../props/colonial-table';
 import {
   spawnRealisticBanyanTree,
   spawnRealisticGrassField,
@@ -1684,20 +1685,38 @@ export function buildSekolahKolonialCompound(
     addWorldWallCollider(g, lx, lz, rotY, w * 0.5, d * 0.5, 'sekolah-furn', flMinY ?? -999, flMaxY ?? 999, true);
   };
 
+  const addColonialDeskFurn = (
+    lx: number,
+    lz: number,
+    w: number,
+    h: number,
+    d: number,
+    variant: 'desk' | 'dining' = 'desk',
+    addProps = true,
+    baseY = plinthH,
+    flMinY?: number,
+    flMaxY?: number
+  ) => {
+    const tbl = createColonialTable(T, { width: w, depth: d, height: h, variant, addProps });
+    tbl.position.set(lx, baseY, lz);
+    g.add(tbl);
+    addWorldWallCollider(g, lx, lz, rotY, w * 0.5, d * 0.5, 'sekolah-furn', flMinY ?? -999, flMaxY ?? 999, true);
+  };
+
   // Floor 1: Ruang Piket (East wing X=+21.4, Z=+16.5), Ruang TU (Central X=+4.5, Z=-2.8)
   const piketDeskX = 21.4, piketDeskZ = 16.5;
-  addStaticFurn('woodDark', piketDeskX, piketDeskZ, 1.6, 0.78, 0.90, plinthH, -999, campusBaseY + floor2Y - 0.5);
+  addColonialDeskFurn(piketDeskX, piketDeskZ, 1.6, 0.78, 0.90, 'desk', true, plinthH, -999, campusBaseY + floor2Y - 0.5);
   const tuCabX = 4.5, tuCabZ = -2.8;
   addStaticFurn('cabinet', tuCabX, tuCabZ, 1.9, 2.2, 0.72, plinthH, -999, campusBaseY + floor2Y - 0.5);
-  addStaticFurn('woodDark', 4.5, 0.2, 1.6, 0.76, 0.90, plinthH, -999, campusBaseY + floor2Y - 0.5); // TU desk
-  addStaticFurn('woodDark', 10.6, -1.8, 1.7, 0.78, 0.95, plinthH, -999, campusBaseY + floor2Y - 0.5); // Kepsek desk
+  addColonialDeskFurn(4.5, 0.2, 1.6, 0.76, 0.90, 'desk', true, plinthH, -999, campusBaseY + floor2Y - 0.5); // TU desk
+  addColonialDeskFurn(10.6, -1.8, 1.7, 0.78, 0.95, 'desk', true, plinthH, -999, campusBaseY + floor2Y - 0.5); // Kepsek desk
   // Side Aula podium/benches flanking North exit (leaving X=-8.8..-3.2 completely clear to Halaman Belakang!)
   addStaticFurn('woodDark', -11.0, -2.4, 2.8, 0.48, 1.8, plinthH, -999, campusBaseY + floor2Y - 0.5);
   addStaticFurn('woodDark', -1.0, -2.4, 2.8, 0.48, 1.8, plinthH, -999, campusBaseY + floor2Y - 0.5);
-  addStaticFurn('woodDark', 21.2, 9.8, 4.2, 0.78, 1.1, plinthH, -999, campusBaseY + floor2Y - 0.5); // Ruang Guru table
+  addColonialDeskFurn(21.2, 9.8, 4.2, 0.78, 1.1, 'dining', true, plinthH, -999, campusBaseY + floor2Y - 0.5); // Ruang Guru table
   // Rear Wings: Lab IPA benches, Kantin counter, Gudang crates
-  addStaticFurn('woodDark', -22.2, -5.8, 3.8, 0.88, 1.0, plinthH, -999, campusBaseY + floor2Y - 0.5);
-  addStaticFurn('woodDark', -22.2, -9.2, 3.8, 0.88, 1.0, plinthH, -999, campusBaseY + floor2Y - 0.5);
+  addColonialDeskFurn(-22.2, -5.8, 3.8, 0.88, 1.0, 'dining', false, plinthH, -999, campusBaseY + floor2Y - 0.5);
+  addColonialDeskFurn(-22.2, -9.2, 3.8, 0.88, 1.0, 'dining', false, plinthH, -999, campusBaseY + floor2Y - 0.5);
   addStaticFurn('plinth', 20.6, -4.5, 4.2, 0.92, 0.85, plinthH, -999, campusBaseY + floor2Y - 0.5);
   addStaticFurn('woodDark', -11.5, -25.8, 2.4, 1.6, 0.85, plinthH, -999, campusBaseY + floor2Y - 0.5);
 

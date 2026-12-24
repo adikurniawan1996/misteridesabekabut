@@ -39,6 +39,117 @@ function resetHumanoidJoints(rig: HumanoidRig) {
   rig.rightAnkle.rotation.set(0, 0, 0);
 }
 
+const TAU = Math.PI * 2;
+const smooth = (x: number) => x * x * (3 - 2 * x);
+/** Gerak acak yang halus (-1..1). */
+const wander = (t: number, seed: number) =>
+  Math.sin(t * 0.73 + seed) * 0.55 + Math.sin(t * 1.91 + seed * 2.3) * 0.3 + Math.sin(t * 3.17 + seed * 4.1) * 0.15;
+/** Sentakan singkat yang sesekali muncul. */
+const spasm = (t: number, seed: number) => Math.pow(Math.max(0, wander(t * 0.9, seed)), 9) * Math.sin(t * 31) * 3;
+
+/**
+ * Satu kaki: fase menapak (kaki bergeser lurus ke belakang) lalu fase ayun yang lebih cepat.
+ * Nilai pinggul negatif = kaki di depan.
+ */
+function leg(phase: number, stance: number, reach: number, lift: number) {
+  const p = ((phase % 1) + 1) % 1;
+  if (p < stance) {
+    const k = p / stance;
+    return { hip: -reach + 2 * reach * k, knee: 0.08 + Math.sin(Math.min(1, k * 4) * Math.PI) * 0.16, air: 0 };
+  }
+  const k = (p - stance) / (1 - stance);
+  const air = Math.sin(k * Math.PI);
+  return { hip: reach - 2 * reach * smooth(k), knee: 0.08 + air * lift, air };
+}
+
+/** Atur tinggi pinggul dan telapak agar kaki yang menapak tepat di lantai (tidak menembus). */
+function plantFeet(rig: HumanoidRig, airL: number, airR: number): void {
+  const thigh = -rig.leftKnee.position.y;
+  const calf = -rig.leftAnkle.position.y;
+  const rest = rig.baseHipY - thigh - calf;
+  const tilt = rig.hips.rotation.z;
+  const pitch = rig.hips.rotation.x;
+  let height = 0;
+  for (const [hip, knee, ankle, air] of [
+    [rig.leftHip, rig.leftKnee, rig.leftAnkle, airL],
+    [rig.rightHip, rig.rightKnee, rig.rightAnkle, airR]
+  ] as const) {
+    const a = hip.rotation.x + pitch;
+    const b = a + knee.rotation.x;
+    const reach = (thigh * Math.cos(a) + calf * Math.cos(b)) * Math.cos(hip.rotation.z + tilt);
+    height = Math.max(height, reach + rest - hip.position.x * Math.sin(tilt));
+    ankle.rotation.x = -b + air * 0.35; // telapak rata saat menapak, ujung jari terkulai saat terangkat
+  }
+  rig.hips.position.y = height;
+}
+
+/** Jalan terseret: kaki kiri kaku diseret, badan jatuh ke kanan, lengan & kepala terlambat mengikuti. */
+function zombieLimp(rig: HumanoidRig, time: number, speed: number): void {
+  const phase = (time * 4.0 * Math.max(0.45, speed)) / TAU;
+  const good = leg(phase, 0.58, 0.46, 1.05);
+  const bad = leg(phase + 0.56, 0.76, 0.24, 0.28);
+  // beban: naik saat bertumpu di kaki sehat, ambruk saat pindah ke kaki sakit
+  const lurch = Math.pow(Math.max(0, Math.sin(phase * TAU - 0.6)), 2);
+  const lag = (d: number) => Math.sin((phase - d) * TAU);
+
+  rig.hips.position.x = lag(0.12) * 0.035;
+  rig.hips.rotation.set(0.03, lag(0.0) * 0.14, lag(0.14) * 0.07 + 0.03);
+
+  rig.spine.rotation.set(
+    rig.baseHunchAngle + 0.17 + lurch * 0.13 + wander(time, 1) * 0.035,
+    -lag(0.1) * 0.17,
+    0.07 - lag(0.24) * 0.11
+  );
+
+  const twitch = spasm(time, 2);
+  rig.neck.rotation.set(rig.baseNeckAngle - 0.14 - lag(0.3) * 0.05, wander(time, 3) * 0.14, 0.10);
+  rig.head.rotation.set(
+    -0.08 + lurch * 0.18 + wander(time, 4) * 0.08,
+    wander(time, 5) * 0.22 + twitch * 0.16,
+    0.24 + lag(0.34) * 0.12 + twitch * 0.22
+  );
+
+  rig.leftHip.rotation.set(bad.hip + 0.06, 0.18, -0.07);
+  rig.leftKnee.rotation.x = bad.knee + 0.08;
+  rig.rightHip.rotation.set(good.hip - 0.04, -0.05, 0.03);
+  rig.rightKnee.rotation.x = good.knee;
+  plantFeet(rig, bad.air * 0.6, good.air);
+
+  rig.leftShoulder.position.y = rig.baseShoulderY - 0.03 - lurch * 0.015;
+  rig.rightShoulder.position.y = rig.baseShoulderY + 0.015;
+  // lengan kiri lunglai seperti bandul, lengan kanan menggapai
+  rig.leftShoulder.rotation.set(-0.16 + lag(0.3) * 0.30, 0, -0.13 - lurch * 0.08);
+  rig.leftElbow.rotation.x = -0.20 - Math.max(0, -lag(0.44)) * 0.30;
+  rig.leftWrist.rotation.set(lag(0.58) * 0.32, 0.2, 0.08);
+  rig.rightShoulder.rotation.set(-0.92 + lag(0.22) * 0.17 + wander(time, 6) * 0.14, -0.14, 0.15);
+  rig.rightElbow.rotation.x = -0.46 - lag(0.36) * 0.17;
+  rig.rightWrist.rotation.set(0.42 + lag(0.5) * 0.24 + twitch * 0.3, 0, wander(time, 7) * 0.2);
+}
+
+/** Diam: napas tersengal, berat badan bergeser pelan, sesekali kejang. */
+function zombieIdle(rig: HumanoidRig, time: number): void {
+  const breath = Math.pow(Math.max(0, Math.sin(time * 1.7)), 2);
+  const sway = wander(time * 0.8, 8);
+  const twitch = spasm(time, 2);
+  rig.hips.position.x = sway * 0.022;
+  rig.hips.rotation.set(0.02, 0, sway * 0.035 + 0.025);
+  rig.spine.rotation.set(rig.baseHunchAngle + 0.12 + breath * 0.045 + wander(time, 1) * 0.03, sway * 0.06, 0.06 - sway * 0.04);
+  rig.neck.rotation.set(rig.baseNeckAngle - 0.08, wander(time * 0.6, 3) * 0.25, 0.10);
+  rig.head.rotation.set(0.06 + wander(time, 4) * 0.09, wander(time * 0.7, 5) * 0.3 + twitch * 0.2, 0.24 + twitch * 0.25);
+  rig.leftShoulder.position.y = rig.baseShoulderY - 0.028 + breath * 0.014;
+  rig.rightShoulder.position.y = rig.baseShoulderY + 0.012 + breath * 0.014;
+  rig.leftShoulder.rotation.set(-0.12 + wander(time, 9) * 0.07, 0, -0.13);
+  rig.leftElbow.rotation.x = -0.18;
+  rig.rightShoulder.rotation.set(-0.42 + wander(time, 10) * 0.12 + twitch * 0.1, -0.08, 0.14);
+  rig.rightElbow.rotation.x = -0.68 + wander(time, 11) * 0.12;
+  rig.rightWrist.rotation.set(0.35 + twitch * 0.35, 0, 0);
+  rig.leftHip.rotation.set(0.04, 0.18, -0.07 - sway * 0.035);
+  rig.leftKnee.rotation.x = 0.20;
+  rig.rightHip.rotation.set(-0.06, 0, 0.03 - sway * 0.035);
+  rig.rightKnee.rotation.x = 0.12;
+  plantFeet(rig, 0, 0);
+}
+
 /**
  * Reusable organic joint-based animator for all humanoid monsters, antagonists,
  * crawlers, and pocong ghosts.
@@ -147,17 +258,7 @@ export function animateEntity(
       hRig.rightElbow.rotation.set(-0.84, 0, 0);
       hRig.head.rotation.set(-0.08, Math.sin(time * 1.2) * 0.25, Math.sin(time * 5.8) * 0.04);
     } else if (preset === 'walkZombieLimp') {
-      // Zombie Dirantai & Mutan Korslet: tilted uneven shoulders + stiff left knee + anti-clipping arm spread
-      hRig.spine.rotation.x = hRig.baseHunchAngle + 0.06 + breath * 0.02;
-      hRig.spine.rotation.z = 0.075;
-      hRig.leftShoulder.position.y = hRig.baseShoulderY - 0.016 + breath * 0.010;
-      hRig.rightShoulder.position.y = hRig.baseShoulderY + 0.012 + breath * 0.010;
-      hRig.leftShoulder.rotation.set(-0.28, 0, -0.16);
-      hRig.leftElbow.rotation.set(-0.58, 0, 0);
-      hRig.rightShoulder.rotation.set(-0.46, 0, 0.15);
-      hRig.rightElbow.rotation.set(-0.76, 0, 0);
-      hRig.leftKnee.rotation.x = 0.16;
-      hRig.head.rotation.set(0.10, Math.sin(time * 0.9) * 0.08, 0.14);
+      zombieIdle(hRig, time);
     } else if (preset === 'walkHeavy') {
       hRig.leftShoulder.position.y = hRig.baseShoulderY + 0.012 + breath * 0.012;
       hRig.rightShoulder.position.y = hRig.baseShoulderY - 0.008 + breath * 0.012;
@@ -228,48 +329,9 @@ export function animateEntity(
     return;
   }
 
-  // 3. WALK ZOMBIE LIMP (Zombie Dirantai & Mutan Korslet): tilted shoulders & stiff dragged left knee
+  // 3. WALK ZOMBIE LIMP (Zombie Dirantai & Mutan Korslet)
   if (preset === 'walkZombieLimp') {
-    const t = time * (4.0 * Math.max(0.45, speed));
-    const swL = Math.sin(t);
-    const swR = Math.sin(t + Math.PI * 0.84);
-
-    // Asymmetric dragging limp favoring stiffer left leg
-    hRig.hips.position.y = hRig.baseHipY - 0.02 - Math.max(0, swL) * 0.055;
-    hRig.hips.rotation.z = swR * 0.08 + 0.05;
-    hRig.hips.rotation.y = swR * 0.09;
-
-    hRig.spine.rotation.x = hRig.baseHunchAngle + 0.14 + Math.max(0, swL) * 0.08;
-    hRig.spine.rotation.z = -swR * 0.085 + 0.075;
-    hRig.spine.rotation.y = swR * 0.13;
-
-    // Asymmetric tilted shoulders
-    hRig.leftShoulder.position.y = hRig.baseShoulderY - 0.018;
-    hRig.rightShoulder.position.y = hRig.baseShoulderY + 0.014;
-
-    // Periodic erratic head tilt & spasm twitch
-    const twitchPulse = Math.pow(Math.max(0, Math.sin(time * 2.3)), 8) * Math.sin(time * 28);
-    hRig.neck.rotation.set(-0.06, swR * 0.06, 0.12);
-    hRig.head.rotation.set(-0.06 + Math.sin(t * 2) * 0.05, -swR * 0.12 + twitchPulse * 0.18, 0.18 + twitchPulse * 0.28);
-
-    // Left knee stiffer & dragged; right knee bends cleanly backward
-    hRig.leftHip.rotation.x = -swL * 0.28 + 0.10;
-    hRig.leftHip.rotation.z = 0.05;
-    hRig.leftKnee.rotation.x = 0.18 + Math.max(0, Math.sin(t + 0.45)) * 0.36;
-    hRig.leftAnkle.rotation.x = -0.10;
-
-    hRig.rightHip.rotation.x = -swR * 0.52;
-    hRig.rightKnee.rotation.x = 0.08 + Math.max(0, Math.sin(t + Math.PI * 0.84 + 0.45)) * 0.9;
-    hRig.rightAnkle.rotation.x = -hRig.rightKnee.rotation.x * 0.35;
-
-    // Reaching clawed zombie arms splayed outside waist/thighs
-    hRig.leftShoulder.rotation.set(-0.52 + swL * 0.26, 0, -0.15);
-    hRig.leftElbow.rotation.set(-0.64 + Math.sin(t) * 0.12, 0, 0);
-    hRig.leftWrist.rotation.set(0.28, 0, 0);
-
-    hRig.rightShoulder.rotation.set(-0.72 + swR * 0.32, 0, 0.15);
-    hRig.rightElbow.rotation.set(-0.80 - Math.sin(t) * 0.14, 0, 0);
-    hRig.rightWrist.rotation.set(0.32, 0, 0);
+    zombieLimp(hRig, time, speed);
     return;
   }
 

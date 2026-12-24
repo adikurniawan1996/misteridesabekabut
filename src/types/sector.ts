@@ -1,4 +1,5 @@
 import type * as THREE from 'three';
+import type { TunnelLabyrinthSystem } from '../builders/ColonialTunnel2';
 
 export type SectorKey = 'pasar' | 'kebun_teh' | 'gardu' | 'kuburan' | 'pabrik' | 'menara' | 'sekolah';
 
@@ -274,6 +275,7 @@ export interface SectorApi {
   createGlbBarrel?: (kind?: 'oil' | 'metal' | 'auto', height?: number) => THREE.Group;
   createCardboardBox?: (seed?: number) => THREE.Group;
   createItemAura: (opts?: { radius?: number; height?: number; intensity?: number }) => THREE.Group;
+  getTunnelSystem?: () => TunnelLabyrinthSystem | null;
   getStory: () => StoryState;
   sound: {
     playUnlock: () => void;

@@ -31,46 +31,107 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     const ctx = c.getContext('2d')!;
     const bCtx = b.getContext('2d')!;
 
-    ctx.fillStyle = isInterior ? '#36332c' : '#4f4a40';
+    ctx.fillStyle = isInterior ? '#333029' : '#4a453b';
     ctx.fillRect(0, 0, sz, sz);
-    bCtx.fillStyle = '#7c7c7c';
+    bCtx.fillStyle = '#808080';
     bCtx.fillRect(0, 0, sz, sz);
 
-    const damp = ctx.createLinearGradient(0, sz * 0.56, 0, sz);
-    damp.addColorStop(0, 'rgba(18, 22, 16, 0)');
-    damp.addColorStop(1, 'rgba(14, 18, 12, 0.78)');
-    ctx.fillStyle = damp;
-    ctx.fillRect(0, sz * 0.56, sz, sz * 0.44);
-
-    for (let p = 0; p < 16; p++) {
-      const px = pr(p * 37) * sz, py = pr(p * 71) * sz;
-      const pw = 18 + pr(p * 19) * 42, ph = 14 + pr(p * 43) * 32;
-      ctx.fillStyle = 'rgba(28, 21, 17, 0.85)';
-      ctx.fillRect(px, py, pw, ph);
-      bCtx.fillStyle = '#3c3c3c';
-      bCtx.fillRect(px, py, pw, ph);
-      for (let by = 0; by < ph; by += 8) {
-        const off = ((by / 8) % 2) * 8;
-        for (let bx = 0; bx < pw; bx += 16) {
-          ctx.fillStyle = pr(bx + by + p) > 0.5 ? '#482920' : '#3a221c';
-          ctx.fillRect(px + bx + off, py + by + 1, Math.min(13, pw - bx - off), 6);
-        }
-      }
+    // Fine mineral stucco grain (smooth low-contrast)
+    for (let i = 0; i < 1600; i++) {
+      const gx = pr(i * 19 + 1) * sz, gy = pr(i * 37 + 3) * sz;
+      ctx.fillStyle = pr(i * 7) > 0.5 ? 'rgba(18, 17, 14, 0.08)' : 'rgba(84, 79, 68, 0.07)';
+      ctx.fillRect(gx, gy, 3 + pr(i * 3) * 5, 2 + pr(i * 5) * 4);
     }
 
-    for (let m = 0; m < 18; m++) {
-      const mx = pr(m * 29) * sz, my = pr(m * 83) * sz, rad = 14 + pr(m * 11) * 34;
-      const gr = ctx.createRadialGradient(mx, my, 2, mx, my, rad);
-      gr.addColorStop(0, m % 2 === 0 ? 'rgba(24, 34, 16, 0.62)' : 'rgba(14, 16, 12, 0.55)');
-      gr.addColorStop(1, 'rgba(20, 26, 14, 0)');
+    // Soft rising dampness & ceiling soot gradient
+    const topSoot = ctx.createLinearGradient(0, 0, 0, sz * 0.34);
+    topSoot.addColorStop(0, 'rgba(14, 15, 12, 0.42)');
+    topSoot.addColorStop(1, 'rgba(14, 15, 12, 0)');
+    ctx.fillStyle = topSoot;
+    ctx.fillRect(0, 0, sz, sz * 0.34);
+
+    const damp = ctx.createLinearGradient(0, sz * 0.52, 0, sz);
+    damp.addColorStop(0, 'rgba(16, 20, 14, 0)');
+    damp.addColorStop(0.55, 'rgba(18, 22, 15, 0.28)');
+    damp.addColorStop(1, 'rgba(12, 16, 11, 0.68)');
+    ctx.fillStyle = damp;
+    ctx.fillRect(0, sz * 0.52, sz, sz * 0.48);
+
+    // Soft vertical rainwater runoff streaks (no hard edges)
+    for (let s = 0; s < 22; s++) {
+      const sx = pr(s * 53 + 7) * sz;
+      const sy = pr(s * 29 + 11) * sz * 0.5;
+      const sh = 90 + pr(s * 41) * 220;
+      const sw = 8 + pr(s * 17) * 18;
+      const sg = ctx.createLinearGradient(sx, sy, sx, sy + sh);
+      sg.addColorStop(0, 'rgba(16, 19, 14, 0.16)');
+      sg.addColorStop(0.65, 'rgba(16, 19, 14, 0.08)');
+      sg.addColorStop(1, 'rgba(16, 19, 14, 0)');
+      ctx.fillStyle = sg;
+      ctx.fillRect(sx - sw * 0.5, sy, sw, sh);
+    }
+
+    // Feathered organic mildew, soot & subtle exposed brick undertone (NO sharp squares or round polka-dots!)
+    const paintSoftPatch = (cx: number, cy: number, rx: number, ry: number, ang: number, colInner: string, colMid: string, colOuter: string) => {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(ang);
+      ctx.scale(rx, ry);
+      const gr = ctx.createRadialGradient(0, 0, 0.05, 0, 0, 1);
+      gr.addColorStop(0, colInner);
+      gr.addColorStop(0.45, colMid);
+      gr.addColorStop(1, colOuter);
       ctx.fillStyle = gr;
-      ctx.beginPath(); ctx.arc(mx, my, rad, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath();
+      ctx.arc(0, 0, 1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    };
+
+    for (let p = 0; p < 16; p++) {
+      const px = pr(p * 37 + 5) * sz, py = pr(p * 71 + 9) * sz;
+      const rx = 28 + pr(p * 19) * 46, ry = 18 + pr(p * 43) * 34;
+      const ang = (pr(p * 13) - 0.5) * 1.4;
+      paintSoftPatch(px, py, rx, ry, ang, 'rgba(54, 34, 24, 0.24)', 'rgba(38, 28, 21, 0.12)', 'rgba(38, 28, 21, 0)');
+      bCtx.fillStyle = 'rgba(98, 98, 98, 0.22)';
+      bCtx.beginPath();
+      bCtx.ellipse(px, py, rx * 0.7, ry * 0.7, ang, 0, Math.PI * 2);
+      bCtx.fill();
+    }
+
+    for (let m = 0; m < 22; m++) {
+      const mx = pr(m * 29 + 2) * sz, my = pr(m * 83 + 5) * sz;
+      const rx = 34 + pr(m * 11) * 58, ry = 22 + pr(m * 23) * 42;
+      const ang = pr(m * 47) * Math.PI;
+      const isMoss = m % 2 === 0;
+      paintSoftPatch(
+        mx, my, rx, ry, ang,
+        isMoss ? 'rgba(24, 32, 18, 0.24)' : 'rgba(14, 15, 13, 0.22)',
+        isMoss ? 'rgba(22, 28, 16, 0.11)' : 'rgba(14, 15, 13, 0.10)',
+        'rgba(16, 18, 14, 0)'
+      );
+    }
+
+    // Subtle hairline plaster cracks
+    ctx.strokeStyle = 'rgba(14, 13, 11, 0.28)';
+    ctx.lineWidth = 1.2;
+    for (let k = 0; k < 8; k++) {
+      let cx = pr(k * 61 + 3) * sz, cy = pr(k * 97 + 7) * sz;
+      ctx.beginPath(); ctx.moveTo(cx, cy);
+      for (let seg = 0; seg < 4; seg++) {
+        cx += (pr(k * 17 + seg * 13) - 0.5) * 34;
+        cy += 12 + pr(k * 23 + seg * 7) * 26;
+        ctx.lineTo(cx, cy);
+      }
+      ctx.stroke();
     }
 
     const tex = new T.CanvasTexture(c);
     tex.encoding = T.sRGBEncoding; tex.wrapS = tex.wrapT = T.RepeatWrapping; tex.repeat.set(repX, repY);
+    tex.anisotropy = 4;
     const bump = new T.CanvasTexture(b);
     bump.wrapS = bump.wrapT = T.RepeatWrapping; bump.repeat.set(repX, repY);
+    bump.anisotropy = 4;
     return { tex, bump };
   };
 
@@ -141,20 +202,149 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
     return t;
   };
 
+  const makeCastIronPlateTex = (isRusty = false) => {
+    const sz = 256;
+    const c = document.createElement('canvas'); c.width = sz; c.height = sz;
+    const b = document.createElement('canvas'); b.width = sz; b.height = sz;
+    const ctx = c.getContext('2d')!;
+    const bCtx = b.getContext('2d')!;
+
+    ctx.fillStyle = isRusty ? '#221e1b' : '#1d2125';
+    ctx.fillRect(0, 0, sz, sz);
+    bCtx.fillStyle = '#808080';
+    bCtx.fillRect(0, 0, sz, sz);
+
+    // Subtle brushed/forged iron grain
+    for (let i = 0; i < 360; i++) {
+      const gx = pr(i * 19 + 3) * sz, gy = pr(i * 31 + 7) * sz;
+      const w = 3 + pr(i * 5) * 12, h = 2 + pr(i * 11) * 7;
+      ctx.fillStyle = pr(i * 13) > 0.5 ? 'rgba(10,12,14,0.22)' : 'rgba(46,52,58,0.14)';
+      ctx.fillRect(gx, gy, w, h);
+    }
+    // Gentle low-contrast seam lines (no harsh bright grid shimmer)
+    ctx.strokeStyle = 'rgba(10, 12, 14, 0.34)';
+    ctx.lineWidth = 1.5;
+    bCtx.strokeStyle = '#5a5a5a';
+    bCtx.lineWidth = 1.5;
+    for (const p of [0, 128]) {
+      ctx.beginPath(); ctx.moveTo(0, p + 1); ctx.lineTo(sz, p + 1); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(p + 1, 0); ctx.lineTo(p + 1, sz); ctx.stroke();
+      bCtx.beginPath(); bCtx.moveTo(0, p + 1); bCtx.lineTo(sz, p + 1); bCtx.stroke();
+      bCtx.beginPath(); bCtx.moveTo(p + 1, 0); bCtx.lineTo(p + 1, sz); bCtx.stroke();
+    }
+    // Muted corner/edge rivets (subtle dark tone so they don't sparkle white)
+    for (const rowY of [10, 118, 138, 246]) {
+      for (let rx = 20; rx < sz; rx += 42) {
+        ctx.fillStyle = 'rgba(10, 12, 14, 0.45)';
+        ctx.beginPath(); ctx.arc(rx + 0.8, rowY + 0.8, 1.8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = isRusty ? '#352b25' : '#2d3339';
+        ctx.beginPath(); ctx.arc(rx, rowY, 1.5, 0, Math.PI * 2); ctx.fill();
+        bCtx.fillStyle = '#9a9a9a';
+        bCtx.beginPath(); bCtx.arc(rx, rowY, 1.6, 0, Math.PI * 2); bCtx.fill();
+      }
+    }
+    // Soft, gentle blurred oxidation & soot washes (NO bright orange polka-dots!)
+    for (let r = 0; r < (isRusty ? 16 : 12); r++) {
+      const rx = pr(r * 41 + 9) * sz, ry = pr(r * 61 + 5) * sz;
+      const sx = 28 + pr(r * 17) * 44, sy = 18 + pr(r * 23) * 32;
+      const ang = pr(r * 13) * Math.PI;
+      ctx.save();
+      ctx.translate(rx, ry);
+      ctx.rotate(ang);
+      ctx.scale(sx, sy);
+      const gr = ctx.createRadialGradient(0, 0, 0.05, 0, 0, 1);
+      const isOxide = isRusty ? (r % 3 !== 0) : (r % 2 === 0);
+      gr.addColorStop(0, isOxide ? 'rgba(62, 34, 21, 0.22)' : 'rgba(12, 14, 16, 0.24)');
+      gr.addColorStop(0.55, isOxide ? 'rgba(50, 29, 19, 0.10)' : 'rgba(12, 14, 16, 0.10)');
+      gr.addColorStop(1, 'rgba(24, 20, 18, 0)');
+      ctx.fillStyle = gr;
+      ctx.beginPath(); ctx.arc(0, 0, 1, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+    const tex = new T.CanvasTexture(c);
+    tex.encoding = T.sRGBEncoding; tex.wrapS = tex.wrapT = T.RepeatWrapping; tex.repeat.set(1.5, 1.5);
+    tex.anisotropy = 4;
+    const bump = new T.CanvasTexture(b);
+    bump.wrapS = bump.wrapT = T.RepeatWrapping; bump.repeat.set(1.5, 1.5);
+    bump.anisotropy = 4;
+    return { tex, bump };
+  };
+
+  const makeSmoothCorrugatedRoofTex = (rusty: boolean) => {
+    const sz = 256;
+    const c = document.createElement('canvas'); c.width = sz; c.height = sz;
+    const ctx = c.getContext('2d')!;
+    // Smooth low-frequency sinusoidal corrugation (prevents high-frequency moiré flicker)
+    for (let y = 0; y < sz; y++) {
+      const wave = 0.5 + 0.5 * Math.sin((y / sz) * Math.PI * 16);
+      const r = Math.round((rusty ? 36 : 42) + wave * (rusty ? 14 : 16));
+      const gCol = Math.round((rusty ? 31 : 44) + wave * (rusty ? 12 : 17));
+      const b = Math.round((rusty ? 27 : 46) + wave * (rusty ? 10 : 18));
+      ctx.fillStyle = `rgb(${r},${gCol},${b})`;
+      ctx.fillRect(0, y, sz, 1);
+    }
+    for (let i = 0; i < 14; i++) {
+      const wx = pr(i * 37) * sz, wy = pr(i * 53) * sz;
+      const rx = 24 + pr(i * 19) * 44, ry = 18 + pr(i * 29) * 32;
+      ctx.save();
+      ctx.translate(wx, wy);
+      ctx.scale(rx, ry);
+      const gr = ctx.createRadialGradient(0, 0, 0.1, 0, 0, 1);
+      gr.addColorStop(0, rusty && i % 2 === 0 ? 'rgba(66, 36, 22, 0.24)' : 'rgba(14, 16, 14, 0.22)');
+      gr.addColorStop(1, 'rgba(20, 20, 18, 0)');
+      ctx.fillStyle = gr;
+      ctx.beginPath(); ctx.arc(0, 0, 1, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+    const t = new T.CanvasTexture(c);
+    t.encoding = T.sRGBEncoding; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(2, 2);
+    t.anisotropy = 4;
+    return t;
+  };
+
+  const makeOilConcreteTex = () => {
+    const sz = 256;
+    const c = document.createElement('canvas'); c.width = sz; c.height = sz;
+    const ctx = c.getContext('2d')!;
+    ctx.fillStyle = '#2d2b26';
+    ctx.fillRect(0, 0, sz, sz);
+    for (let i = 0; i < 360; i++) {
+      ctx.fillStyle = pr(i * 23) > 0.5 ? 'rgba(16,15,12,0.42)' : 'rgba(66,62,54,0.28)';
+      ctx.fillRect(pr(i * 11) * sz, pr(i * 37) * sz, 4 + pr(i * 7) * 12, 3 + pr(i * 13) * 10);
+    }
+    // Mortar joint & soot gradient
+    ctx.strokeStyle = 'rgba(14,13,11,0.55)';
+    ctx.lineWidth = 2;
+    for (let y = 32; y < sz; y += 32) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(sz, y); ctx.stroke();
+    }
+    const grime = ctx.createLinearGradient(0, 0, 0, sz);
+    grime.addColorStop(0, 'rgba(10,12,9,0.55)');
+    grime.addColorStop(0.5, 'rgba(20,24,14,0.12)');
+    grime.addColorStop(1, 'rgba(12,16,10,0.68)');
+    ctx.fillStyle = grime;
+    ctx.fillRect(0, 0, sz, sz);
+    const t = new T.CanvasTexture(c);
+    t.encoding = T.sRGBEncoding; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(2, 2);
+    return t;
+  };
+
   const extP = makeIndustrialPlasterTex(false, 2.5, 1.5);
   const intP = makeIndustrialPlasterTex(true, 2.5, 1.5);
+  const steelP = makeCastIronPlateTex(false);
+  const ironP = makeCastIronPlateTex(true);
   const extStuccoMat = new T.MeshStandardMaterial({ map: extP.tex, bumpMap: extP.bump, bumpScale: 0.045, roughness: 0.94, metalness: 0.02, envMapIntensity: 0.04 });
   const intStuccoMat = new T.MeshStandardMaterial({ map: intP.tex, bumpMap: intP.bump, bumpScale: 0.04, roughness: 0.95, metalness: 0.02, envMapIntensity: 0.03 });
-  const factoryTrimMat = new T.MeshStandardMaterial({ color: 0x3b3831, roughness: 0.92, envMapIntensity: 0.04 });
+  const factoryTrimMat = new T.MeshStandardMaterial({ map: makeOilConcreteTex(), roughness: 0.94, metalness: 0.02, envMapIntensity: 0.03 });
   const factoryFloorMat = new T.MeshStandardMaterial({ map: makeFactoryFloorTex(false), roughness: 0.92, metalness: 0.04, envMapIntensity: 0.04 });
   const yardFloorMat = new T.MeshStandardMaterial({ map: makeFactoryFloorTex(true), roughness: 0.96, metalness: 0.02, envMapIntensity: 0.03 });
   const brickChimneyMat = new T.MeshStandardMaterial({ map: makeBrickChimneyTex(), roughness: 0.95, envMapIntensity: 0.03 });
-  const boilerSteelMat = new T.MeshStandardMaterial({ color: 0x26292d, roughness: 0.80, metalness: 0.55, envMapIntensity: 0.08 });
-  const drumRustMat = new T.MeshStandardMaterial({ map: makeRustSteelDrumTex(), roughness: 0.82, metalness: 0.45, envMapIntensity: 0.08 });
-  const crateWoodMat = mats.expWallDarkPlankMat || new T.MeshStandardMaterial({ color: 0x3b3027, roughness: 0.95, envMapIntensity: 0.04 });
-  const tinRoofMat = mats.tinRustMat || new T.MeshStandardMaterial({ color: 0x3f3c37, roughness: 0.88, metalness: 0.4 });
-  const tinGalvDarkMat = new T.MeshStandardMaterial({ map: mats.tinGalvMat.map, color: 0x585e62, roughness: 0.82, metalness: 0.42, envMapIntensity: 0.06 });
-  const ironBarMat = mats.ironRustMat || new T.MeshStandardMaterial({ color: 0x2a2420, roughness: 0.85, metalness: 0.6 });
+  const boilerSteelMat = new T.MeshStandardMaterial({ map: steelP.tex, bumpMap: steelP.bump, bumpScale: 0.035, roughness: 0.84, metalness: 0.24, envMapIntensity: 0.04 });
+  const drumRustMat = new T.MeshStandardMaterial({ map: makeRustSteelDrumTex(), roughness: 0.82, metalness: 0.35, envMapIntensity: 0.05 });
+  const crateWoodMat = mats.expWallDarkPlankMat || new T.MeshStandardMaterial({ color: new T.Color(0x3b3027).convertSRGBToLinear(), roughness: 0.95, envMapIntensity: 0.03 });
+  const tinRoofMat = new T.MeshStandardMaterial({ map: makeSmoothCorrugatedRoofTex(true), roughness: 0.90, metalness: 0.18, envMapIntensity: 0.03 });
+  const tinGalvDarkMat = new T.MeshStandardMaterial({ map: makeSmoothCorrugatedRoofTex(false), roughness: 0.86, metalness: 0.22, envMapIntensity: 0.04 });
+  const ironBarMat = new T.MeshStandardMaterial({ map: ironP.tex, bumpMap: ironP.bump, bumpScale: 0.03, roughness: 0.88, metalness: 0.22, envMapIntensity: 0.02 });
   const factoryWeedMat = (mats.grassTuftMat ? mats.grassTuftMat.clone() : new T.MeshStandardMaterial({ color: 0x252d1a }));
   factoryWeedMat.color.setHex(0x28321c); factoryWeedMat.roughness = 0.99; factoryWeedMat.envMapIntensity = 0.005;
   const factoryShrubMat = (mats.treeCrownLeafMat ? mats.treeCrownLeafMat.clone() : new T.MeshStandardMaterial({ color: 0x6f8262 }));
@@ -221,27 +411,27 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
   addFacFloorZone(0, 19.0, 24.0, 7.0, groundY - 0.10 + 0.14, false, 0);
   // L1 Main 42x24m slab
   addFacFloorZone(0, 0, 21.2, 12.2, floor1Y, true, 0.72);
-  // Staircase 1 (Sayap Tengah X: 4.1..6.1, Z: -4.5..+2.5)
-  addFacFloorZone(5.1, -1.0, 1.05, 3.6, floor2Y, true, 0.65, (_llx, llz) => {
+  // Staircase 1 (Sayap Tengah X: 4.2..6.0, Z: -4.5..+2.5)
+  addFacFloorZone(5.1, -1.0, 1.02, 3.75, floor2Y, true, 0.65, (_llx, llz) => {
     const t = Math.max(0, Math.min(1, (3.5 - llz) / 7.0));
     return floor1Y + t * 4.50;
   });
-  // Staircase 2 (Sayap Timur X: 18.0..20.2, Z: +3.2..+10.2)
-  addFacFloorZone(19.1, 6.7, 1.1, 3.6, floor2Y, true, 0.65, (_llx, llz) => {
+  // Staircase 2 (Sayap Timur X: 18.2..20.0, Z: +3.2..+10.2)
+  addFacFloorZone(19.1, 6.7, 1.02, 3.75, floor2Y, true, 0.65, (_llx, llz) => {
     const t = Math.max(0, Math.min(1, (3.5 - llz) / 7.0));
     return floor1Y + t * 4.50;
   });
   // L2 Mezzanine & Walkways (+4.50m above L1)
-  addFacFloorZone(-19.8, 0, 1.05, 12.0, floor2Y, true, 0.64);
-  addFacFloorZone(-14.0, 10.7, 6.9, 1.15, floor2Y, true, 0.64);
-  addFacFloorZone(-14.0, -10.7, 6.9, 1.15, floor2Y, true, 0.64);
-  addFacFloorZone(-7.9, 0, 0.95, 12.0, floor2Y, true, 0.64);
-  addFacFloorZone(0, -8.3, 6.9, 3.7, floor2Y, true, 0.62); // Kantor Mandor & North walkway
-  addFacFloorZone(0, 10.7, 6.9, 1.15, floor2Y, true, 0.64);
-  addFacFloorZone(-5.8, 2.5, 1.05, 7.3, floor2Y, true, 0.64);
-  addFacFloorZone(6.45, 2.5, 0.5, 7.3, floor2Y, true, 0.64);
-  addFacFloorZone(13.9, -4.5, 6.9, 7.4, floor2Y, true, 0.62);
-  addFacFloorZone(12.4, 7.2, 5.4, 4.6, floor2Y, true, 0.62);
+  addFacFloorZone(-19.8, 0, 1.0, 11.8, floor2Y, true, 0.64);
+  addFacFloorZone(-13.81, 10.65, 5.1, 1.1, floor2Y, true, 0.64);
+  addFacFloorZone(-13.81, -10.65, 5.1, 1.1, floor2Y, true, 0.64);
+  addFacFloorZone(-8.0, 0, 0.8, 11.8, floor2Y, true, 0.64);
+  addFacFloorZone(0, -8.1, 6.8, 3.6, floor2Y, true, 0.62); // Kantor Mandor & North landing
+  addFacFloorZone(0, 10.65, 6.8, 1.1, floor2Y, true, 0.64);
+  addFacFloorZone(-5.75, 2.55, 1.0, 7.05, floor2Y, true, 0.64);
+  addFacFloorZone(6.38, 2.55, 0.4, 7.05, floor2Y, true, 0.64);
+  addFacFloorZone(14.0, -4.25, 6.8, 7.45, floor2Y, true, 0.62);
+  addFacFloorZone(12.45, 7.45, 5.2, 4.24, floor2Y, true, 0.62);
 
   // Register interactive throwable oil drums & wooden crates via sector-props -> RT.sectorProps!
   for (const [px, pz, kind, yaw] of [
@@ -288,7 +478,7 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
   }
   api.spawnBushInstances(g, facShrubSpots, {
     lowDetail: false,
-    baseTint: [0.25, 0.31, 0.21],
+    baseTint: [0.56, 0.62, 0.48],
     fallbackGeo: geos?.shrubGeo,
     fallbackMat: factoryShrubMat
   });
@@ -497,7 +687,14 @@ export function buildSector(api: SectorApi, sectorGrp: THREE.Group): void {
 
   const armsCase = new T.Mesh(new T.BoxGeometry(1.15, 0.56, 0.72), boilerSteelMat);
   armsCase.position.set(cardX, cardGroundY + 0.26, cardZ);
-  sectorGrp.add(armsCase);
+  for (const lx of [-0.36, 0.36]) {
+    const latch = new T.Mesh(new T.BoxGeometry(0.10, 0.14, 0.04), new T.MeshStandardMaterial({ color: new T.Color(0x9a7b32).convertSRGBToLinear(), roughness: 0.45, metalness: 0.4 }));
+    latch.position.set(cardX + lx, cardGroundY + 0.42, cardZ + 0.37);
+    sectorGrp.add(latch);
+  }
+  const caseBand = new T.Mesh(new T.BoxGeometry(1.18, 0.06, 0.75), ironBarMat);
+  caseBand.position.set(cardX, cardGroundY + 0.52, cardZ);
+  sectorGrp.add(armsCase, caseBand);
   // Visual Pump-Action Shotgun resting on crate + Access Card
   const sgDisplay = new T.Group();
   sgDisplay.position.set(cardX - 0.15, cardGroundY + 0.58, cardZ);

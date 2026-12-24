@@ -1,5 +1,6 @@
 import type * as THREE from 'three';
 import type { SectorApi } from '../../types/sector';
+import { createColonialTable } from '../props/colonial-table';
 import {
   createColonialDoorAssembly,
   createColonialWindowAssembly,
@@ -803,13 +804,19 @@ export function buildIndischeWoonhuis(
   }
 
   // Ruang Tamu (Binnengalerij: center parlor table & chairs)
-  addFurnitureBox(0.7, 6.3, 1.35, 0.68, 1.35, woodDarkMat);
+  const parlorTbl = createColonialTable(T, { width: 1.35, depth: 1.35, height: 0.68, variant: 'parlor' });
+  parlorTbl.position.set(0.7, plinthH, 6.3);
+  g.add(parlorTbl);
+  api.addWorldWallCollider(g, 0.7, 6.3, rotY, 0.68, 0.68, 'woonhuis-furn', -999, 999, true);
   for (const [cx, cz] of [[-0.35, 6.3], [1.75, 6.3], [0.7, 5.25], [0.7, 7.35]]) {
     addFurnitureBox(cx, cz, 0.56, 0.46, 0.56, woodLightMat);
   }
 
   // Ruang Makan (Dining long table + 6 chairs + sideboard)
-  addFurnitureBox(0.7, 1.4, 2.55, 0.78, 1.15, woodDarkMat);
+  const diningTbl = createColonialTable(T, { width: 2.55, depth: 1.15, height: 0.78, variant: 'dining' });
+  diningTbl.position.set(0.7, plinthH, 1.4);
+  g.add(diningTbl);
+  api.addWorldWallCollider(g, 0.7, 1.4, rotY, 1.28, 0.58, 'woonhuis-furn', -999, 999, true);
   for (const sx of [-0.15, 0.70, 1.55]) {
     addFurnitureBox(sx, 0.52, 0.46, 0.46, 0.46, woodLightMat);
     addFurnitureBox(sx, 2.28, 0.46, 0.46, 0.46, woodLightMat);
@@ -818,7 +825,10 @@ export function buildIndischeWoonhuis(
   // Ruang Kerja / Perpustakaan (Tall bookcases + study desk)
   addFurnitureBox(6.4, -0.75, 3.2, 2.45, 0.48, pbr.bookshelfMat);
   addFurnitureBox(8.72, 1.4, 0.48, 2.45, 2.8, pbr.bookshelfMat);
-  addFurnitureBox(6.4, 2.2, 1.85, 0.76, 0.85, woodDarkMat);
+  const studyDesk = createColonialTable(T, { width: 1.85, depth: 0.85, height: 0.76, variant: 'desk', addProps: true });
+  studyDesk.position.set(6.4, plinthH, 2.2);
+  g.add(studyDesk);
+  api.addWorldWallCollider(g, 6.4, 2.2, rotY, 0.93, 0.43, 'woonhuis-furn', -999, 999, true);
 
   // Dapur (Concrete stove/sink bench) & Gudang (Crates/racks) & Kamar Mandi (Bak Mandi & Toilet)
   addFurnitureBox(-3.1, -11.0, 4.4, 0.86, 0.78, stoneMat, svcPlinthH);

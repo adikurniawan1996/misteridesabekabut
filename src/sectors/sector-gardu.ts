@@ -1,5 +1,6 @@
 import type { SectorApi } from '../types/sector';
 import { buildTunnelSequence } from './sector-terowongan';
+import { buildColonialSubstation } from '../builders/ColonialSubstation';
 
 /**
  * Sektor 4 — Stage 4: Terowongan Maut & Gardu Listrik Timur
@@ -14,223 +15,315 @@ export function buildSector(api: SectorApi, sectorGrp: any) {
 
   const story = api.getStory();
   const sound = api.getSound?.();
-  const { g: garduZoneGrp, rotY: gRot } = api.createZoneBase(gAnc, 28, sectorGrp);
+  const { g: garduZoneGrp, rotY: gRot } = api.createZoneBase(gAnc, 26, sectorGrp);
+  garduZoneGrp.updateMatrixWorld(true);
+  const gOrigin = expPt(garduZoneGrp, 0, 0, 0);
+  const cosG = Math.cos(gRot);
+  const sinG = Math.sin(gRot);
 
-  const concreteMat = api.mats.industrialConcreteMat;
-  const ironMat = api.mats.ironRustMat;
-  const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.56, metalness: 0.68 });
-  const copperMat = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.52, metalness: 0.62 });
-  const wireMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.78 });
-  const redWarnMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
-  const blueSurgeMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+  const wireMat = new THREE.MeshStandardMaterial({ color: 0x0b0d0f, roughness: 0.92, metalness: 0.12, envMapIntensity: 0.01 });
+  const poleSteelMat = new THREE.MeshStandardMaterial({ color: 0x262a2e, roughness: 0.86, metalness: 0.38, envMapIntensity: 0.02 });
+  const poleInsMat = new THREE.MeshStandardMaterial({ color: 0x767268, roughness: 0.55, metalness: 0.05 });
+  const frayedCopperMat = new THREE.MeshStandardMaterial({ color: 0x9a4d22, roughness: 0.50, metalness: 0.68 });
 
-  // --- 1. Main Control House ("RUANG KONTROL GARDU") + Pak Dani ---
-  api.buildTownHouse(garduZoneGrp, 0, -14.5, 0, {
-    w: 11.4,
-    d: 7.4,
-    h: 4.1,
-    signTitle: 'RUANG KONTROL GARDU TIMUR',
-    wallMat: api.mats.townWallCremaMat,
-    accentHex: '#0284c7',
-    lightHex: 0x38bdf8
+  // --- 1. Standalone Colonial Substation Complex ("Gardu Induk 1928" — 24m x 24m) ---
+  const substation = buildColonialSubstation(THREE, {
+    powered: !!story.substationFixed,
+    concreteMat: api.mats.industrialConcreteMat,
+    onRegisterCollider: (c) => {
+      const wp = expPt(garduZoneGrp, c.cx, 0, c.cz);
+      api.registerWalkBox(
+        wp.x,
+        wp.z,
+        gRot,
+        c.hx,
+        c.hz,
+        c.tag,
+        c.carSolid,
+        false,
+        gOrigin.y + c.minY,
+        gOrigin.y + c.maxY
+      );
+    }
   });
+  garduZoneGrp.add(substation.group);
 
-  const panelSwitchGrp = new THREE.Group();
-  panelSwitchGrp.position.set(0, 0, -9.8);
-  const swBox = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.05, 0.75), darkMetalMat);
-  swBox.position.y = 1.02;
-  panelSwitchGrp.add(swBox);
-  const swLeverPivot = new THREE.Group();
-  swLeverPivot.position.set(0.32, 1.38, 0.42);
-  const swLeverArm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.56, 0.12), new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.5 }));
-  swLeverArm.position.y = 0.24;
-  swLeverPivot.add(swLeverArm);
-  swLeverPivot.rotation.x = story.substationFixed ? 0.55 : -0.65;
-  panelSwitchGrp.add(swLeverPivot);
-  const swStatusBulbMat = new THREE.MeshBasicMaterial({ color: story.substationFixed ? 0x22c55e : 0xef4444 });
-  const swStatusBulb = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 8), swStatusBulbMat);
-  swStatusBulb.position.set(-0.35, 1.68, 0.42);
-  swStatusBulb.userData.keepBright = true;
-  panelSwitchGrp.add(swStatusBulb);
-  panelSwitchGrp.add(api.createItemAura({ radius: 0.72, height: 2.0 }));
-  garduZoneGrp.add(panelSwitchGrp);
-  api.addWorldWallCollider(garduZoneGrp, 0, -9.8, gRot, 0.85, 0.48, 'gardu-switch');
+  // Glowing objective aura on the Main Switch inside the Control Building
+  const swPos = substation.switchLocalPos;
+  const swAura = api.createItemAura({ radius: 0.72, height: 1.9 });
+  swAura.position.set(swPos.x, swPos.y - 0.6, swPos.z);
+  garduZoneGrp.add(swAura);
 
-  const swPt = expPt(garduZoneGrp, 0, 1.2, -9.0);
+  const swPt = expPt(garduZoneGrp, swPos.x, swPos.y, swPos.z);
   const garduInteract = {
     id: 'fix-gardu-timur-panel',
     x: swPt.x,
     z: swPt.z,
     radius: 3.4,
-    label: '⚡ Tarik Sakelar Utama Gardu Darurat [Stage 4]',
+    label: '⚡ Tarik Sakelar Utama Gardu Induk 1928 [Stage 4]',
     canInteract: () => !story.substationFixed,
     onInteract: () => {}
   };
   activeSectorInteractables.push(garduInteract);
 
-  // Pak Dani inside/beside control shack entrance
-  const pakDaniPt = expPt(garduZoneGrp, -4.6, 0, -9.0);
+  // Pak Dani beside the Control Building front steps
+  const pdPos = substation.pakDaniLocalPos;
+  const pakDaniPt = expPt(garduZoneGrp, pdPos.x, pdPos.y, pdPos.z);
   api.createVillagerNPC({
     id: 'pakDani',
     name: 'Pak Dani',
     role: 'Teknisi Gardu Listrik Timur',
     parentGroup: garduZoneGrp,
-    lx: -4.6,
-    ly: 0.15,
-    lz: -9.0,
-    rotY: 0.18,
+    lx: pdPos.x,
+    ly: pdPos.y,
+    lz: pdPos.z,
+    rotY: 0.24,
     shirtHex: 0x0284c7,
     pantsHex: 0x1e293b,
     greeting: story.substationFixed
-      ? '"Power Surge gardu berhasil menormalkan jalur timur dan memulihkan kelistrikan mobilmu! Cepat melaju ke Pabrik Kayu Tua 1928 (Stage 5)!"'
-      : '"Bahaya! Kabel tegangan tinggi putus merembet ke genangan air halaman! Pancing Mutan Korslet melintasi genangan berlistrik atau tembak pakai Pistol [4], lalu tarik Sakelar Utama di sebelahku!"',
-    tipText: 'Mutan Korslet kebal senjata besi saat tubuh birunya Overcharge. Pancing ke genangan kabel atau tembak dengan Pistol [4], lalu tarik Sakelar Utama.',
-    destName: 'Gardu Induk Timur & Jalan Keluar Pabrik (Stage 5)',
+      ? '"Power Surge Gardu Induk 1928 berhasil menormalkan jalur timur dan memulihkan kelistrikan mobilmu! Cepat melaju ke Pabrik Kayu Tua 1928 (Stage 5)!"'
+      : '"Bahaya! Kabel tegangan tinggi putus merembet ke genangan air halaman! Pancing Mutan Korslet melintasi genangan berlistrik atau tembak pakai Pistol [4], lalu masuk ke Ruang Panel untuk tarik Sakelar Utama!"',
+    tipText: 'Mutan Korslet kebal senjata besi saat tubuh birunya Overcharge. Pancing ke genangan kabel atau tembak dengan Pistol [4], lalu tarik Sakelar Utama di dalam Gedung Kontrol.',
+    destName: 'Gardu Induk 1928 & Jalan Keluar Pabrik (Stage 5)',
     destX: pakDaniPt.x,
     destZ: pakDaniPt.z,
     sectorTag: 'gardu'
   });
 
-  // --- 2. 34x30m Industrial Transformer Yard & 6 High-Voltage Transformers ---
-  const yardBase = new THREE.Mesh(new THREE.BoxGeometry(34, 0.22, 30), concreteMat);
-  yardBase.position.set(0, 0.08, 1.5);
-  yardBase.receiveShadow = true;
-  garduZoneGrp.add(yardBase);
-
-  const surgeBeacons: Array<{ mat: any }> = [];
-  for (const gx of [-9.0, 0.0, 9.0]) {
-    for (const gz of [-2.0, 6.2]) {
-      const tr = new THREE.Group();
-      tr.position.set(gx, 0.16, gz);
-      const tank = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.9, 2.4), ironMat);
-      tank.position.y = 1.45;
-      tr.add(tank);
-      for (const fx of [-1.8, 1.8]) {
-        const fin = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.3, 1.8), darkMetalMat);
-        fin.position.set(fx, 1.35, 0);
-        tr.add(fin);
+  // --- 2. Three Electrified Cable Puddles (Organic Dark Oily Water + Crackling Electric Arcs) ---
+  const makeOrganicPuddleTextures = () => {
+    // 1. Irregular organic dark oily puddle (soft muddy edges, reflective wet center)
+    const wc = document.createElement('canvas');
+    wc.width = 256; wc.height = 256;
+    const wctx = wc.getContext('2d');
+    if (wctx) {
+      wctx.clearRect(0, 0, 256, 256);
+      wctx.save();
+      wctx.beginPath();
+      const lobes = 24;
+      for (let i = 0; i <= lobes; i++) {
+        const a = (i / lobes) * Math.PI * 2;
+        const r = 84 + Math.sin(a * 3 + 0.6) * 18 + Math.cos(a * 5 - 1.1) * 12 + Math.sin(a * 7) * 6;
+        const px = 128 + Math.cos(a) * r;
+        const py = 128 + Math.sin(a) * r;
+        if (i === 0) wctx.moveTo(px, py);
+        else wctx.lineTo(px, py);
       }
-      for (const bx of [-0.95, 0, 0.95]) {
-        const ins = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.21, 1.1, 8), copperMat);
-        ins.position.set(bx, 3.4, 0);
-        tr.add(ins);
-        const capMat = (story.substationFixed ? blueSurgeMat : redWarnMat).clone();
-        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.17, 6, 6), capMat);
-        cap.position.set(bx, 4.02, 0);
-        cap.userData.keepBright = true;
-        tr.add(cap);
-        surgeBeacons.push({ mat: capMat });
+      wctx.closePath();
+      const grad = wctx.createRadialGradient(122, 122, 14, 128, 128, 114);
+      grad.addColorStop(0, 'rgba(10, 15, 22, 0.94)');
+      grad.addColorStop(0.55, 'rgba(14, 20, 26, 0.86)');
+      grad.addColorStop(0.82, 'rgba(22, 26, 24, 0.45)');
+      grad.addColorStop(1, 'rgba(22, 26, 24, 0)');
+      wctx.fillStyle = grad;
+      wctx.fill();
+      // Subtle oil sheen swirl & damp ripples
+      wctx.strokeStyle = 'rgba(56, 94, 112, 0.22)';
+      wctx.lineWidth = 2;
+      wctx.beginPath();
+      wctx.ellipse(120, 124, 52, 34, 0.4, 0, Math.PI * 2);
+      wctx.stroke();
+      wctx.restore();
+    }
+    const puddleTex = new THREE.CanvasTexture(wc);
+    puddleTex.encoding = THREE.sRGBEncoding;
+
+    // 2. Jagged electric arc crackles across puddle surface (subtle cyan-blue bolts, no solid ring!)
+    const ec = document.createElement('canvas');
+    ec.width = 256; ec.height = 256;
+    const ectx = ec.getContext('2d');
+    if (ectx) {
+      ectx.clearRect(0, 0, 256, 256);
+      const glow = ectx.createRadialGradient(128, 128, 2, 128, 128, 72);
+      glow.addColorStop(0, 'rgba(125, 211, 252, 0.55)');
+      glow.addColorStop(0.4, 'rgba(56, 189, 248, 0.16)');
+      glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ectx.fillStyle = glow;
+      ectx.fillRect(0, 0, 256, 256);
+
+      ectx.strokeStyle = 'rgba(186, 230, 253, 0.92)';
+      ectx.lineWidth = 2.2;
+      for (let b = 0; b < 6; b++) {
+        const ang = (b / 6) * Math.PI * 2 + 0.35;
+        let cx = 128;
+        let cy = 128;
+        ectx.beginPath();
+        ectx.moveTo(cx, cy);
+        for (let s = 1; s <= 5; s++) {
+          const dist = s * 17;
+          const jitter = (((b * 31 + s * 17) % 21) - 10) * 1.4;
+          cx = 128 + Math.cos(ang) * dist - Math.sin(ang) * jitter;
+          cy = 128 + Math.sin(ang) * dist + Math.cos(ang) * jitter;
+          ectx.lineTo(cx, cy);
+        }
+        ectx.stroke();
       }
-      garduZoneGrp.add(tr);
-      api.addWorldWallCollider(garduZoneGrp, gx, gz, gRot, 2.05, 1.45, 'gardu-trafo');
     }
-  }
-
-  // Steel Lattice SUTET Pylon Towers flanking the transformer yard
-  for (const [sx, sz] of [[-14.5, -10.5], [14.5, -10.5]]) {
-    const pylon = new THREE.Group();
-    pylon.position.set(sx, 0, sz);
-    for (const [lx, lz] of [[-0.9, -0.9], [0.9, -0.9], [-0.9, 0.9], [0.9, 0.9]]) {
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.14, 15.5, 6), darkMetalMat);
-      leg.position.set(lx * 0.65, 7.75, lz * 0.65);
-      pylon.add(leg);
-    }
-    const crossArm = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.26, 0.42), darkMetalMat);
-    crossArm.position.y = 13.6;
-    pylon.add(crossArm);
-    const beaconM = (story.substationFixed ? blueSurgeMat : redWarnMat).clone();
-    const topL = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), beaconM);
-    topL.position.y = 15.7;
-    topL.userData.keepBright = true;
-    pylon.add(topL);
-    surgeBeacons.push({ mat: beaconM });
-    garduZoneGrp.add(pylon);
-    api.addWorldWallCollider(garduZoneGrp, sx, sz, gRot, 1.3, 1.3, 'gardu-sutet');
-  }
-
-  // Yard perimeter fence walls (front opening at z = +16.5 for road entry)
-  const buildYardFence = (lx: number, lz: number, hx: number, hz: number) => {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(hx * 2, 2.5, hz * 2), darkMetalMat);
-    mesh.position.set(lx, 1.25, lz);
-    garduZoneGrp.add(mesh);
-    api.addWorldWallCollider(garduZoneGrp, lx, lz, gRot, hx, hz, 'gardu-fence');
+    const arcTex = new THREE.CanvasTexture(ec);
+    arcTex.encoding = THREE.sRGBEncoding;
+    return { puddleTex, arcTex };
   };
-  buildYardFence(-16.8, 1.5, 0.35, 15.2);
-  buildYardFence(16.8, 1.5, 0.35, 15.2);
-  buildYardFence(-10.5, 16.5, 6.2, 0.35);
-  buildYardFence(10.5, 16.5, 6.2, 0.35);
+  const { puddleTex, arcTex } = makeOrganicPuddleTextures();
 
-  // --- 3. Three Electrified Cable Puddles (Snapped HV Wires + Stun Zones) ---
   interface ShockPuddle {
     x: number;
     z: number;
     radius: number;
+    arcMesh: any;
     ringMat: any;
     sparkOrb: any;
     active: boolean;
   }
   const shockPuddles: ShockPuddle[] = [];
-  const puddleCoords: Array<[number, number]> = [
-    [-4.6, 2.0],
-    [4.6, 2.0],
-    [0.0, 9.8]
-  ];
+  const puddleCoords = substation.puddleLocalCoords;
   for (let pi = 0; pi < puddleCoords.length; pi++) {
     const [pxL, pzL] = puddleCoords[pi];
-    const disc = new THREE.Mesh(
-      new THREE.CircleGeometry(2.25, 18),
-      api.mats.expPuddleMat || new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.1, metalness: 0.85 })
-    );
+    const pMat = new THREE.MeshStandardMaterial({
+      map: puddleTex,
+      transparent: true,
+      roughness: 0.14,
+      metalness: 0.52,
+      depthWrite: false,
+      envMapIntensity: 0.18
+    });
+    const disc = new THREE.Mesh(new THREE.PlaneGeometry(4.5, 4.5), pMat);
     disc.rotation.x = -Math.PI / 2;
-    disc.position.set(pxL, 0.21, pzL);
+    disc.rotation.z = pi * 1.9 + 0.4;
+    disc.position.set(pxL, 0.175, pzL);
     garduZoneGrp.add(disc);
 
-    const ringMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: story.substationFixed ? 0 : 0.72, side: THREE.DoubleSide });
-    const ring = new THREE.Mesh(new THREE.RingGeometry(1.4, 2.15, 22), ringMat);
-    ring.rotation.x = -Math.PI / 2;
-    ring.position.set(pxL, 0.23, pzL);
-    ring.userData.keepBright = true;
-    garduZoneGrp.add(ring);
+    const ringMat = new THREE.MeshBasicMaterial({
+      map: arcTex,
+      transparent: true,
+      opacity: story.substationFixed ? 0 : 0.62,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+    const arcMesh = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 3.8), ringMat);
+    arcMesh.rotation.x = -Math.PI / 2;
+    arcMesh.position.set(pxL, 0.19, pzL);
+    arcMesh.userData.keepBright = true;
+    garduZoneGrp.add(arcMesh);
 
-    // Snapped high-voltage cable hanging down into the puddle
-    const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 4.2, 6), wireMat);
-    wire.position.set(pxL + 0.3, 2.2, pzL - 0.3);
-    wire.rotation.set(0.28, 0, -0.18);
+    // Steel utility isolator pole anchoring the snapped HV cable (no floating wire in mid-air!)
+    const poleOffX = pxL < 0 ? -1.45 : 1.45;
+    const poleOffZ = -1.25;
+    const poleX = Math.max(-11.0, Math.min(11.0, pxL + poleOffX));
+    const poleZ = Math.max(-11.0, Math.min(11.0, pzL + poleOffZ));
+    const poleH = 4.9;
+    const poleGrp = new THREE.Group();
+    poleGrp.position.set(poleX, 0.16, poleZ);
+    const footing = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.34, 0.42), api.mats.industrialConcreteMat);
+    footing.position.y = 0.17;
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.10, poleH, 8), poleSteelMat);
+    shaft.position.y = poleH * 0.5;
+    const crossArm = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.09, 0.10), poleSteelMat);
+    crossArm.position.y = poleH - 0.35;
+    for (const ix of [-0.42, 0.42]) {
+      const ins = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.24, 7), poleInsMat);
+      ins.position.set(ix, poleH - 0.20, 0);
+      poleGrp.add(ins);
+    }
+    poleGrp.add(footing, shaft, crossArm);
+    garduZoneGrp.add(poleGrp);
+
+    // Snapped black rubberized HV cable drooping naturally from the pole insulator into the oily puddle
+    const anchorX = poleX + (pxL >= poleX ? 0.42 : -0.42);
+    const anchorY = 0.16 + poleH - 0.22;
+    const midX = (anchorX + pxL) * 0.5;
+    const midZ = (poleZ + pzL) * 0.5;
+    const wireCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(anchorX, anchorY, poleZ),
+      new THREE.Vector3(anchorX + (pxL - anchorX) * 0.28, anchorY - 1.35, poleZ + (pzL - poleZ) * 0.25),
+      new THREE.Vector3(midX + 0.18, 1.35, midZ + 0.12),
+      new THREE.Vector3(pxL + 0.08, 0.42, pzL + 0.06),
+      new THREE.Vector3(pxL, 0.19, pzL)
+    ]);
+    const wire = new THREE.Mesh(new THREE.TubeGeometry(wireCurve, 14, 0.028, 5, false), wireMat);
     garduZoneGrp.add(wire);
 
-    const sparkOrb = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), new THREE.MeshBasicMaterial({ color: 0x7dd3fc }));
-    sparkOrb.position.set(pxL, 0.42, pzL);
+    // Cracked hanging insulator collar & frayed copper conductor tip resting in puddle
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.055, 0.16, 7), poleInsMat);
+    collar.position.set(pxL + 0.07, 0.34, pzL + 0.05);
+    collar.rotation.set(0.55, 0.3, -0.4);
+    const copperTip = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.026, 0.14, 6), frayedCopperMat);
+    copperTip.position.set(pxL + 0.02, 0.21, pzL + 0.02);
+    copperTip.rotation.set(1.1, 0.4, 0.2);
+    garduZoneGrp.add(collar, copperTip);
+
+    // Small crackling electric spark at the exposed copper tip
+    const sparkOrb = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.09, 0),
+      new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.88 })
+    );
+    sparkOrb.position.set(pxL, 0.23, pzL);
     sparkOrb.userData.keepBright = true;
     sparkOrb.visible = !story.substationFixed;
     garduZoneGrp.add(sparkOrb);
 
-    const wp = expPt(garduZoneGrp, pxL, 0.2, pzL);
+    const wp = expPt(garduZoneGrp, pxL, 0.18, pzL);
     shockPuddles.push({
       x: wp.x,
       z: wp.z,
-      radius: 2.35,
+      radius: 2.25,
+      arcMesh,
       ringMat,
       sparkOrb,
       active: !story.substationFixed
     });
   }
 
-  // --- 4. Throwable Wooden Crates + Pistol Ammo Pickups in the Yard ---
+  // --- 3. Overgrown Corner Weeds/Bushes, Throwable Crates & Pistol Ammo ---
+  if (api.spawnBushInstances) {
+    const cornerBushes = [
+      // North-West fence corner
+      { x: -11.1, y: 0.16, z: -11.0, sx: 1.05, sy: 0.85, sz: 1.05, rotY: 0.4 },
+      { x: -9.8, y: 0.16, z: -11.3, sx: 0.85, sy: 0.68, sz: 0.85, rotY: 1.7 },
+      { x: -11.3, y: 0.16, z: -9.5, sx: 0.90, sy: 0.72, sz: 0.90, rotY: 2.5 },
+      // North-East fence corner
+      { x: 11.0, y: 0.16, z: -11.0, sx: 1.10, sy: 0.82, sz: 1.10, rotY: 0.9 },
+      { x: 9.6, y: 0.16, z: -11.2, sx: 0.82, sy: 0.65, sz: 0.82, rotY: 2.2 },
+      // South-West fence corner
+      { x: -11.1, y: 0.16, z: 11.0, sx: 1.05, sy: 0.80, sz: 1.05, rotY: 1.2 },
+      { x: -9.6, y: 0.16, z: 11.2, sx: 0.78, sy: 0.62, sz: 0.78, rotY: 3.1 },
+      { x: -11.2, y: 0.16, z: 9.4, sx: 0.82, sy: 0.66, sz: 0.82, rotY: 0.6 },
+      // Along back of Control Building
+      { x: -6.4, y: 0.16, z: -6.8, sx: 0.78, sy: 0.62, sz: 0.78, rotY: 1.9 },
+      { x: 2.4, y: 0.16, z: -6.9, sx: 0.75, sy: 0.60, sz: 0.75, rotY: 2.8 }
+    ];
+    api.spawnBushInstances(garduZoneGrp, cornerBushes, {
+      variant: 'bush',
+      contactShadow: true,
+      baseTint: [0.22, 0.28, 0.20]
+    });
+  }
+
   if (api.createCardboardBox) {
-    for (let ci = 0; ci < 4; ci++) {
-      const [cx, cz] = [[-5.2, -5.5], [5.2, -5.5], [-4.8, 10.6], [4.8, 10.6]][ci];
+    const crateCoords: Array<[number, number]> = [
+      [-9.2, -3.5],
+      [-9.2, 8.2],
+      [2.8, 10.0],
+      [7.8, -9.2]
+    ];
+    for (let ci = 0; ci < crateCoords.length; ci++) {
+      const [cx, cz] = crateCoords[ci];
       const crate = api.createCardboardBox(ci + 10);
-      crate.position.set(cx, 0.20, cz);
+      crate.position.set(cx, 0.17, cz);
       crate.userData.sectorTag = 'gardu';
       garduZoneGrp.add(crate);
     }
   }
 
   const ammoPickups: Array<{ mesh: any; taken: boolean }> = [];
-  for (let ai = 0; ai < 2; ai++) {
-    const [ax, az] = ai === 0 ? [3.2, -9.2] : [-12.2, 2.2];
+  const ammoCoords: Array<[number, number, number]> = [
+    [0.2, 0.62, 3.6],   // Inside Control Building near officer nook
+    [-9.4, 0.18, -8.4]  // North-West transformer yard corner
+  ];
+  for (let ai = 0; ai < ammoCoords.length; ai++) {
+    const [ax, ay, az] = ammoCoords[ai];
     const ammoBox = new THREE.Group();
-    ammoBox.position.set(ax, 0.24, az);
+    ammoBox.position.set(ax, ay, az);
     const boxMesh = new THREE.Mesh(
       new THREE.BoxGeometry(0.42, 0.22, 0.28),
       new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.65, metalness: 0.35 })
@@ -240,7 +333,7 @@ export function buildSector(api: SectorApi, sectorGrp: any) {
     ammoBox.add(api.createItemAura({ radius: 0.45, height: 1.25 }));
     garduZoneGrp.add(ammoBox);
 
-    const awp = expPt(garduZoneGrp, ax, 0.3, az);
+    const awp = expPt(garduZoneGrp, ax, ay + 0.1, az);
     const itemEntry = { mesh: ammoBox, taken: false };
     ammoPickups.push(itemEntry);
     activeSectorInteractables.push({
@@ -263,21 +356,24 @@ export function buildSector(api: SectorApi, sectorGrp: any) {
   }
 
   // Register substation explore zone & tunnel street lamps
-  const gp = expPt(garduZoneGrp, 0, 0, 1.5);
+  const gp = expPt(garduZoneGrp, 0, 0, 0);
   exploreZones.push({
     id: 'gardu-timur-zone',
-    name: 'Gardu Induk Listrik Timur',
+    name: 'Gardu Induk Listrik 1928',
     group: garduZoneGrp,
     x: gp.x,
     y: gp.y,
     z: gp.z,
-    radius: 24,
+    radius: 22,
     peaceful: true,
     patPts: [],
     sectorTag: 'gardu'
   });
   api.buildStreetLampRow(sectorGrp, api.BRANCH_ROADS[4].frames, 0.56, 0.88, 12, 5.2);
-  api.registerWarmLight(gp.x, gp.y + 4.5, gp.z, story.substationFixed ? 0x38bdf8 : 0xef4444, story.substationFixed ? 1.8 : 1.0, 34, 'gardu');
+  // Moody horror lighting (dimmer yard glow + subtle warm interior control room light)
+  api.registerWarmLight(gp.x, gp.y + 4.2, gp.z, story.substationFixed ? 0x2a88b8 : 0x992626, story.substationFixed ? 1.05 : 0.52, 22, 'gardu');
+  const ctrlRoomPt = expPt(garduZoneGrp, -2.0, 3.6, -0.5);
+  api.registerWarmLight(ctrlRoomPt.x, ctrlRoomPt.y, ctrlRoomPt.z, story.substationFixed ? 0x38bdf8 : 0xb45309, story.substationFixed ? 0.85 : 0.48, 11, 'gardu');
 
   // --- 5. Mutan Korslet Tunnel-Exit Ambush & Power Surge Switch Logic ---
   let korsletAmbushTriggered = story.substationFixed;
@@ -335,11 +431,9 @@ export function buildSector(api: SectorApi, sectorGrp: any) {
     story.substationFixed = true;
     story.stage4CarDisabled = false;
     story.unlockedStage = Math.max(story.unlockedStage || 1, 5);
-    swLeverPivot.rotation.x = 0.55;
-    swStatusBulbMat.color.setHex(0x22c55e);
+    substation.setPowered(true);
+    swAura.visible = false;
 
-    // Illuminate all transformers & SUTET beacons with blue surge power
-    surgeBeacons.forEach((b) => b.mat.color.setHex(0x38bdf8));
     shockPuddles.forEach((sp) => {
       sp.active = false;
       sp.ringMat.opacity = 0;
@@ -362,9 +456,18 @@ export function buildSector(api: SectorApi, sectorGrp: any) {
 
   // If player jumped directly into Gardu Timur yard after escaping tunnel (e.g. Dev or checkpoint) without triggering ambush yet:
   api.setIndoorHooks({
+    evalFloorY: (wx: number, wz: number) => {
+      const dx = wx - gOrigin.x;
+      const dz = wz - gOrigin.z;
+      const lx = dx * cosG - dz * sinG;
+      const lz = dx * sinG + dz * cosG;
+      const ly = substation.evalLocalFloorY(lx, lz);
+      return ly !== null ? gOrigin.y + ly : null;
+    },
     update: (dt: number) => {
       yardClock += dt;
       tunnelCtrl.update(dt);
+      substation.update(dt);
 
       if (surgeCleanupTimer > 0) {
         surgeCleanupTimer -= dt;
@@ -387,14 +490,18 @@ export function buildSector(api: SectorApi, sectorGrp: any) {
       if (playerShockCd > 0) playerShockCd = Math.max(0, playerShockCd - dt);
       if (puddleCheckCd > 0) puddleCheckCd = Math.max(0, puddleCheckCd - dt);
 
-      // Update electrified cable puddles (stun nearby mutants, zap careless player on foot)
+      // Update electrified cable puddles (organic crackling electric arcs, stun nearby mutants)
       const pp = api.playerPos?.();
       for (let i = 0; i < shockPuddles.length; i++) {
         const sp = shockPuddles[i];
         if (!sp.active) continue;
-        sp.ringMat.opacity = 0.48 + Math.sin(yardClock * 16 + i * 2.1) * 0.28;
-        sp.sparkOrb.rotation.y += dt * 9;
-        sp.sparkOrb.scale.setScalar(0.8 + Math.sin(yardClock * 22 + i) * 0.35);
+        const crackle = Math.sin(yardClock * 23 + i * 3.7) * Math.sin(yardClock * 11.3 + i * 1.9);
+        sp.ringMat.opacity = crackle > 0.15 ? 0.55 + crackle * 0.35 : 0.14;
+        if (crackle > 0.45 && sp.arcMesh) {
+          sp.arcMesh.rotation.z = (yardClock * 4.7 + i * 2.1) % (Math.PI * 2);
+        }
+        sp.sparkOrb.rotation.y += dt * 14;
+        sp.sparkOrb.scale.setScalar(crackle > 0.2 ? 0.95 + crackle * 0.65 : 0.35);
 
         if (pp && pp.onFoot && playerShockCd <= 0 && Math.hypot(pp.x - sp.x, pp.z - sp.z) < sp.radius - 0.3) {
           playerShockCd = 1.65;

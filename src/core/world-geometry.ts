@@ -11,6 +11,76 @@ import {
   pickColonialTone
 } from '../assets/buildings/colonial-doors-windows';
 import {
+  buildColonialTunnelLabyrinth,
+  type TunnelLabyrinthSystem
+} from '../builders/ColonialTunnel2';
+import {
+  buildColonialBridge,
+  type BridgeCollider
+} from '../builders/ColonialBridge';
+import {
+  buildColonialSwampBridge
+} from '../builders/ColonialSwampBridge';
+import {
+  buildWarungMbahSari,
+  type WarungMbahSariResult
+} from '../builders/WarungMbahSari';
+import {
+  _shellOut,
+  _shellQuat,
+  _shellUp,
+  _shellZ,
+  addCuppedLeafSpray,
+  addCurvedBranchTube,
+  addRadiallyAnchoredSpray,
+  appendGeometry,
+  buildVolumetricCrownGeo,
+  createBirchCrownGeo,
+  createBirchTrunkGeo,
+  createBroadleafCrownGeo,
+  createCompactBushGeo,
+  createForkedTrunkGeo,
+  createGrassTuftGeo,
+  createPineCrownGeo,
+  createPineTrunkGeo,
+  createReusableHidingBush,
+  createReusableTree,
+  createShrubGeo,
+  createUmbrellaCrownGeo,
+  createUmbrellaTrunkGeo,
+  ensureRealisticBushPool,
+  ensureRealisticTreePool,
+  spawnRealisticBushField,
+  spawnRealisticTreeField,
+  spawnTreeFieldChunked,
+  updateTreeLodChunks
+} from '../assets/environment';
+
+export {
+  _shellOut,
+  _shellQuat,
+  _shellUp,
+  _shellZ,
+  addCuppedLeafSpray,
+  addCurvedBranchTube,
+  addRadiallyAnchoredSpray,
+  appendGeometry,
+  buildVolumetricCrownGeo,
+  createBirchCrownGeo,
+  createBirchTrunkGeo,
+  createBroadleafCrownGeo,
+  createCompactBushGeo,
+  createForkedTrunkGeo,
+  createGrassTuftGeo,
+  createPineCrownGeo,
+  createPineTrunkGeo,
+  createReusableHidingBush,
+  createReusableTree,
+  createShrubGeo,
+  createUmbrellaCrownGeo,
+  createUmbrellaTrunkGeo
+};
+import {
   buildVillagerVisual,
   createLurikClothTexture,
   createMbahFaceTexture,
@@ -216,10 +286,10 @@ export function buildRoadShoulderRibbon(framesList, isClosed) {
     for (let i = 0; i < n; i++) {
       const f = framesList[i % framesList.length];
       const hw = f.halfW;
-      const inDist = hw - 0.12;
+      const inDist = hw + 0.02;
       const outDist = hw + 6.4;
       const hideLeftCliff = side === -1 && f.cliffBlend > 0.05;
-      const inY = hideLeftCliff ? f.y - 0.65 : f.y + 0.015;
+      const inY = hideLeftCliff ? f.y - 0.65 : f.y - 0.028;
       const outY = hideLeftCliff ? f.y - 0.78 : f.y - 0.42;
       const b = i * 2;
       const ix = f.x + f.rx * side * inDist, iz = f.z + f.rz * side * inDist;
@@ -238,7 +308,7 @@ export function buildRoadShoulderRibbon(framesList, isClosed) {
       const f1 = framesList[(i + 1) % framesList.length];
       if (f0.isBridge && f1.isBridge) continue;
       if (f0.isSwampBridge && f1.isSwampBridge) continue;
-      if (f0.isBranch && f0.branchId === 4 && f0.u >= 0.35 && f0.u <= 0.55) continue;
+      if (f0.isBranch && f0.branchId === 4 && f0.u >= 0.354 && f0.u <= 0.546) continue;
       const a = i * 2, b = a + 1, c = (i + 1) * 2, d = c + 1;
       if (side > 0) idx.push(a, c, b, b, c, d);
       else idx.push(a, b, c, b, d, c);
@@ -283,6 +353,7 @@ export const branchRoadMat = roadMat.clone();
     }
     for (let i = 0; i < n - 1; i++) {
       if (bFrames[i].isSwampBridge && bFrames[i + 1].isSwampBridge) continue; // Swamp timber boardwalk replaces asphalt seamlessly!
+      if (br.id === 4 && bFrames[i].u >= 0.356 && bFrames[i].u <= 0.544) continue; // Handled underground by ColonialTunnel 2.5km labyrinth!
       for (let c = 0; c < 2; c++) {
         const a = i * 3 + c, b = a + 1, cIdx = (i + 1) * 3 + c, d = cIdx + 1;
         idx.push(a, b, cIdx, b, d, cIdx);
@@ -576,32 +647,40 @@ export const branchRoadMat = roadMat.clone();
   ]);
 }
 
-// Bridge (grouped for distance culling)
+// Bridge (1930s Dutch Colonial Riveted Steel Truss Bridge — reusable ColonialBridge module)
 export const bridgeGroup = new THREE.Group();
 worldGroup.add(bridgeGroup);
+const pendingBridgeColliders: BridgeCollider[] = [];
 {
-  const deckMat = new THREE.MeshStandardMaterial({ color: 0x4b525a, roughness: 0.72, metalness: 0.25 });
-  const pillarGeo = new THREE.CylinderGeometry(0.45, 0.55, 7, 10);
-  for (let i = 0; i < ROAD_SAMPLES; i += 4) {
+  // Extract contiguous bridge span frames from roadFrames
+  const bridgeSpanFrames = [];
+  for (let i = 0; i < ROAD_SAMPLES; i++) {
     const f = roadFrames[i];
-    if (!f.isBridge) continue;
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(10.2, 0.45, 9.0), deckMat);
-    deck.position.set(f.x, f.y - 0.24, f.z); deck.rotation.y = f.heading;
-    deck.receiveShadow = true; deck.castShadow = true;
-    bridgeGroup.add(deck);
-    for (const side of [-1, 1]) {
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.95, 9.0), woodFenceMat);
-      rail.position.set(f.x + f.rx * side * 4.85, f.y + 0.48, f.z + f.rz * side * 4.85);
-      rail.rotation.y = f.heading; rail.castShadow = true;
-      bridgeGroup.add(rail);
+    if (f.isBridge) {
+      bridgeSpanFrames.push({
+        x: f.x,
+        y: f.y,
+        z: f.z,
+        rx: f.rx,
+        rz: f.rz,
+        heading: f.heading
+      });
     }
-    if (i % 16 === 0) {
-      for (const side of [-1, 1]) {
-        const pil = new THREE.Mesh(pillarGeo, deckMat);
-        pil.position.set(f.x + f.rx * side * 3.8, f.y - 3.6, f.z + f.rz * side * 3.8);
-        bridgeGroup.add(pil);
+  }
+  if (bridgeSpanFrames.length >= 2) {
+    const bridgeRes = buildColonialBridge(THREE, {
+      frames: bridgeSpanFrames,
+      segmentLength: 20.0,
+      roadWidth: 7.50,
+      sidewalkWidth: 0.75,
+      trussHeight: 5.80,
+      waterY: LAKE_WATER_Y,
+      onRegisterCollider: (c) => pendingBridgeColliders.push(c),
+      onRegisterLight: (lx, ly, lz, hex, intensity, dist) => {
+        registerWarmLight(lx, ly, lz, hex, intensity, dist);
       }
-    }
+    });
+    bridgeGroup.add(bridgeRes.group);
   }
 }
 
@@ -631,33 +710,35 @@ worldGroup.add(tunnelGroup);
   swampMesh.receiveShadow = true;
   worldGroup.add(swampMesh);
 
-  // Rich Timber Causeway Boardwalk across Northern Swamp (BRANCH_SPECS[5], zero asphalt Z-fighting!)
-  const swampDeckMat = new THREE.MeshStandardMaterial({
-    map: rockTex.map, color: 0x6b4d32, roughness: 0.88
-  });
-  const sPilGeo = new THREE.CylinderGeometry(0.19, 0.23, 4.5, 6);
+  // 1924 Dutch Colonial Multi-Arch Brick & Wrought-Iron Swamp Bridge ("Brug van 1924")
   const sFrames = BRANCH_ROADS[5] ? BRANCH_ROADS[5].frames : [];
-  for (let i = 0; i < sFrames.length; i += 4) {
+  const swampBridgeFrames = [];
+  for (let i = 0; i < sFrames.length; i++) {
     const f = sFrames[i];
-    if (!f.isSwampBridge) continue;
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(9.4, 0.34, 8.8), swampDeckMat);
-    deck.position.set(f.x, f.y - 0.11, f.z); deck.rotation.y = f.heading;
-    deck.receiveShadow = true; swampGroup.add(deck);
-    for (const side of [-1, 1]) {
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.88, 8.8), woodFenceMat);
-      rail.position.set(f.x + f.rx * side * 4.55, f.y + 0.45, f.z + f.rz * side * 4.55);
-      rail.rotation.y = f.heading; swampGroup.add(rail);
-      if (i % 12 === 0) {
-        const pil = new THREE.Mesh(sPilGeo, woodFenceMat);
-        pil.position.set(f.x + f.rx * side * 4.05, f.y - 2.25, f.z + f.rz * side * 4.05);
-        swampGroup.add(pil);
+    if (f.isSwampBridge) {
+      swampBridgeFrames.push({
+        x: f.x,
+        y: f.y,
+        z: f.z,
+        rx: f.rx,
+        rz: f.rz,
+        heading: f.heading
+      });
+    }
+  }
+  if (swampBridgeFrames.length >= 2) {
+    const swampRes = buildColonialSwampBridge(THREE, {
+      frames: swampBridgeFrames,
+      targetArchSpan: 15.0,
+      roadWidth: 7.40,
+      curbWidth: 0.55,
+      waterY: SWAMP_WATER_Y,
+      onRegisterCollider: (c) => pendingBridgeColliders.push(c),
+      onRegisterLight: (lx, ly, lz, hex, intensity, dist) => {
+        registerWarmLight(lx, ly, lz, hex, intensity, dist);
       }
-    }
-    if (i % 24 === 0) {
-      const sLantern = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
-      sLantern.position.set(f.x + f.rx * 4.55, f.y + 1.15, f.z + f.rz * 4.55);
-      swampGroup.add(sLantern);
-    }
+    });
+    swampGroup.add(swampRes.group);
   }
 
   // Scatter natural floating lily pads & marsh reeds cleanly in shallow swamp water (away from road!)
@@ -701,150 +782,31 @@ worldGroup.add(tunnelGroup);
   spawnStaticSwamp(lilyGeo, lilyMat, lilyList);
   spawnStaticSwamp(reedGeo, reedMat, reedList);
 
-  // Continuous Open-Ended Spline Mountain Stone Tunnel on Eastern Highway (BRANCH_SPECS[4], u = 0.36..0.54)
+  // Kompleks Labirin Terowongan Kolonial 2,5 KM (4 Sektor) antara u = 0.36 dan u = 0.54 pada BRANCH_ROADS[4]
   const rawTunFrames = BRANCH_ROADS[4] ? BRANCH_ROADS[4].frames : [];
-  const tunRing = rawTunFrames.filter((f) => f.u >= 0.36 && f.u <= 0.54);
-  if (tunRing.length >= 2) {
-    const tunConcreteMat = new THREE.MeshStandardMaterial({
-      map: rockTex.map, normalMap: rockTex.normalMap, color: 0x3b4048, roughness: 0.88, side: THREE.DoubleSide
-    });
-    const tunRockCapMat = new THREE.MeshStandardMaterial({
-      map: rockTex.map, normalMap: rockTex.normalMap, color: 0x4a453e, roughness: 0.95, side: THREE.DoubleSide
-    });
-    const tunLampMat = new THREE.MeshBasicMaterial({ color: 0xffc164 });
-    const ANG_SEGS = 10;
-    const isMainPortalCut = (u: number, c: number) => {
-      if (c >= 8 && ((u >= 0.382 && u <= 0.398) || (u >= 0.420 && u <= 0.436))) return true; // Left bypass entry/exit
-      if (c <= 1 && (u >= 0.408 && u <= 0.424)) return true; // Right oil maintenance bay entry
-      if (c <= 1 && ((u >= 0.456 && u <= 0.472) || (u >= 0.496 && u <= 0.512))) return true; // Right bypass entry/exit
-      return false;
-    };
-    const isRockPortalCut = (u: number, c: number) => {
-      if (c >= 7 && u >= 0.380 && u <= 0.438) return true;
-      if (c <= 2 && ((u >= 0.406 && u <= 0.442) || (u >= 0.454 && u <= 0.514))) return true;
-      return false;
-    };
-    const buildSplineVault = (radX, radH, jaggedAmp, mat, cutMode = 'none') => {
-      const verts = [], uvs = [], indices = [];
-      const cols = ANG_SEGS + 1;
-      for (let r = 0; r < tunRing.length; r++) {
-        const f = tunRing[r];
-        const arcU = r * 0.25;
-        for (let c = 0; c <= ANG_SEGS; c++) {
-          const theta = (c / ANG_SEGS) * Math.PI;
-          const jg = jaggedAmp > 0 ? (fbm2D(r * 0.35 + c * 0.5, c * 0.7, 2) - 0.3) * jaggedAmp : 0;
-          const lat = Math.cos(theta) * (radX + jg);
-          const up = Math.sin(theta) * (radH + jg * 0.8) - 0.35;
-          verts.push(f.x + f.rx * lat, f.y + up, f.z + f.rz * lat);
-          uvs.push(c / ANG_SEGS * 3.0, arcU);
-        }
-      }
-      for (let r = 0; r < tunRing.length - 1; r++) {
-        const uMid = (tunRing[r].u + tunRing[r + 1].u) * 0.5;
-        for (let c = 0; c < ANG_SEGS; c++) {
-          if (cutMode === 'main' && isMainPortalCut(uMid, c)) continue;
-          if (cutMode === 'rock' && isRockPortalCut(uMid, c)) continue;
-          const a = r * cols + c, b = a + 1, d = (r + 1) * cols + c, e = d + 1;
-          indices.push(a, d, b, b, d, e);
-        }
-      }
-      const gVault = new THREE.BufferGeometry();
-      gVault.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
-      gVault.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-      gVault.setIndex(indices);
-      gVault.computeVertexNormals();
-      const mVault = new THREE.Mesh(gVault, mat);
-      mVault.receiveShadow = true;
-      tunnelGroup.add(mVault);
-    };
-    const buildBypassCorridor = (uStart: number, uEnd: number, latOffset: number, radX: number, radH: number, openMainSide: number) => {
-      const subRing = tunRing.filter((f) => f.u >= uStart && f.u <= uEnd);
-      if (subRing.length < 2) return;
-      const verts = [], uvs = [], indices = [];
-      const cols = ANG_SEGS + 1;
-      for (let r = 0; r < subRing.length; r++) {
-        const f = subRing[r];
-        for (let c = 0; c <= ANG_SEGS; c++) {
-          const theta = (c / ANG_SEGS) * Math.PI;
-          const lat = latOffset + Math.cos(theta) * radX;
-          const up = Math.sin(theta) * radH - 0.35;
-          verts.push(f.x + f.rx * lat, f.y + up, f.z + f.rz * lat);
-          uvs.push(c / ANG_SEGS * 2.0, r * 0.25);
-        }
-      }
-      for (let r = 0; r < subRing.length - 1; r++) {
-        const isCapPortion = (r < 5 || r > subRing.length - 7);
-        for (let c = 0; c < ANG_SEGS; c++) {
-          if (isCapPortion && ((openMainSide > 0 && c <= 2) || (openMainSide < 0 && c >= 7))) continue;
-          const a = r * cols + c, b = a + 1, d = (r + 1) * cols + c, e = d + 1;
-          indices.push(a, d, b, b, d, e);
-        }
-      }
-      const gSub = new THREE.BufferGeometry();
-      gSub.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
-      gSub.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-      gSub.setIndex(indices);
-      gSub.computeVertexNormals();
-      const mSub = new THREE.Mesh(gSub, tunConcreteMat);
-      mSub.receiveShadow = true;
-      tunnelGroup.add(mSub);
-      // Dark asphalt bed inside the service bypass corridor
-      for (let r = 0; r < subRing.length - 1; r += 2) {
-        const f = subRing[r];
-        const fNext = subRing[Math.min(subRing.length - 1, r + 2)];
-        const segLen = Math.hypot(fNext.x - f.x, fNext.z - f.z) + 1.8;
-        const bed = new THREE.Mesh(new THREE.BoxGeometry(radX * 2.05, 0.24, segLen), roadMat);
-        bed.position.set(f.x + f.rx * latOffset, f.y - 0.12, f.z + f.rz * latOffset);
-        bed.rotation.y = f.heading;
-        bed.receiveShadow = true;
-        tunnelGroup.add(bed);
-      }
-    };
-    buildSplineVault(5.35, 5.25, 0, tunConcreteMat, 'main');
-    buildSplineVault(13.8, 12.2, 3.6, tunRockCapMat, 'rock');
-    buildBypassCorridor(0.382, 0.436, -10.4, 5.2, 4.45, 1);
-    buildBypassCorridor(0.408, 0.440, 8.6, 3.6, 4.15, -1);
-    buildBypassCorridor(0.456, 0.512, 10.4, 5.2, 4.45, -1);
-
-    [tunRing[0], tunRing[tunRing.length - 1]].forEach((pf, pIdx) => {
-      for (const side of [-1, 1]) {
-        const pCol = new THREE.Mesh(new THREE.BoxGeometry(1.6, 5.8, 1.8), tunRockCapMat);
-        pCol.position.set(pf.x + pf.rx * side * 5.85, pf.y + 2.6, pf.z + pf.rz * side * 5.85);
-        pCol.rotation.y = pf.heading; tunnelGroup.add(pCol);
-      }
-      const pHead = new THREE.Mesh(new THREE.BoxGeometry(13.4, 1.8, 2.0), tunRockCapMat);
-      pHead.position.set(pf.x, pf.y + 5.75, pf.z); pHead.rotation.y = pf.heading; tunnelGroup.add(pHead);
-      const ptCan = document.createElement('canvas'); ptCan.width = 512; ptCan.height = 96;
-      const ptCtx = ptCan.getContext('2d');
-      ptCtx.fillStyle = '#0f172a'; ptCtx.fillRect(0, 0, 512, 96);
-      ptCtx.strokeStyle = '#f59e0b'; ptCtx.lineWidth = 6; ptCtx.strokeRect(5, 5, 502, 86);
-      ptCtx.fillStyle = '#fde047'; ptCtx.font = 'bold 30px sans-serif'; ptCtx.textAlign = 'center';
-      ptCtx.fillText('TEROWONGAN BATU TIMUR', 256, 44);
-      ptCtx.fillStyle = '#e2e8f0'; ptCtx.font = 'bold 17px sans-serif';
-      ptCtx.fillText('NYALAKAN LAMPU JAUH • JALUR LURUS', 256, 76);
-      const ptTex = new THREE.CanvasTexture(ptCan); ptTex.encoding = THREE.sRGBEncoding;
-      const ptSign = new THREE.Mesh(new THREE.BoxGeometry(6.8, 1.05, 0.14), new THREE.MeshBasicMaterial({ map: ptTex }));
-      ptSign.position.set(pf.x, pf.y + 5.25, pf.z);
-      ptSign.rotation.y = pf.heading + (pIdx === 1 ? Math.PI : 0);
-      tunnelGroup.add(ptSign);
-    });
-    const tunStripMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
-    for (let r = 2; r < tunRing.length - 2; r += 6) {
-      const lf = tunRing[r];
-      for (const side of [-1, 1]) {
-        const ref = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.22, 1.4), tunStripMat);
-        ref.position.set(lf.x + lf.rx * side * 5.05, lf.y + 1.05, lf.z + lf.rz * side * 5.05);
-        ref.rotation.y = lf.heading; tunnelGroup.add(ref);
-      }
-      if (r % 12 === 2) {
-        const bulb = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.16, 0.36), tunLampMat);
-        bulb.position.set(lf.x, lf.y + 4.78, lf.z); bulb.rotation.y = lf.heading;
-        tunnelGroup.add(bulb);
-        registerWarmLight(lf.x, lf.y + 4.45, lf.z, 0xffaa44, 1.25, 24);
-      }
+  const sampleBr4 = (uTarget: number) => {
+    let best = rawTunFrames[0];
+    let bestD = Infinity;
+    for (let i = 0; i < rawTunFrames.length; i++) {
+      const d = Math.abs(rawTunFrames[i].u - uTarget);
+      if (d < bestD) { bestD = d; best = rawTunFrames[i]; }
+    }
+    return best;
+  };
+  let tunnelSysLocal: TunnelLabyrinthSystem | null = null;
+  if (rawTunFrames.length >= 20) {
+    const pIn = sampleBr4(0.356);
+    const pOut = sampleBr4(0.544);
+    if (pIn && pOut) {
+      tunnelSysLocal = buildColonialTunnelLabyrinth(THREE, tunnelGroup, pIn, pOut, {
+        roadMat,
+        rockMat
+      });
     }
   }
+  RT.tunnelSys = tunnelSysLocal;
 }
+export const tunnelSys: TunnelLabyrinthSystem | null = RT.tunnelSys || null;
 
 // Terrain (Expanded 3100m x 3100m world!)
 let _terGridY: Float32Array | null = null;
@@ -863,7 +825,24 @@ let _terStep = 3100 / 300;
   const colors = new Float32Array(pos.count * 3);
   for (let i = 0; i < pos.count; i++) {
     const wx = pos.getX(i), wz = pos.getZ(i);
-    const hy = computeWorldTerrainHeight(wx, wz);
+    let hy = computeWorldTerrainHeight(wx, wz);
+    const nearRoad = queryNearestRoad(wx, wz);
+    if (nearRoad?.frame && !nearRoad.frame.isBridge && !nearRoad.frame.isSwampBridge) {
+      const rf = nearRoad.frame;
+      if (rf.isBranch && rf.branchId === 4 && rf.u >= 0.362 && rf.u <= 0.538) {
+        // Keep terrain raised cleanly as a wooded mountain ridge above the buried 2.5km tunnel!
+        if (nearRoad.dist < 65) {
+          const ridgeLift = Math.max(0, (1 - nearRoad.dist / 65)) * 11.5;
+          hy += ridgeLift;
+        }
+      } else if (nearRoad.dist < rf.halfW + _terStep * 1.15) {
+        const latSign = (wx - rf.x) * rf.rx + (wz - rf.z) * rf.rz;
+        const onUpperCliff = rf.cliffBlend > 0.1 && latSign < -(rf.halfW + 1.5);
+        if (!onUpperCliff) {
+          hy = Math.min(hy, rf.y - 0.44);
+        }
+      }
+    }
     pos.setY(i, hy);
     _terGridY[i] = hy;
   }
@@ -931,14 +910,48 @@ let _terStep = 3100 / 300;
     colors[i * 3 + 2] = Math.max(0.35, Math.min(1.18, b));
   }
   terGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  // Cut ONLY the terrain triangles right at Entry & Exit portal mouths so mountain terrain NEVER blocks tunnel arches!
+  const terIdxAttr = terGeo.getIndex();
+  if (terIdxAttr && tunnelSys) {
+    const ep = tunnelSys.entryPortal;
+    const xp = tunnelSys.exitPortal;
+    const fwdInX = -Math.sin(ep.heading), fwdInZ = -Math.cos(ep.heading);
+    const fwdOutX = -Math.sin(xp.heading), fwdOutZ = -Math.cos(xp.heading);
+    const epMouthX = ep.x + fwdInX * 15.0, epMouthZ = ep.z + fwdInZ * 15.0;
+    const xpMouthX = xp.x - fwdOutX * 15.0, xpMouthZ = xp.z - fwdOutZ * 15.0;
+    const rawIdx = terIdxAttr.array;
+    const keptIdx: number[] = [];
+    for (let ti = 0; ti < rawIdx.length; ti += 3) {
+      const i0 = rawIdx[ti], i1 = rawIdx[ti + 1], i2 = rawIdx[ti + 2];
+      const x0 = pos.getX(i0), z0 = pos.getZ(i0);
+      const x1 = pos.getX(i1), z1 = pos.getZ(i1);
+      const x2 = pos.getX(i2), z2 = pos.getZ(i2);
+      const cx = (x0 + x1 + x2) / 3;
+      const cz = (z0 + z1 + z2) / 3;
+      const triY = (pos.getY(i0) + pos.getY(i1) + pos.getY(i2)) / 3;
+      const nearEp = Math.hypot(cx - epMouthX, cz - epMouthZ) < 22.0;
+      const nearXp = Math.hypot(cx - xpMouthX, cz - xpMouthZ) < 22.0;
+      if (nearEp || nearXp) continue;
+      if (Math.hypot(cx - ep.x, cz - ep.z) < 42.0 || Math.hypot(cx - xp.x, cz - xp.z) < 42.0) {
+        const ev = tunnelSys.evaluatePoint(cx, cz, triY - 2.8, 1.2);
+        if (ev?.inTunnel && ev.distToCenter < ev.frame.halfW + 3.5 && triY > ev.floorY - 0.5 && triY < ev.floorY + ev.frame.height + 0.5) {
+          continue;
+        }
+      }
+      keptIdx.push(i0, i1, i2);
+    }
+    terGeo.setIndex(keptIdx);
+  }
   const terMesh = new THREE.Mesh(terGeo, terrainMat);
   terMesh.receiveShadow = true;
   worldGroup.add(terMesh);
 }
 
+export const gasStationGroups = [];
+
 /** Exact walkable/drivable floor height of any gas station apron + road-entry ramp. */
 export function sampleGasStationFloorY(wx: number, wz: number, refY: number | null = null): number | null {
-  if (typeof gasStationGroups === 'undefined' || gasStationGroups.length === 0) return null;
+  if (gasStationGroups.length === 0) return null;
   for (let i = 0; i < gasStationGroups.length; i++) {
     const gs = gasStationGroups[i];
     if (!gs || gs.floorY === undefined) continue;
@@ -960,25 +973,31 @@ export function sampleGasStationFloorY(wx: number, wz: number, refY: number | nu
   return null;
 }
 
-/** Exact visual surface height matching rendered terrain mesh triangles, SPBU slabs, and road/bridge/shoulder ribbons. */
+export function sampleTerrainMeshY(wx: number, wz: number): number {
+  if (!_terGridY) return computeWorldTerrainHeight(wx, wz);
+  const gx = (wx + _TER_HALF) / _terStep;
+  const gz = (wz + _TER_HALF) / _terStep;
+  const ix = Math.max(0, Math.min(_terGridSeg - 1, Math.floor(gx)));
+  const iz = Math.max(0, Math.min(_terGridSeg - 1, Math.floor(gz)));
+  const fx = Math.max(0, Math.min(1, gx - ix));
+  const fz = Math.max(0, Math.min(1, gz - iz));
+  const stride = _terGridSeg + 1;
+  const h00 = _terGridY[iz * stride + ix];
+  const h10 = _terGridY[iz * stride + ix + 1];
+  const h01 = _terGridY[(iz + 1) * stride + ix];
+  const h11 = _terGridY[(iz + 1) * stride + ix + 1];
+  return (fx + fz <= 1)
+    ? h00 + fx * (h10 - h00) + fz * (h01 - h00)
+    : h11 + (1 - fx) * (h01 - h11) + (1 - fz) * (h10 - h11);
+}
+
+/** Exact visual surface height matching rendered terrain mesh triangles, SPBU slabs, underground tunnel floors, and road/bridge/shoulder ribbons. */
 export function sampleVisualTerrainSurfaceY(wx: number, wz: number, refY: number | null = null): number {
-  let meshH = computeWorldTerrainHeight(wx, wz);
-  if (_terGridY) {
-    const gx = (wx + _TER_HALF) / _terStep;
-    const gz = (wz + _TER_HALF) / _terStep;
-    const ix = Math.max(0, Math.min(_terGridSeg - 1, Math.floor(gx)));
-    const iz = Math.max(0, Math.min(_terGridSeg - 1, Math.floor(gz)));
-    const fx = Math.max(0, Math.min(1, gx - ix));
-    const fz = Math.max(0, Math.min(1, gz - iz));
-    const stride = _terGridSeg + 1;
-    const h00 = _terGridY[iz * stride + ix];
-    const h10 = _terGridY[iz * stride + ix + 1];
-    const h01 = _terGridY[(iz + 1) * stride + ix];
-    const h11 = _terGridY[(iz + 1) * stride + ix + 1];
-    meshH = (fx + fz <= 1)
-      ? h00 + fx * (h10 - h00) + fz * (h01 - h00)
-      : h11 + (1 - fx) * (h01 - h11) + (1 - fz) * (h10 - h11);
+  if (tunnelSys && refY !== null) {
+    const ty = tunnelSys.sampleSurfaceY(wx, wz, refY);
+    if (ty !== null) return ty;
   }
+  let meshH = sampleTerrainMeshY(wx, wz);
   const gsFloorY = sampleGasStationFloorY(wx, wz, refY);
   if (gsFloorY !== null) meshH = Math.max(meshH, gsFloorY);
   const near = queryNearestRoad(wx, wz);
@@ -1065,460 +1084,8 @@ export function evalCliffSurface(f, cIdx) {
   worldGroup.add(cliffMesh);
 }
 
-// Procedural Multi-Branch Curved Trees & Organic Botanical Foliage (60 FPS!)
-export function appendGeometry(target, geom) {
-  const g = geom.index ? geom.toNonIndexed() : geom;
-  const p = g.attributes.position.array, n = g.attributes.normal.array, u = g.attributes.uv.array;
-  for (let i = 0; i < p.length; i++) target.pos.push(p[i]);
-  for (let i = 0; i < n.length; i++) target.norm.push(n[i]);
-  for (let i = 0; i < u.length; i++) target.uv.push(u[i]);
-}
-
-const _tubePrev = new THREE.Vector3();
-const _tubeTan = new THREE.Vector3();
-const _tubeUp = new THREE.Vector3(0, 1, 0);
-const _tubeSide = new THREE.Vector3();
-const _tubeBin = new THREE.Vector3();
-export function addCurvedBranchTube(buf, points, radii, rSegs = 6, uvScaleY = 0.35) {
-  const rings = points.length;
-  if (rings < 2) return;
-  const ringVerts = [];
-  let vCoord = 0;
-  for (let r = 0; r < rings; r++) {
-    const pt = points[r];
-    if (r === 0) _tubeTan.subVectors(points[1], pt);
-    else if (r === rings - 1) _tubeTan.subVectors(pt, points[r - 1]);
-    else _tubeTan.subVectors(points[r + 1], points[r - 1]);
-    if (r > 0) vCoord += pt.distanceTo(_tubePrev) * uvScaleY;
-    _tubePrev.copy(pt);
-    if (_tubeTan.lengthSq() < 1e-6) _tubeTan.set(0, 1, 0);
-    else _tubeTan.normalize();
-
-    if (Math.abs(_tubeTan.dot(_tubeUp)) > 0.94) _tubeSide.set(1, 0, 0).cross(_tubeTan).normalize();
-    else _tubeSide.copy(_tubeUp).cross(_tubeTan).normalize();
-    _tubeBin.copy(_tubeTan).cross(_tubeSide).normalize();
-
-    const rad = radii[r];
-    const row = [];
-    for (let s = 0; s <= rSegs; s++) {
-      const ang = (s / rSegs) * Math.PI * 2;
-      const ca = Math.cos(ang), sa = Math.sin(ang);
-      const flute = (r <= 1) ? (1.0 + 0.16 * Math.sin(ang * 4.0 + r * 0.6)) : 1.0;
-      const nx = _tubeSide.x * ca + _tubeBin.x * sa;
-      const ny = _tubeSide.y * ca + _tubeBin.y * sa;
-      const nz = _tubeSide.z * ca + _tubeBin.z * sa;
-      row.push({
-        x: pt.x + nx * rad * flute,
-        y: pt.y + ny * rad * flute,
-        z: pt.z + nz * rad * flute,
-        nx, ny, nz,
-        u: s / rSegs,
-        v: vCoord
-      });
-    }
-    ringVerts.push(row);
-  }
-  for (let r = 0; r < rings - 1; r++) {
-    const rowA = ringVerts[r], rowB = ringVerts[r + 1];
-    for (let s = 0; s < rSegs; s++) {
-      const a = rowA[s], b = rowA[s + 1], c = rowB[s], d = rowB[s + 1];
-      buf.pos.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
-      buf.norm.push(a.nx, a.ny, a.nz, b.nx, b.ny, b.nz, c.nx, c.ny, c.nz);
-      buf.uv.push(a.u, a.v, b.u, b.v, c.u, c.v);
-      buf.pos.push(b.x, b.y, b.z, d.x, d.y, d.z, c.x, c.y, c.z);
-      buf.norm.push(b.nx, b.ny, b.nz, d.nx, d.ny, d.nz, c.nx, c.ny, c.nz);
-      buf.uv.push(b.u, b.v, d.u, d.v, c.u, c.v);
-    }
-  }
-}
-
-export function createForkedTrunkGeo() {
-  const buf = { pos: [], norm: [], uv: [] };
-  // Organic curving trunk with deep root anchor (-0.78m) & buttress flare
-  addCurvedBranchTube(buf, [
-    new THREE.Vector3(0.02, -0.78, -0.02),
-    new THREE.Vector3(0.0, 0.45, 0.0),
-    new THREE.Vector3(0.11, 3.0, 0.03),
-    new THREE.Vector3(0.06, 6.2, 0.02)
-  ], [0.84, 0.56, 0.40, 0.25], 5, 0.42);
-
-  const boughs = [
-    { base: new THREE.Vector3(0.10, 4.5, 0.0),  mid: new THREE.Vector3(1.5, 6.6, 1.0),   tip: new THREE.Vector3(2.8, 8.7, 1.9),   r0: 0.23, r1: 0.14, r2: 0.07 },
-    { base: new THREE.Vector3(0.12, 4.9, -0.04),mid: new THREE.Vector3(-1.4, 7.0, 1.2),  tip: new THREE.Vector3(-2.6, 9.2, 2.0),  r0: 0.22, r1: 0.13, r2: 0.065 },
-    { base: new THREE.Vector3(0.08, 5.2, 0.0),  mid: new THREE.Vector3(-1.6, 7.2, -1.3), tip: new THREE.Vector3(-2.9, 9.6, -2.1), r0: 0.21, r1: 0.13, r2: 0.065 },
-    { base: new THREE.Vector3(0.06, 5.6, 0.02), mid: new THREE.Vector3(1.4, 7.8, -1.4),  tip: new THREE.Vector3(2.5, 10.1, -2.2), r0: 0.20, r1: 0.12, r2: 0.06 },
-    { base: new THREE.Vector3(0.06, 6.0, 0.02), mid: new THREE.Vector3(0.25, 9.0, 0.3),  tip: new THREE.Vector3(-0.2, 12.2, 0.2), r0: 0.19, r1: 0.12, r2: 0.055 }
-  ];
-  for (let i = 0; i < boughs.length; i++) {
-    const b = boughs[i];
-    addCurvedBranchTube(buf, [b.base, b.mid, b.tip], [b.r0, b.r1, b.r2], 4, 0.45);
-    const twigTip = new THREE.Vector3(
-      b.tip.x * 0.72 + (i % 2 === 0 ? 0.9 : -0.9),
-      b.tip.y + 1.85,
-      b.tip.z * 0.72 + (i % 2 === 0 ? -0.8 : 0.8)
-    );
-    addCurvedBranchTube(buf, [b.mid, twigTip], [b.r1 * 0.82, 0.045], 3, 0.50);
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(buf.pos, 3));
-  // Root-to-tip Ambient Occlusion vertex colors + upward normals for natural grounding & flashlight blend
-  const vertCount = buf.pos.length / 3;
-  const upNorm = new Float32Array(buf.norm.length);
-  const vCols = new Float32Array(vertCount * 3);
-  for (let vi = 0; vi < vertCount; vi++) {
-    const ni = vi * 3;
-    const py = buf.pos[ni + 1];
-    const hFrac = Math.max(0, Math.min(1, py / 0.85));
-    const ao = 0.28 + hFrac * 0.74;
-    vCols[ni] = ao * 0.94;
-    vCols[ni + 1] = ao * 1.04;
-    vCols[ni + 2] = ao * 0.82;
-    upNorm[ni] = 0;
-    upNorm[ni + 1] = 1;
-    upNorm[ni + 2] = 0;
-  }
-  geo.setAttribute('normal', new THREE.Float32BufferAttribute(upNorm, 3));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(vCols, 3));
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute(buf.uv, 2));
-  return geo;
-}
-
-// Volumetric 3D Chamfered & Arched Botanical Leaf Sprays (4 tris/wing — half the vertices, smooth curved silhouettes!)
-export const _shellZ = new THREE.Vector3(0, 0, 1);
-export const _shellUp = new THREE.Vector3(0, 1, 0);
-export const _shellOut = new THREE.Vector3();
-export const _shellQuat = new THREE.Quaternion();
-export function addCuppedLeafSpray(buf, cx, cy, cz, sz, rand, outX = 0, outY = 0.6, outZ = 1, aspect = 1.0, cupAmt = 0.24, crossed = true) {
-  const makeCard = (rotOffset, scaleMul, tiltPitch) => {
-    const w = sz * scaleMul, h = sz * aspect * scaleMul;
-    const card = new THREE.PlaneGeometry(w, h, 1, 2);
-    const sp = card.attributes.position;
-    for (let k = 0; k < sp.count; k++) {
-      let x = sp.getX(k), y = sp.getY(k);
-      const ny = y / (h * 0.5);
-      if (Math.abs(ny) > 0.5) x *= 0.78;
-      const archZ = (ny === 0 ? 0.14 : -0.18) * w * cupAmt * 2.2;
-      sp.setXYZ(k, x, y, archZ);
-    }
-    card.rotateX(tiltPitch);
-    card.rotateZ((rand() - 0.5) * 0.95);
-    if (rotOffset !== 0) card.rotateY(rotOffset);
-    _shellOut.set(outX + (rand() - 0.5) * 0.36, outY + (rand() - 0.5) * 0.32, outZ + (rand() - 0.5) * 0.36).normalize();
-    _shellQuat.setFromUnitVectors(_shellZ, _shellOut);
-    card.applyQuaternion(_shellQuat);
-    card.translate(cx, cy, cz);
-    card.computeVertexNormals();
-    appendGeometry(buf, card);
-  };
-  makeCard(0, 1.0, -0.14);
-  if (crossed) makeCard(Math.PI * 0.42, 0.88, 0.16);
-}
-
-// Anchors stem base (UV bottom) at (cx,cy,cz) while arching leafy branchlet outward along (outX,outY,outZ)
-export function addRadiallyAnchoredSpray(buf, cx, cy, cz, sz, rand, outX, outY, outZ, aspect = 1.05, droopAmt = 0.22, crossed = true) {
-  const makeWing = (rotSpin, scaleMul) => {
-    const w = sz * scaleMul, h = sz * aspect * scaleMul;
-    const card = new THREE.PlaneGeometry(w, h, 1, 2);
-    const sp = card.attributes.position;
-    for (let k = 0; k < sp.count; k++) {
-      let x = sp.getX(k), y = sp.getY(k);
-      const ny = y / (h * 0.5);
-      if (ny > 0.5) x *= 0.76;
-      else if (ny < -0.5) x *= 0.56;
-      const distNorm = (ny + 1.0) * 0.5;
-      const archZ = (Math.sin(distNorm * Math.PI) * 0.16 - Math.pow(distNorm, 2) * droopAmt) * w;
-      sp.setXYZ(k, x, y + h * 0.44, archZ);
-    }
-    if (rotSpin !== 0) card.rotateY(rotSpin);
-    _shellOut.set(outX + (rand() - 0.5) * 0.22, outY + (rand() - 0.5) * 0.16, outZ + (rand() - 0.5) * 0.22).normalize();
-    _shellQuat.setFromUnitVectors(_shellUp, _shellOut);
-    card.applyQuaternion(_shellQuat);
-    card.translate(cx, cy, cz);
-    card.computeVertexNormals();
-    appendGeometry(buf, card);
-  };
-  makeWing((rand() - 0.5) * 0.45, 1.0);
-  if (crossed) makeWing(Math.PI * 0.46 + (rand() - 0.5) * 0.3, 0.86);
-}
-
-// Smooths canopy normals & bakes natural 3D Ambient Occlusion so foliage blends smoothly with zero harsh card seams
-export function buildVolumetricCrownGeo(buf, cx, cy, cz, radX, radY, upBias = 0.28, aoMin = 0.42, sphereBlend = 0.86) {
-  const pos = buf.pos, norm = buf.norm;
-  const vCount = pos.length / 3;
-  const colors = new Float32Array(vCount * 3);
-  const keepBlend = 1.0 - sphereBlend;
-  for (let i = 0; i < vCount; i++) {
-    const i3 = i * 3;
-    const dx = (pos[i3] - cx) / radX;
-    const dy = (pos[i3 + 1] - cy) / radY;
-    const dz = (pos[i3 + 2] - cz) / radX;
-    let snx = dx, sny = dy * 0.85 + upBias, snz = dz;
-    const sLen = Math.hypot(snx, sny, snz) || 1;
-    snx /= sLen; sny /= sLen; snz /= sLen;
-
-    let nx = snx * sphereBlend + norm[i3] * keepBlend;
-    let ny = sny * sphereBlend + norm[i3 + 1] * keepBlend;
-    let nz = snz * sphereBlend + norm[i3 + 2] * keepBlend;
-    const nLen = Math.hypot(nx, ny, nz) || 1;
-    norm[i3] = nx / nLen; norm[i3 + 1] = ny / nLen; norm[i3 + 2] = nz / nLen;
-
-    const distN = Math.min(1.18, Math.hypot(dx, dy, dz));
-    const hN = Math.max(0, Math.min(1, (dy + 0.85) * 0.56));
-    const ao = Math.max(aoMin, Math.min(1.05, aoMin + distN * (1 - aoMin) * 0.58 + hN * 0.30));
-    colors[i3] = ao * 0.96;
-    colors[i3 + 1] = ao;
-    colors[i3 + 2] = ao * 0.93;
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('normal', new THREE.Float32BufferAttribute(norm, 3));
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute(buf.uv, 2));
-  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  return geo;
-}
-
-export function createBroadleafCrownGeo() {
-  const buf = { pos: [], norm: [], uv: [] };
-  const rand = mulberry32(4242);
-  // 5 asymmetric botanical sub-canopy lobes aligned directly around the bough tips of createForkedTrunkGeo()
-  const lobes = [
-    { x: 2.5,  y: 9.4,  z: 1.7,  rad: 2.35, sprays: RT.isMobileDevice ? 3 : 4 },
-    { x: -2.4, y: 9.9,  z: 1.8,  rad: 2.25, sprays: RT.isMobileDevice ? 3 : 4 },
-    { x: -2.6, y: 10.3, z: -1.9, rad: 2.30, sprays: RT.isMobileDevice ? 3 : 4 },
-    { x: 2.3,  y: 10.8, z: -2.0, rad: 2.20, sprays: RT.isMobileDevice ? 3 : 4 },
-    { x: -0.1, y: 12.6, z: 0.1,  rad: 2.75, sprays: RT.isMobileDevice ? 4 : 5 }
-  ];
-  for (const lb of lobes) {
-    for (let i = 0; i < lb.sprays; i++) {
-      const ang = (i / lb.sprays) * Math.PI * 2 + rand() * 0.7;
-      const elev = (i === 0 ? 0.75 : (0.15 + rand() * 0.55));
-      const dx = Math.cos(ang), dz = Math.sin(ang);
-      const r = i === 0 ? 0.25 : (0.35 + rand() * 0.75);
-      const px = lb.x + dx * r * 0.8;
-      const py = lb.y + (elev - 0.35) * lb.rad * 0.55;
-      const pz = lb.z + dz * r * 0.8;
-      const sz = 2.2 + rand() * 0.95;
-      addRadiallyAnchoredSpray(buf, px, py, pz, sz, rand, dx, 0.38 + elev * 0.55, dz, 1.02, 0.20, i < 3);
-    }
-  }
-  return buildVolumetricCrownGeo(buf, 0, 10.6, 0, 4.9, 3.8, 0.32, 0.42, 0.86);
-}
-
-export function createPineTrunkGeo() {
-  const buf = { pos: [], norm: [], uv: [] };
-  addCurvedBranchTube(buf, [
-    new THREE.Vector3(0, -0.78, 0),
-    new THREE.Vector3(0.02, 0.45, 0.01),
-    new THREE.Vector3(0.14, 6.2, -0.05),
-    new THREE.Vector3(-0.06, 12.5, 0.05),
-    new THREE.Vector3(-0.02, 17.5, 0.0)
-  ], [0.76, 0.48, 0.32, 0.18, 0.06], 5, 0.38);
-
-  for (let b = 0; b < 7; b++) {
-    const by = 4.4 + b * 1.55;
-    const ang = b * 2.39996 + 0.4;
-    const len = Math.max(0.85, 2.75 - b * 0.26);
-    const dx = Math.cos(ang), dz = Math.sin(ang);
-    addCurvedBranchTube(buf, [
-      new THREE.Vector3(0, by, 0),
-      new THREE.Vector3(dx * len * 0.55, by + 0.12, dz * len * 0.55),
-      new THREE.Vector3(dx * len, by - 0.10, dz * len)
-    ], [0.092 - b * 0.005, 0.052, 0.022], 3, 0.5);
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(buf.pos, 3));
-  // Root-to-tip Ambient Occlusion vertex colors + upward normals for natural grounding & flashlight blend
-  const vertCount = buf.pos.length / 3;
-  const upNorm = new Float32Array(buf.norm.length);
-  const vCols = new Float32Array(vertCount * 3);
-  for (let vi = 0; vi < vertCount; vi++) {
-    const ni = vi * 3;
-    const py = buf.pos[ni + 1];
-    const hFrac = Math.max(0, Math.min(1, py / 0.85));
-    const ao = 0.28 + hFrac * 0.74;
-    vCols[ni] = ao * 0.94;
-    vCols[ni + 1] = ao * 1.04;
-    vCols[ni + 2] = ao * 0.82;
-    upNorm[ni] = 0;
-    upNorm[ni + 1] = 1;
-    upNorm[ni + 2] = 0;
-  }
-  geo.setAttribute('normal', new THREE.Float32BufferAttribute(upNorm, 3));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(vCols, 3));
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute(buf.uv, 2));
-  return geo;
-}
-
-export function createPineCrownGeo() {
-  const buf = { pos: [], norm: [], uv: [] };
-  const rand = mulberry32(808);
-  // 7 crisp spiraled drooping pine tiers (~176 tris total instead of 584!)
-  const tiers = [
-    { y: 4.5,  count: 4, sz: 3.10, dy: -0.02 },
-    { y: 6.4,  count: 4, sz: 2.85, dy: 0.04 },
-    { y: 8.3,  count: 4, sz: 2.55, dy: 0.10 },
-    { y: 10.2, count: 4, sz: 2.25, dy: 0.16 },
-    { y: 12.1, count: 3, sz: 1.95, dy: 0.24 },
-    { y: 14.0, count: 3, sz: 1.65, dy: 0.34 },
-    { y: 15.8, count: 3, sz: 1.32, dy: 0.52 }
-  ];
-  for (let ti = 0; ti < tiers.length; ti++) {
-    const tier = tiers[ti];
-    const bCount = RT.isMobileDevice && ti < 4 ? tier.count - 1 : tier.count;
-    for (let b = 0; b < bCount; b++) {
-      const ang = (b / bCount) * Math.PI * 2 + ti * 0.78 + (rand() - 0.5) * 0.28;
-      const dx = Math.sin(ang), dz = Math.cos(ang);
-      addRadiallyAnchoredSpray(buf, dx * 0.20, tier.y + (rand() - 0.5) * 0.24, dz * 0.20, tier.sz * 0.94, rand, dx, tier.dy + (rand() - 0.5) * 0.08, dz, 1.08, 0.24, ti < 4);
-    }
-  }
-  addRadiallyAnchoredSpray(buf, 0, 16.8, 0, 1.25, rand, 0.08, 1.0, 0.08, 1.35, 0.08, true);
-  return buildVolumetricCrownGeo(buf, 0, 10.6, 0, 3.6, 7.2, 0.24, 0.40, 0.85);
-}
-
-export function createBirchTrunkGeo() {
-  const buf = { pos: [], norm: [], uv: [] };
-  addCurvedBranchTube(buf, [
-    new THREE.Vector3(0, -0.78, 0),
-    new THREE.Vector3(0.02, 0.45, 0.02),
-    new THREE.Vector3(0.18, 4.4, -0.05),
-    new THREE.Vector3(-0.10, 9.2, 0.10),
-    new THREE.Vector3(0.10, 13.4, -0.04)
-  ], [0.54, 0.34, 0.24, 0.16, 0.075], 5, 0.44);
-
-  addCurvedBranchTube(buf, [
-    new THREE.Vector3(0.14, 4.6, -0.03),
-    new THREE.Vector3(0.75, 8.0, -0.45),
-    new THREE.Vector3(1.15, 11.8, -0.65)
-  ], [0.16, 0.10, 0.045], 4, 0.46);
-
-  for (let b = 0; b < 3; b++) {
-    const ang = b * 2.1 + 0.5;
-    const dx = Math.cos(ang), dz = Math.sin(ang);
-    const by = 7.8 + b * 1.25;
-    addCurvedBranchTube(buf, [
-      new THREE.Vector3(0.0, by, 0.0),
-      new THREE.Vector3(dx * 1.45, by + 2.2, dz * 1.45)
-    ], [0.085, 0.025], 3, 0.50);
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(buf.pos, 3));
-  // Root-to-tip Ambient Occlusion vertex colors + upward normals for natural grounding & flashlight blend
-  const vertCount = buf.pos.length / 3;
-  const upNorm = new Float32Array(buf.norm.length);
-  const vCols = new Float32Array(vertCount * 3);
-  for (let vi = 0; vi < vertCount; vi++) {
-    const ni = vi * 3;
-    const py = buf.pos[ni + 1];
-    const hFrac = Math.max(0, Math.min(1, py / 0.85));
-    const ao = 0.28 + hFrac * 0.74;
-    vCols[ni] = ao * 0.94;
-    vCols[ni + 1] = ao * 1.04;
-    vCols[ni + 2] = ao * 0.82;
-    upNorm[ni] = 0;
-    upNorm[ni + 1] = 1;
-    upNorm[ni + 2] = 0;
-  }
-  geo.setAttribute('normal', new THREE.Float32BufferAttribute(upNorm, 3));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(vCols, 3));
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute(buf.uv, 2));
-  return geo;
-}
-
-export function createBirchCrownGeo() {
-  const buf = { pos: [], norm: [], uv: [] };
-  const rand = mulberry32(6161);
-  const count = RT.isMobileDevice ? 13 : 16;
-  for (let i = 0; i < count; i++) {
-    const hNorm = (i + 0.4) / count;
-    const env = Math.sin(hNorm * Math.PI);
-    const r = (0.25 + rand() * 0.75) * (0.45 + env * 1.25);
-    const ang = i * 2.39996 + rand() * 0.5;
-    const dx = Math.cos(ang), dz = Math.sin(ang);
-    const py = 7.4 + hNorm * 7.8;
-    const sz = 1.65 + env * 0.75 + rand() * 0.45;
-    addRadiallyAnchoredSpray(buf, dx * r * 0.55, py, dz * r * 0.55, sz, rand, dx, 0.42 + (1 - hNorm) * 0.15, dz, 1.05, 0.22, i < count - 5);
-  }
-  return buildVolumetricCrownGeo(buf, 0, 11.6, 0, 2.8, 4.6, 0.28, 0.44, 0.86);
-}
-
-export function createUmbrellaTrunkGeo() {
-  const buf = { pos: [], norm: [], uv: [] };
-  addCurvedBranchTube(buf, [
-    new THREE.Vector3(0, -0.78, 0),
-    new THREE.Vector3(0.05, 0.5, 0.02),
-    new THREE.Vector3(0.28, 3.2, -0.06),
-    new THREE.Vector3(0.18, 6.2, 0.04)
-  ], [0.76, 0.52, 0.40, 0.29], 5, 0.42);
-
-  for (let b = 0; b < 5; b++) {
-    const ang = b * (Math.PI * 2 / 5) + 0.35;
-    const dx = Math.cos(ang), dz = Math.sin(ang);
-    const p0 = new THREE.Vector3(0.18, 5.7 + (b % 2) * 0.4, 0.04);
-    const p1 = new THREE.Vector3(dx * 2.1, 8.2, dz * 2.1);
-    const p2 = new THREE.Vector3(dx * 3.9, 10.2, dz * 3.9);
-    addCurvedBranchTube(buf, [p0, p1, p2], [0.20, 0.13, 0.06], 4, 0.45);
-    const sideAng = ang + (b % 2 === 0 ? 0.52 : -0.52);
-    addCurvedBranchTube(buf, [
-      p1,
-      new THREE.Vector3(Math.cos(sideAng) * 3.4, 10.6, Math.sin(sideAng) * 3.4)
-    ], [0.11, 0.045], 3, 0.50);
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(buf.pos, 3));
-  // Root-to-tip Ambient Occlusion vertex colors + upward normals for natural grounding & flashlight blend
-  const vertCount = buf.pos.length / 3;
-  const upNorm = new Float32Array(buf.norm.length);
-  const vCols = new Float32Array(vertCount * 3);
-  for (let vi = 0; vi < vertCount; vi++) {
-    const ni = vi * 3;
-    const py = buf.pos[ni + 1];
-    const hFrac = Math.max(0, Math.min(1, py / 0.85));
-    const ao = 0.28 + hFrac * 0.74;
-    vCols[ni] = ao * 0.94;
-    vCols[ni + 1] = ao * 1.04;
-    vCols[ni + 2] = ao * 0.82;
-    upNorm[ni] = 0;
-    upNorm[ni + 1] = 1;
-    upNorm[ni + 2] = 0;
-  }
-  geo.setAttribute('normal', new THREE.Float32BufferAttribute(upNorm, 3));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(vCols, 3));
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute(buf.uv, 2));
-  return geo;
-}
-
-export function createUmbrellaCrownGeo() {
-  const buf = { pos: [], norm: [], uv: [] };
-  const rand = mulberry32(9393);
-  const count = RT.isMobileDevice ? 14 : 18;
-  for (let i = 0; i < count; i++) {
-    const rNorm = Math.sqrt((i + 0.4) / count);
-    const r = rNorm * 4.2;
-    const ang = i * 2.39996 + rand() * 0.4;
-    const dx = Math.cos(ang), dz = Math.sin(ang);
-    const domeY = 12.6 - rNorm * rNorm * 2.3 + (rand() - 0.5) * 0.7;
-    const sz = 2.25 + (1 - rNorm * 0.25) * 0.90 + rand() * 0.45;
-    addRadiallyAnchoredSpray(buf, dx * r * 0.68, domeY - 0.35, dz * r * 0.68, sz, rand, dx * 0.72, 0.65 - rNorm * 0.25, dz * 0.72, 0.96, 0.24, true);
-  }
-  return buildVolumetricCrownGeo(buf, 0, 11.3, 0, 5.4, 2.7, 0.36, 0.42, 0.86);
-}
-
-export function createShrubGeo() {
-  const buf = { pos: [], norm: [], uv: [] };
-  const rand = mulberry32(3131);
-  const count = RT.isMobileDevice ? 7 : 9;
-  for (let i = 0; i < count; i++) {
-    const isTop = i < 1;
-    const ang = (i / Math.max(1, count - 1)) * Math.PI * 2 + rand() * 0.5;
-    const dx = isTop ? 0.08 : Math.cos(ang);
-    const dz = isTop ? 0.08 : Math.sin(ang);
-    const elev = isTop ? 0.94 : (i % 2 === 0 ? 0.36 : 0.64);
-    const sz = isTop ? 1.25 : (1.16 + rand() * 0.38);
-    addRadiallyAnchoredSpray(buf, dx * 0.14, 0.08 + elev * 0.18, dz * 0.14, sz, rand, dx, elev, dz, 1.02, 0.22, i < 3);
-  }
-  return buildVolumetricCrownGeo(buf, 0, 0.62, 0, 1.25, 0.98, 0.35, 0.44, 0.86);
-}
-
+// Procedural Multi-Branch Curved Trees & Organic Botanical Foliage are now
+// standalone reusable components in src/assets/environment/ (60 FPS!)
 export function createBoulderGeo(seedVal = 17, flatRatio = 0.68) {
   const geo = new THREE.IcosahedronGeometry(1.0, 1);
   const pos = geo.attributes.position;
@@ -1535,77 +1102,17 @@ export function createBoulderGeo(seedVal = 17, flatRatio = 0.68) {
   return geo;
 }
 
-export function createGrassTuftGeo() {
-  const buf = { pos: [], norm: [], uv: [] };
-  const rand = mulberry32(712);
-  // 4 radially leaning curved grass tufts (16 tris total!)
-  for (let i = 0; i < 4; i++) {
-    const ang = (i / 4) * Math.PI * 2 + (rand() - 0.5) * 0.35;
-    const h = 0.72 + rand() * 0.24;
-    const w = 0.80 + rand() * 0.22;
-    const g = new THREE.PlaneGeometry(w, h, 1, 2);
-    const sp = g.attributes.position;
-    for (let k = 0; k < sp.count; k++) {
-      let x = sp.getX(k), y = sp.getY(k);
-      const dist = (y / h) + 0.5;
-      x *= 1.0 - dist * 0.28;
-      const lean = dist * dist * 0.24;
-      sp.setXYZ(k, x, y + h * 0.42, lean);
-    }
-    g.rotateY(ang);
-    g.computeVertexNormals();
-    appendGeometry(buf, g);
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(buf.pos, 3));
-  // Root-to-tip Ambient Occlusion vertex colors + upward normals for natural grounding & flashlight blend
-  const vertCount = buf.pos.length / 3;
-  const upNorm = new Float32Array(buf.norm.length);
-  const vCols = new Float32Array(vertCount * 3);
-  for (let vi = 0; vi < vertCount; vi++) {
-    const ni = vi * 3;
-    const py = buf.pos[ni + 1];
-    const hFrac = Math.max(0, Math.min(1, py / 0.85));
-    const ao = 0.28 + hFrac * 0.74;
-    vCols[ni] = ao * 0.94;
-    vCols[ni + 1] = ao * 1.04;
-    vCols[ni + 2] = ao * 0.82;
-    upNorm[ni] = 0;
-    upNorm[ni + 1] = 1;
-    upNorm[ni + 2] = 0;
-  }
-  geo.setAttribute('normal', new THREE.Float32BufferAttribute(upNorm, 3));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(vCols, 3));
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute(buf.uv, 2));
-  return geo;
-}
-
 export const forkedTrunkGeo = createForkedTrunkGeo();
-export const broadleafCrownGeo = createBroadleafCrownGeo();
+export const broadleafCrownGeo = createBroadleafCrownGeo(RT.isMobileDevice);
 export const pineTrunkGeo = createPineTrunkGeo();
-export const pineCrownGeo = createPineCrownGeo();
+export const pineCrownGeo = createPineCrownGeo(RT.isMobileDevice);
 export const birchTrunkGeo = createBirchTrunkGeo();
-export const birchCrownGeo = createBirchCrownGeo();
+export const birchCrownGeo = createBirchCrownGeo(RT.isMobileDevice);
 export const umbrellaTrunkGeo = createUmbrellaTrunkGeo();
-export const umbrellaCrownGeo = createUmbrellaCrownGeo();
-export function createCompactBushGeo() {
-  const buf = { pos: [], norm: [], uv: [] };
-  const rand = mulberry32(4177);
-  const count = RT.isMobileDevice ? 6 : 8;
-  for (let i = 0; i < count; i++) {
-    const isTop = i < 1;
-    const ang = (i / Math.max(1, count - 1)) * Math.PI * 2 + rand() * 0.55;
-    const dx = isTop ? 0.06 : Math.cos(ang);
-    const dz = isTop ? 0.06 : Math.sin(ang);
-    const elev = isTop ? 0.92 : (i % 2 === 0 ? 0.34 : 0.62);
-    const sz = isTop ? 0.72 : (0.66 + rand() * 0.22);
-    addRadiallyAnchoredSpray(buf, dx * 0.09, 0.04 + elev * 0.12, dz * 0.09, sz, rand, dx, elev, dz, 1.02, 0.22, i < 3);
-  }
-  return buildVolumetricCrownGeo(buf, 0, 0.42, 0, 0.72, 0.58, 0.35, 0.46, 0.86);
-}
+export const umbrellaCrownGeo = createUmbrellaCrownGeo(RT.isMobileDevice);
 
-export const shrubGeo = createShrubGeo();
-export const compactBushGeo = createCompactBushGeo();
+export const shrubGeo = createShrubGeo(RT.isMobileDevice);
+export const compactBushGeo = createCompactBushGeo(RT.isMobileDevice);
 export const boulderGeoA = createBoulderGeo(17, 0.72);
 export const boulderGeoB = createBoulderGeo(53, 0.56);
 export const grassTuftGeo = createGrassTuftGeo();
@@ -1668,14 +1175,16 @@ export function updateSectorVisibility(viewX, viewZ, curSector, visRadiusOverrid
   const glbActive = !!(RT.useGlbTrees && glbTreeReady);
   const qMode = RT.qualityMode;
   const defaultDist = qMode === 'low'
-    ? 88
+    ? 92
     : (qMode === 'medium'
-      ? 118
-      : (qMode === 'high' ? (glbActive ? 132 : 135) : (glbActive ? 160 : 155)));
+      ? 124
+      : (qMode === 'high' ? (glbActive ? 132 : 146) : (glbActive ? 160 : 168)));
   const visDist = visRadiusOverride !== null ? visRadiusOverride : defaultDist;
   const visDistSq = visDist * visDist;
-  const bgDist = qMode === 'low' ? 54 : 82;
+  const bgDist = qMode === 'low' ? 74 : (qMode === 'medium' ? 108 : 138);
   const bgDistSq = bgDist * bgDist;
+  const nearTreeDist = (RT.isMobileDevice || qMode === 'low') ? 46 : (qMode === 'medium' ? 62 : 76);
+  updateTreeLodChunks(viewX, viewZ, nearTreeDist, visDist);
   for (let s = 0; s < TOTAL_SECTORS; s++) {
     let show = false;
     let distSq = 1e12;
@@ -1763,6 +1272,8 @@ for (let s = 0; s < TOTAL_SECTORS; s++) {
     pineShadow: [], pineBg: [],
     birchShadow: [], birchBg: [],
     umbrellaShadow: [], umbrellaBg: [],
+    cypressShadow: [], cypressBg: [],
+    gnarledShadow: [], gnarledBg: [],
     shrub: [], rockShadow: [], rockBg: [],
     grass: [], fence: [], rail: []
   });
@@ -1802,24 +1313,24 @@ export const propRand = mulberry32(202612);
 export const isInsideLake = (px, pz) => Math.hypot((px - LAKE_CENTER_X) / 1.25, pz - LAKE_CENTER_Z) < 126;
 export const isInsideSwamp = (px, pz) => Math.hypot((px - SWAMP_CENTER_X) / 1.45, pz - SWAMP_CENTER_Z) < 158;
 
-export const isInTunnelClearance = (near) => near.frame && near.frame.isBranch && near.frame.branchId === 4 && near.frame.u >= 0.33 && near.frame.u <= 0.57 && near.dist < 22.0;
+export const isInTunnelClearance = (near) => near.frame && near.frame.isBranch && near.frame.branchId === 4 && ((near.frame.u >= 0.34 && near.frame.u <= 0.376) || (near.frame.u >= 0.524 && near.frame.u <= 0.56)) && near.dist < 16.0;
 
 export const tryAddTree = (shadowList, bgList, px, pz, sc, addObs = true, minRoadDist = 6.9) => {
   if (isInsideLake(px, pz) || isNearWarungArea(px, pz) || isNearExploreZone(px, pz)) return;
   const near = queryNearestRoad(px, pz);
-  if (!near.frame || near.dist < Math.max(minRoadDist, near.frame.halfW + 2.8)) return;
+  if (!near.frame || near.dist < Math.max(minRoadDist, near.frame.halfW + 3.2)) return;
   if (near.frame.isBridge && near.dist < 15) return;
   if (isInTunnelClearance(near)) return;
-  const h0 = computeWorldTerrainHeight(px, pz);
+  const h0 = sampleTerrainMeshY(px, pz);
   const minH = Math.min(
     h0,
-    computeWorldTerrainHeight(px - 0.45, pz),
-    computeWorldTerrainHeight(px + 0.45, pz),
-    computeWorldTerrainHeight(px, pz - 0.45),
-    computeWorldTerrainHeight(px, pz + 0.45)
+    sampleTerrainMeshY(px - 0.65, pz),
+    sampleTerrainMeshY(px + 0.65, pz),
+    sampleTerrainMeshY(px, pz - 0.65),
+    sampleTerrainMeshY(px, pz + 0.65)
   );
-  // Sink trunk base slightly on steeper slopes; underground root skirt finishes sealing the contact
-  const py = Math.max(h0 - 0.34, minH * 0.45 + h0 * 0.55) - 0.18;
+  // Sink trunk base onto the lowest corner of the actual rendered terrain triangle (prevents hillside floating!)
+  const py = minH - 0.16;
   if (isInsideSwamp(px, pz) && (near.dist < 12.5 || py < SWAMP_WATER_Y + 0.08)) return;
   const item = {
     x: px, y: py, z: pz, groundY: h0,
@@ -1839,27 +1350,42 @@ export const tryAddTree = (shadowList, bgList, px, pz, sc, addObs = true, minRoa
 
 export const addMixedTree = (b, px, pz, sc, wOak, wPine, wBirch, wUmb, addObs = true, minRoadDist = 6.9) => {
   const r = propRand();
-  if (r < wOak) tryAddTree(b.oakShadow, b.oakBg, px, pz, sc, addObs, minRoadDist);
-  else if (r < wOak + wPine) tryAddTree(b.pineShadow, b.pineBg, px, pz, sc * 1.02, addObs, minRoadDist);
-  else if (r < wOak + wPine + wBirch) tryAddTree(b.birchShadow, b.birchBg, px, pz, sc * 1.05, addObs, minRoadDist);
-  else tryAddTree(b.umbrellaShadow, b.umbrellaBg, px, pz, sc * 1.04, addObs, minRoadDist);
+  if (wPine >= 0.9) {
+    // Zona konifer pegunungan: perpaduan pinus tinggi & cemara runcing (cypress)
+    if (r < 0.72) tryAddTree(b.pineShadow, b.pineBg, px, pz, sc * 1.02, addObs, minRoadDist);
+    else tryAddTree(b.cypressShadow, b.cypressBg, px, pz, sc * 1.04, addObs, minRoadDist);
+    return;
+  }
+  // Hutan campuran 5 jenis pohon: oak, birch perak, payung tropis, pohon tua bengkok (gnarled), & cemara (cypress)
+  const wOakAdj = wOak * 0.74;
+  const wPineAdj = wPine * 0.72;
+  const wBirchAdj = wBirch * 0.78;
+  const wUmbAdj = wUmb * 0.80;
+  const rem = Math.max(0.18, 1.0 - (wOakAdj + wPineAdj + wBirchAdj + wUmbAdj));
+  const wGnarled = rem * 0.56;
+  if (r < wOakAdj) tryAddTree(b.oakShadow, b.oakBg, px, pz, sc, addObs, minRoadDist);
+  else if (r < wOakAdj + wPineAdj) tryAddTree(b.pineShadow, b.pineBg, px, pz, sc * 1.02, addObs, minRoadDist);
+  else if (r < wOakAdj + wPineAdj + wBirchAdj) tryAddTree(b.birchShadow, b.birchBg, px, pz, sc * 1.05, addObs, minRoadDist);
+  else if (r < wOakAdj + wPineAdj + wBirchAdj + wUmbAdj) tryAddTree(b.umbrellaShadow, b.umbrellaBg, px, pz, sc * 1.04, addObs, minRoadDist);
+  else if (r < wOakAdj + wPineAdj + wBirchAdj + wUmbAdj + wGnarled) tryAddTree(b.gnarledShadow, b.gnarledBg, px, pz, sc * 0.98, addObs, minRoadDist);
+  else tryAddTree(b.cypressShadow, b.cypressBg, px, pz, sc * 1.05, addObs, minRoadDist);
 };
 
 export const addShrub = (b, px, pz, sc) => {
   if (isInsideLake(px, pz) || isInsideSwamp(px, pz) || isNearWarungArea(px, pz) || isNearExploreZone(px, pz)) return;
   const near = queryNearestRoad(px, pz);
-  if (near.dist < 6.2 || isInTunnelClearance(near)) return;
-  if (near.frame && near.frame.isBridge && near.dist < 14) return;
-  const h0 = computeWorldTerrainHeight(px, pz);
+  if (!near.frame || near.dist < Math.max(6.4, near.frame.halfW + 2.4) || isInTunnelClearance(near)) return;
+  if (near.frame.isBridge && near.dist < 14) return;
+  const h0 = sampleTerrainMeshY(px, pz);
   const minH = Math.min(
     h0,
-    computeWorldTerrainHeight(px - 0.65, pz),
-    computeWorldTerrainHeight(px + 0.65, pz),
-    computeWorldTerrainHeight(px, pz - 0.65),
-    computeWorldTerrainHeight(px, pz + 0.65)
+    sampleTerrainMeshY(px - 0.58, pz),
+    sampleTerrainMeshY(px + 0.58, pz),
+    sampleTerrainMeshY(px, pz - 0.58),
+    sampleTerrainMeshY(px, pz + 0.58)
   );
-  // Clamp sink below center so shrubs stay visible atop grassy mounds without floating on slopes
-  const shrubY = Math.max(h0 - 0.09, minH * 0.45 + h0 * 0.55) - 0.05;
+  if (h0 - minH > 0.65) return; // skip sheer cliff drops where half the shrub would hang in mid-air
+  const shrubY = minH - 0.08;
   b.shrub.push({
     x: px, y: shrubY, z: pz,
     rotY: propRand() * Math.PI * 2,
@@ -1873,18 +1399,18 @@ export const addShrub = (b, px, pz, sc) => {
 export const addGroundedGrass = (b, gx, gz, sc) => {
   if (isInsideLake(gx, gz) || isInsideSwamp(gx, gz) || isNearWarungArea(gx, gz) || isNearExploreZone(gx, gz)) return;
   const near = queryNearestRoad(gx, gz);
-  if (!near.frame || near.dist < near.frame.halfW + 0.95 || isInTunnelClearance(near)) return;
+  if (!near.frame || near.dist < near.frame.halfW + 1.55 || isInTunnelClearance(near)) return;
   if (near.frame.isBridge && near.dist < 14) return;
-  const hC = computeWorldTerrainHeight(gx, gz);
-  const h1 = computeWorldTerrainHeight(gx + 0.65, gz);
-  const h2 = computeWorldTerrainHeight(gx - 0.65, gz);
-  const h3 = computeWorldTerrainHeight(gx, gz + 0.65);
-  const h4 = computeWorldTerrainHeight(gx, gz - 0.65);
+  const hC = sampleTerrainMeshY(gx, gz);
+  const h1 = sampleTerrainMeshY(gx + 0.65, gz);
+  const h2 = sampleTerrainMeshY(gx - 0.65, gz);
+  const h3 = sampleTerrainMeshY(gx, gz + 0.65);
+  const h4 = sampleTerrainMeshY(gx, gz - 0.65);
   const minH = Math.min(hC, h1, h2, h3, h4);
   const maxH = Math.max(hC, h1, h2, h3, h4);
-  if (maxH - minH > 0.55) return;
+  if (maxH - minH > 0.48) return;
   b.grass.push({
-    x: gx, y: minH - 0.08, z: gz,
+    x: gx, y: minH - 0.06, z: gz,
     rotY: propRand() * Math.PI, sc
   });
 };
@@ -1894,7 +1420,7 @@ export const addRockCluster = (b, px, pz, baseScale, withVegetation = true) => {
   const near = queryNearestRoad(px, pz);
   if (!near.frame || near.dist < near.frame.halfW + baseScale * 0.85 + 1.4 || isInTunnelClearance(near)) return;
   if (near.frame.isBridge && near.dist < 16) return;
-  const mainH = computeWorldTerrainHeight(px, pz) - 0.18 * baseScale;
+  const mainH = sampleTerrainMeshY(px, pz) - 0.18 * baseScale;
   const mainList = near.dist < 20 ? b.rockShadow : b.rockBg;
   mainList.push({
     x: px, y: mainH, z: pz,
@@ -1918,7 +1444,7 @@ export const addRockCluster = (b, px, pz, baseScale, withVegetation = true) => {
     if (sNear.dist < 6.0 || isInsideLake(sx, sz)) continue;
     const subSc = baseScale * (0.35 + propRand() * 0.45);
     mainList.push({
-      x: sx, y: computeWorldTerrainHeight(sx, sz) - 0.15 * subSc, z: sz,
+      x: sx, y: sampleTerrainMeshY(sx, sz) - 0.15 * subSc, z: sz,
       rotX: (propRand() - 0.5) * 0.45,
       rotY: propRand() * Math.PI * 2,
       rotZ: (propRand() - 0.5) * 0.45,
@@ -2039,20 +1565,19 @@ for (let i = 0; i < ROAD_SAMPLES; i += 5) {
         if (cCol <= 2) addSolidObstacle(rxPos, rzPos, Math.max(sx, sz) * 0.72);
       }
     }
-    // Grounded grass strictly along the flat curb seam of the cliff wall & outer road shoulder
+    // Grounded grass strictly along the flat curb seam outside the road shoulder (never spilling onto asphalt!)
     for (let cg = 0; cg < 3; cg++) {
-      const curbDist = f.halfW + 0.12 + propRand() * 0.36;
+      const curbDist = f.halfW + 0.72 + propRand() * 0.45;
       const gx = f.x - f.rx * curbDist + f.tx * (propRand() - 0.5) * 4;
       const gz = f.z - f.rz * curbDist + f.tz * (propRand() - 0.5) * 4;
       b.grass.push({ x: gx, y: f.y - 0.16, z: gz, rotY: propRand() * Math.PI, sc: 0.85 + propRand() * 0.55 });
     }
-    if (f.cliffBlend > 0.35 && propRand() < 0.65) {
-      const lCol = propRand() < 0.55 ? 1 : 2;
-      const sPt = evalCliffSurface(f, lCol);
-      b.shrub.push({ x: sPt.x - f.rx * 0.25, y: sPt.y - 0.35, z: sPt.z - f.rz * 0.25, rotY: propRand() * Math.PI * 2, sx: 0.8, sy: 0.8, sz: 0.8, tint: 0.72 + propRand() * 0.25 });
+    if (f.cliffBlend > 0.35 && propRand() < 0.55) {
+      const sPt = evalCliffSurface(f, 1);
+      b.shrub.push({ x: sPt.x - f.rx * 0.35, y: sPt.y - 0.52, z: sPt.z - f.rz * 0.35, rotY: propRand() * Math.PI * 2, sx: 0.8, sy: 0.8, sz: 0.8, tint: 0.72 + propRand() * 0.25 });
     }
-    // Outer shoulder grass strictly on the flat edge (never hanging out over the ravine!)
-    const oDist = f.halfW + 0.08 + propRand() * 0.25;
+    // Outer shoulder grass strictly outside the asphalt edge
+    const oDist = f.halfW + 0.65 + propRand() * 0.35;
     b.grass.push({ x: f.x + f.rx * oDist, y: f.y - 0.16, z: f.z + f.rz * oDist, rotY: propRand() * Math.PI, sc: 0.75 + propRand() * 0.4 });
     // Ridge trees on upper cliff & deep ravine forest (no pines outside Hutan Pinus!)
     for (let d = 0; d < 3; d++) {
@@ -2116,7 +1641,7 @@ export const isOuterBuiltCorridor = (nearF) => {
 // Scatter lush roadside woodland, rocks, shrubs & grass along all center & outer highways
 for (let i = 0; i < allBranchFrames.length; i += 5) {
   const f = allBranchFrames[i];
-  if (f.branchId === 4 && f.u >= 0.35 && f.u <= 0.55) continue; // Keep tunnel clear
+  if (f.branchId === 4 && f.u >= 0.342 && f.u <= 0.558) continue; // Keep tunnel portals & mountain cliff clear
   if (isOuterBuiltCorridor(f)) continue; // Leave built town, industrial, market & cemetery corridors open for buildings!
   const b = sectorBuckets[NUM_SECTORS + f.bSec];
   const isPineZone = f.zone === 4;
@@ -2210,6 +1735,8 @@ for (let s = 0; s < TOTAL_SECTORS; s++) {
   expandList(b.pineShadow); expandList(b.pineBg);
   expandList(b.birchShadow); expandList(b.birchBg);
   expandList(b.umbrellaShadow); expandList(b.umbrellaBg);
+  expandList(b.cypressShadow); expandList(b.cypressBg);
+  expandList(b.gnarledShadow); expandList(b.gnarledBg);
   expandList(b.shrub); expandList(b.rockShadow); expandList(b.rockBg);
   expandList(b.grass); expandList(b.fence); expandList(b.rail);
   if (!Number.isFinite(minX)) {
@@ -2224,27 +1751,59 @@ for (let s = 0; s < TOTAL_SECTORS; s++) {
   sectorProcTreeGroups.push(procTreeGrp);
   sectorProcBgGroups.push(procBgGrp);
 
-  spawnInstanced(procTreeGrp, forkedTrunkGeo, oakBarkMat, b.oakShadow, true);
-  spawnInstanced(procTreeGrp, broadleafCrownGeo, treeCrownLeafMat, b.oakShadow, false, (c, it) => c.setRGB(0.84 * it.tint, 0.98 * it.tint, 0.70 * it.tint));
-  spawnInstanced(procBgGrp, forkedTrunkGeo, oakBarkMat, b.oakBg, false);
-  spawnInstanced(procBgGrp, broadleafCrownGeo, treeCrownLeafMat, b.oakBg, false, (c, it) => c.setRGB(0.84 * it.tint, 0.98 * it.tint, 0.70 * it.tint));
+  const treePool = ensureRealisticTreePool(THREE, RT.isMobileDevice);
+  const castTrunk = !RT.isMobileDevice;
+  spawnTreeFieldChunked(THREE, procTreeGrp, b.oakShadow, { variant: 'oak', chunkSize: 48, baseLeafTint: [0.54, 0.58, 0.48], castTrunkShadow: castTrunk });
+  spawnTreeFieldChunked(THREE, procBgGrp, b.oakBg, { variant: 'oak', chunkSize: 48, baseLeafTint: [0.54, 0.58, 0.48], castTrunkShadow: false });
 
-  spawnInstanced(procTreeGrp, pineTrunkGeo, pineBarkMat, b.pineShadow, true);
-  spawnInstanced(procTreeGrp, pineCrownGeo, pineCrownLeafMat, b.pineShadow, false, (c, it) => c.setRGB(0.74 * it.tint, 0.92 * it.tint, 0.68 * it.tint));
-  spawnInstanced(procBgGrp, pineTrunkGeo, pineBarkMat, b.pineBg, false);
-  spawnInstanced(procBgGrp, pineCrownGeo, pineCrownLeafMat, b.pineBg, false, (c, it) => c.setRGB(0.74 * it.tint, 0.92 * it.tint, 0.68 * it.tint));
+  spawnTreeFieldChunked(THREE, procTreeGrp, b.pineShadow, { variant: 'pine', chunkSize: 48, baseLeafTint: [0.49, 0.55, 0.48], castTrunkShadow: castTrunk });
+  spawnTreeFieldChunked(THREE, procBgGrp, b.pineBg, { variant: 'pine', chunkSize: 48, baseLeafTint: [0.49, 0.55, 0.48], castTrunkShadow: false });
 
-  spawnInstanced(procTreeGrp, birchTrunkGeo, birchBarkMat, b.birchShadow, true);
-  spawnInstanced(procTreeGrp, birchCrownGeo, treeCrownLeafMat, b.birchShadow, false, (c, it) => c.setRGB(0.95 * it.tint, 1.06 * it.tint, 0.66 * it.tint));
-  spawnInstanced(procBgGrp, birchTrunkGeo, birchBarkMat, b.birchBg, false);
-  spawnInstanced(procBgGrp, birchCrownGeo, treeCrownLeafMat, b.birchBg, false, (c, it) => c.setRGB(0.95 * it.tint, 1.06 * it.tint, 0.66 * it.tint));
+  spawnTreeFieldChunked(THREE, procTreeGrp, b.birchShadow, { variant: 'birch', chunkSize: 48, baseLeafTint: [0.57, 0.60, 0.49], castTrunkShadow: castTrunk });
+  spawnTreeFieldChunked(THREE, procBgGrp, b.birchBg, { variant: 'birch', chunkSize: 48, baseLeafTint: [0.57, 0.60, 0.49], castTrunkShadow: false });
 
-  spawnInstanced(procTreeGrp, umbrellaTrunkGeo, oakBarkMat, b.umbrellaShadow, true);
-  spawnInstanced(procTreeGrp, umbrellaCrownGeo, treeCrownLeafMat, b.umbrellaShadow, false, (c, it) => c.setRGB(0.78 * it.tint, 0.95 * it.tint, 0.66 * it.tint));
-  spawnInstanced(procBgGrp, umbrellaTrunkGeo, oakBarkMat, b.umbrellaBg, false);
-  spawnInstanced(procBgGrp, umbrellaCrownGeo, treeCrownLeafMat, b.umbrellaBg, false, (c, it) => c.setRGB(0.78 * it.tint, 0.95 * it.tint, 0.66 * it.tint));
+  spawnTreeFieldChunked(THREE, procTreeGrp, b.umbrellaShadow, { variant: 'umbrella', chunkSize: 48, baseLeafTint: [0.52, 0.56, 0.47], castTrunkShadow: castTrunk });
+  spawnTreeFieldChunked(THREE, procBgGrp, b.umbrellaBg, { variant: 'umbrella', chunkSize: 48, baseLeafTint: [0.52, 0.56, 0.47], castTrunkShadow: false });
 
-  spawnInstanced(procTreeGrp, shrubGeo, treeCrownLeafMat, b.shrub, false, (c, it) => c.setRGB(0.76 * it.tint, 0.94 * it.tint, 0.64 * it.tint));
+  spawnTreeFieldChunked(THREE, procTreeGrp, b.cypressShadow, { variant: 'cypress', chunkSize: 48, baseLeafTint: [0.47, 0.53, 0.46], castTrunkShadow: castTrunk });
+  spawnTreeFieldChunked(THREE, procBgGrp, b.cypressBg, { variant: 'cypress', chunkSize: 48, baseLeafTint: [0.47, 0.53, 0.46], castTrunkShadow: false });
+
+  spawnTreeFieldChunked(THREE, procTreeGrp, b.gnarledShadow, { variant: 'gnarled', chunkSize: 48, baseLeafTint: [0.50, 0.54, 0.45], castTrunkShadow: castTrunk });
+  spawnTreeFieldChunked(THREE, procBgGrp, b.gnarledBg, { variant: 'gnarled', chunkSize: 48, baseLeafTint: [0.50, 0.54, 0.45], castTrunkShadow: false });
+
+  const bushPool = ensureRealisticBushPool(THREE, RT.isMobileDevice);
+  spawnInstanced(procTreeGrp, shrubGeo, bushPool.bushLeafMat, b.shrub, false, (c, it) => c.setRGB(0.52 * it.tint, 0.55 * it.tint, 0.46 * it.tint));
+  spawnInstanced(procTreeGrp, bushPool.shrubStemGeo, bushPool.bushStemMat, b.shrub, false, (c, it) => c.setRGB(0.64 * it.tint, 0.62 * it.tint, 0.56 * it.tint));
+  if (b.shrub.length > 0) {
+    const csShrub = new THREE.InstancedMesh(getSharedContactShadowGeo(), getSharedContactShadowMat(), b.shrub.length);
+    const csDummy = new THREE.Object3D();
+    const csUp = new THREE.Vector3(0, 1, 0);
+    const csNorm = new THREE.Vector3();
+    let csCount = 0;
+    for (let i = 0; i < b.shrub.length; i++) {
+      const it = b.shrub[i];
+      const surfY = sampleVisualTerrainSurfaceY(it.x, it.z);
+      if (surfY - it.y > 0.28) continue; // skip steep cliff-face shrubs
+      const hL = sampleVisualTerrainSurfaceY(it.x - 0.45, it.z);
+      const hR = sampleVisualTerrainSurfaceY(it.x + 0.45, it.z);
+      const hD = sampleVisualTerrainSurfaceY(it.x, it.z - 0.45);
+      const hU = sampleVisualTerrainSurfaceY(it.x, it.z + 0.45);
+      csNorm.set(hL - hR, 0.9, hD - hU).normalize();
+      csDummy.position.set(it.x, surfY + 0.025, it.z);
+      csDummy.quaternion.setFromUnitVectors(csUp, csNorm);
+      const w = Math.max(it.sx || it.sc || 1, it.sz || it.sc || 1) * 1.95;
+      csDummy.scale.set(w, 1, w);
+      csDummy.updateMatrix();
+      csShrub.setMatrixAt(csCount++, csDummy.matrix);
+    }
+    csShrub.count = csCount;
+    if (csCount > 0) {
+      csShrub.instanceMatrix.needsUpdate = true;
+      csShrub.frustumCulled = false;
+      csShrub.userData.noCastShadow = true;
+      procTreeGrp.add(csShrub);
+    }
+  }
 
   const rockShadowA = b.rockShadow.filter((r) => r.variant === 0);
   const rockShadowB = b.rockShadow.filter((r) => r.variant === 1);
@@ -3387,72 +2946,58 @@ CHECKPOINTS.forEach((cp, cpIdx) => {
 // 5B. WARUNG TENGAH HUTAN (MBAH SARI), PETUNJUK MISTERI & SOSOK HOROR
 // =========================================================================
 export let mbahChestMesh: THREE.Group | null = null, mbahHeadGroup: THREE.Group | null = null, mbahBodyGroup: THREE.Group | null = null;
+export let warungInstance: WarungMbahSariResult | null = null;
 export const warungGroup = new THREE.Group();
 warungGroup.position.set(WARUNG_POS.x, WARUNG_POS.y - 0.16, WARUNG_POS.z);
 warungGroup.rotation.y = WARUNG_POS.heading;
 {
-  const gravelMat = new THREE.MeshStandardMaterial({ color: 0x25221e, roughness: 0.98 });
-  const timberMat = new THREE.MeshStandardMaterial({
-    map: oakBarkTex.map,
-    normalMap: oakBarkTex.normalMap,
-    normalScale: new THREE.Vector2(0.8, 0.8),
-    color: 0x4a3322,
-    roughness: 0.95
+  const warung = buildWarungMbahSari(THREE, {
+    includeBanyanTree: true,
+    includeParkingPad: true,
+    includePointLights: false, // Keep constant pooled WebGL lights for high FPS
+    signTitle: 'WARUNG MBAH SARI',
+    signSubtitle: 'KOPI & BENSIN ECERAN',
+    foundationSkirtDepth: 1.0
   });
-  const counterMat = new THREE.MeshStandardMaterial({
-    map: oakBarkTex.map,
-    color: 0x5c3e28,
-    roughness: 0.90
-  });
-  const zincMat = new THREE.MeshStandardMaterial({ color: 0x2d343a, roughness: 0.72, metalness: 0.35 });
-  const bulbMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+  warungInstance = warung;
+  // Rotate blueprint local (+Z front) by -PI/2 so front faces warungGroup's -X (toward road)
+  warung.group.rotation.y = -Math.PI / 2;
+  warungGroup.add(warung.group);
+  warungGroup.updateMatrixWorld(true);
+  warung.group.updateMatrixWorld(true);
 
-  // Roadside pull-off bay & stall floor
-  const pad = new THREE.Mesh(new THREE.BoxGeometry(8.6, 0.14, 9.5), gravelMat);
-  pad.position.set(-1.5, 0.04, 0); pad.receiveShadow = true; warungGroup.add(pad);
-
-  // 4 support posts
-  [[-0.2, -2.5], [2.4, -2.5], [-0.2, 2.5], [2.4, 2.5]].forEach(([px, pz]) => {
-    const post = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.75, 0.16), timberMat);
-    post.position.set(px, 1.38, pz); post.castShadow = true; warungGroup.add(post);
-  });
-  // Back & side wooden walls
-  const backWall = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.5, 5.1), timberMat);
-  backWall.position.set(2.45, 1.3, 0); warungGroup.add(backWall);
-  const sideWall = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.2, 0.14), timberMat);
-  sideWall.position.set(1.15, 0.65, -2.5); warungGroup.add(sideWall);
-
-  // Slanted corrugated roof overhanging road edge
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.12, 6.2), zincMat);
-  roof.position.set(0.95, 2.75, 0); roof.rotation.z = -0.18; roof.castShadow = true; warungGroup.add(roof);
-
-  // Counter, wooden bench, kettle & snack jars
-  const counter = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.95, 4.4), counterMat);
-  counter.position.set(0.25, 0.52, 0); warungGroup.add(counter);
-  const bench = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.44, 3.6), counterMat);
-  bench.position.set(-1.15, 0.25, 0); warungGroup.add(bench);
-
-  const kettle = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.17, 0.34, 12), new THREE.MeshStandardMaterial({ color: 0xb8c0c7, metalness: 0.8, roughness: 0.28 }));
-  kettle.position.set(0.25, 1.15, -0.7); warungGroup.add(kettle);
-  for (let j = 0; j < 3; j++) {
-    const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.26, 10), new THREE.MeshStandardMaterial({ color: [0x22c55e, 0xf59e0b, 0xef4444][j], roughness: 0.3, transparent: true, opacity: 0.85 }));
-    jar.position.set(0.22, 1.12, 0.5 + j * 0.38); warungGroup.add(jar);
+  // Defer AABB collider registration until walkBoxes is initialized (reusing pendingBridgeColliders queue)
+  const warungTotalRot = WARUNG_POS.heading - Math.PI / 2;
+  for (const c of warung.colliders) {
+    const wp = new THREE.Vector3(c.cx, 0, c.cz).applyMatrix4(warung.group.matrixWorld);
+    pendingBridgeColliders.push({
+      cx: wp.x,
+      cz: wp.z,
+      rotY: warungTotalRot,
+      hx: c.hx,
+      hz: c.hz,
+      minY: WARUNG_POS.y + c.minY - 0.4,
+      maxY: WARUNG_POS.y + c.maxY,
+      tag: c.tag,
+      carSolid: c.carSolid
+    });
   }
 
-  // Realistic sculpted 3D Mbah Sari behind counter (facing road / -X)
+  // Realistic sculpted 3D Mbah Sari behind the new 0.60m x 4.00m counter (y = plinth 0.30m)
+  const mbahSpot = warung.spots.mbahSari;
   const mbahGroup = new THREE.Group();
   mbahBodyGroup = mbahGroup;
-  mbahGroup.position.set(1.18, 0.08, 0.12);
-  mbahGroup.rotation.y = -Math.PI / 2; // Local +Z faces counter & oncoming customer
+  mbahGroup.position.set(mbahSpot.x, mbahSpot.y, mbahSpot.z);
+  mbahGroup.rotation.y = mbahSpot.rotY; // Local +Z faces counter & customer on road
 
   const lurikTex = createLurikClothTexture();
   const faceTex = createMbahFaceTexture();
-  const skinMat = new THREE.MeshStandardMaterial({ color: 0x8d6245, roughness: 0.82 });
-  const faceMat = new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.78 });
-  const kebayaMat = new THREE.MeshStandardMaterial({ map: lurikTex, roughness: 0.90 });
-  const jarikMat = new THREE.MeshStandardMaterial({ color: 0x261d17, map: lurikTex, roughness: 0.92 });
-  const shawlMat = new THREE.MeshStandardMaterial({ color: 0x5f2321, roughness: 0.88 });
-  const hairMat = new THREE.MeshStandardMaterial({ color: 0x2c2725, roughness: 0.94 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0x61422e, roughness: 0.88, envMapIntensity: 0.02 });
+  const faceMat = new THREE.MeshStandardMaterial({ map: faceTex, color: 0x9c8b7a, roughness: 0.86, envMapIntensity: 0.02 });
+  const kebayaMat = new THREE.MeshStandardMaterial({ map: lurikTex, color: 0x827466, roughness: 0.94, envMapIntensity: 0.02 });
+  const jarikMat = new THREE.MeshStandardMaterial({ color: 0x1e1612, map: lurikTex, roughness: 0.95, envMapIntensity: 0.02 });
+  const shawlMat = new THREE.MeshStandardMaterial({ color: 0x421817, roughness: 0.93, envMapIntensity: 0.02 });
+  const hairMat = new THREE.MeshStandardMaterial({ color: 0x1e1917, roughness: 0.96, envMapIntensity: 0.01 });
 
   const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.26, 0.78, 12), jarikMat);
   skirt.position.y = 0.39; mbahGroup.add(skirt);
@@ -3521,27 +3066,13 @@ warungGroup.rotation.y = WARUNG_POS.heading;
   mbahHeadGroup.add(kerudung);
   mbahGroup.add(mbahHeadGroup);
 
-  warungGroup.add(mbahGroup);
+  warung.group.add(mbahGroup);
 
-  // Signboard
-  const signCanvas = document.createElement('canvas');
-  signCanvas.width = 512; signCanvas.height = 128;
-  const sCtx = signCanvas.getContext('2d');
-  sCtx.fillStyle = '#1f1610'; sCtx.fillRect(0, 0, 512, 128);
-  sCtx.strokeStyle = '#f59e0b'; sCtx.lineWidth = 6; sCtx.strokeRect(6, 6, 500, 116);
-  sCtx.fillStyle = '#fef3c7'; sCtx.font = 'bold 34px sans-serif'; sCtx.textAlign = 'center';
-  sCtx.fillText('WARUNG MBAH SARI', 256, 56);
-  sCtx.fillStyle = '#4ade80'; sCtx.font = 'bold 22px sans-serif';
-  sCtx.fillText('KOPI PANAS • BENSIN • REST AREA', 256, 96);
-  const signTex = new THREE.CanvasTexture(signCanvas);
-  signTex.encoding = THREE.sRGBEncoding;
-  const signMesh = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.8), new THREE.MeshBasicMaterial({ map: signTex, side: THREE.DoubleSide }));
-  signMesh.position.set(-0.65, 2.38, 0); signMesh.rotation.y = -Math.PI / 2; warungGroup.add(signMesh);
-
-  // Standing vertical roadside banner right beside Warung Mbah Sari (replacing highway road signs)
+  // Standing vertical roadside banner right beside Warung Mbah Sari fuel rack
   const banGroup = new THREE.Group();
-  banGroup.position.set(-1.65, 0, -3.6);
-  banGroup.rotation.y = -Math.PI * 0.28;
+  const banSpot = warung.spots.banner;
+  banGroup.position.set(banSpot.x, banSpot.y, banSpot.z);
+  banGroup.rotation.y = banSpot.rotY;
   for (const bx of [-0.72, 0.72]) {
     const bp = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 2.45, 7), woodFenceMat);
     bp.position.set(bx, 1.22, 0); banGroup.add(bp);
@@ -3551,31 +3082,30 @@ warungGroup.rotation.y = WARUNG_POS.heading;
   const banCan = document.createElement('canvas'); banCan.width = 256; banCan.height = 384;
   const bCtx = banCan.getContext('2d');
   bCtx.fillStyle = '#14261c'; bCtx.fillRect(0, 0, 256, 384);
-  bCtx.strokeStyle = '#f59e0b'; bCtx.lineWidth = 8; bCtx.strokeRect(8, 8, 240, 368);
-  bCtx.fillStyle = '#fde68a'; bCtx.font = 'bold 28px sans-serif'; bCtx.textAlign = 'center';
+  bCtx.strokeStyle = '#78613d'; bCtx.lineWidth = 8; bCtx.strokeRect(8, 8, 240, 368);
+  bCtx.fillStyle = '#d4c9b2'; bCtx.font = 'bold 28px sans-serif'; bCtx.textAlign = 'center';
   bCtx.fillText('WARUNG', 128, 66);
-  bCtx.fillStyle = '#ffffff'; bCtx.font = 'bold 31px sans-serif';
+  bCtx.fillStyle = '#e8dec8'; bCtx.font = 'bold 31px sans-serif';
   bCtx.fillText('MBAH SARI', 128, 108);
-  bCtx.fillStyle = '#4ade80'; bCtx.font = 'bold 20px sans-serif';
+  bCtx.fillStyle = '#8aa882'; bCtx.font = 'bold 20px sans-serif';
   bCtx.fillText('☕ KOPI & TEH', 128, 180);
   bCtx.fillText('⛽ BENSIN ECERAN', 128, 222);
   bCtx.fillText('🪵 ZONA AMAN', 128, 264);
-  bCtx.fillStyle = '#fbbf24'; bCtx.font = 'bold 17px sans-serif';
+  bCtx.fillStyle = '#c4a464'; bCtx.font = 'bold 17px sans-serif';
   bCtx.fillText('MAMPIR [E]', 128, 336);
   const banTex = new THREE.CanvasTexture(banCan); banTex.encoding = THREE.sRGBEncoding;
-  const banCloth = new THREE.Mesh(new THREE.PlaneGeometry(1.32, 1.98), new THREE.MeshBasicMaterial({ map: banTex, side: THREE.DoubleSide }));
+  const banCloth = new THREE.Mesh(new THREE.PlaneGeometry(1.32, 1.98), new THREE.MeshStandardMaterial({ map: banTex, roughness: 0.90, side: THREE.DoubleSide }));
   banCloth.position.set(0, 1.32, 0.02); banGroup.add(banCloth);
-  warungGroup.add(banGroup);
+  warung.group.add(banGroup);
 
-  // Warm lantern bulb & pooled PointLight (constant WebGL light count)
-  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 10), bulbMat);
-  bulb.position.set(-0.55, 2.02, 0); warungGroup.add(bulb);
+  // Pooled warm lights aligned to hanging teplok lanterns (short range 10m, zero extra WebGL light overhead!)
   warungGroup.updateMatrixWorld(true);
-  const wlPos = new THREE.Vector3(-0.85, 2.15, 0).applyMatrix4(warungGroup.matrixWorld);
-  registerWarmLight(wlPos.x, wlPos.y, wlPos.z, 0xff8c2a, 1.45, 30);
+  for (const lc of warung.spots.lanterns) {
+    const wlPos = new THREE.Vector3(lc.x, lc.y - 0.04, lc.z).applyMatrix4(warung.group.matrixWorld);
+    registerWarmLight(wlPos.x, wlPos.y, wlPos.z, 0xd98a38, 0.92, 11);
+  }
 }
 worldGroup.add(warungGroup);
-addSolidObstacle(WARUNG_POS.x + WARUNG_FRAME.rx * 0.9, WARUNG_POS.z + WARUNG_FRAME.rz * 0.9, 2.0);
 
 // =========================================================================
 // 5C. EXPLORATION ZONES: PONDOK HUTAN, PERKAMPUNGAN TUA, DERMAGA, MOBIL RAKA
@@ -3682,6 +3212,10 @@ export function registerWalkBox(worldX, worldZ, rotY, halfX, halfZ, keyTag = nul
   };
   walkBoxes.push(box);
   return box;
+}
+for (let i = 0; i < pendingBridgeColliders.length; i++) {
+  const c = pendingBridgeColliders[i];
+  registerWalkBox(c.cx, c.cz, c.rotY, c.hx, c.hz, c.tag, c.carSolid, false, c.minY, c.maxY);
 }
 
 export function resolveWalkBoxes(nx, nz, rad = 0.40, carOnly = false, curY: number | null = null) {
@@ -3991,10 +3525,12 @@ export function addHidingBush(parentGroup, lx, lz, label = 'Semak Lebat') {
     return;
   }
 
-  const bush = new THREE.Mesh(shrubGeo, treeCrownLeafMat);
-  bush.scale.set(1.25, 1.12, 1.25);
+  const bush = createReusableHidingBush(THREE, {
+    compact: false,
+    scale: [1.25, 1.12, 1.25],
+    rotY: rot
+  });
   bush.position.set(lx, -0.1, lz);
-  bush.rotation.y = rot;
   parentGroup.add(bush);
   registerGlbStaticFoliage(bush, wp.x, wp.y - 0.12, wp.z, rot, 2.35, 2.15, 2.35, 'bush', 0.94);
 }
@@ -4678,12 +4214,40 @@ export let rakaEndNpc = null;
   rHair.position.set(0, 0.02, -0.02); rHair.rotation.x = -0.18; rHead.add(rHair);
   rg.add(rHead);
   rg.visible = false;
-  warungGroup.add(rg);
+  if (warungInstance) {
+    const rs = warungInstance.spots.rakaEnd;
+    rg.position.set(rs.x, rs.y, rs.z);
+    rg.rotation.y = rs.rotY;
+    warungInstance.group.add(rg);
+  } else {
+    warungGroup.add(rg);
+  }
   rakaEndNpc = { group: rg, head: rHead, chest: rChest };
 }
 
 export const colonialHouses = [];
 export const colonialDoors = [];
+if (warungInstance && warungInstance.door) {
+  const wd = warungInstance.door;
+  warungGroup.updateMatrixWorld(true);
+  warungInstance.group.updateMatrixWorld(true);
+  const wPos = new THREE.Vector3(wd.localPos.x, wd.localPos.y, wd.localPos.z).applyMatrix4(warungInstance.group.matrixWorld);
+  const wRot = WARUNG_POS.heading - Math.PI / 2;
+  const wb = registerWalkBox(wPos.x, wPos.z, wRot, wd.halfW, 0.22, 'warung-service-door-wb', true, false, WARUNG_POS.y - 0.5, WARUNG_POS.y + 2.5);
+  colonialDoors.push({
+    wx: wPos.x,
+    wz: wPos.z,
+    pivot: wd.pivot,
+    pivot2: null,
+    walkBox: wb,
+    isOpen: false,
+    angle: 0,
+    targetAngle: 0,
+    openAngle: wd.openAngle,
+    label: wd.label,
+    sectorTag: null
+  });
+}
 export const colonialProps = [];
 
 export function makeColonialTileTex() {
@@ -6163,7 +5727,6 @@ addLoneForestCamp(LONE_CAMPS[1], -0.65, {
 });
 
 // --- 6 WEATHERED RURAL SPBU (POM BENSIN) WITH ATTENDANTS & SLOPE-PROOF FOUNDATIONS ---
-export const gasStationGroups = [];
 {
   const makeSpbuPbrTex = (mode: 'concrete' | 'stucco' | 'red' | 'yellow' | 'steel') => {
     const sz = 256, c = document.createElement('canvas'), b = document.createElement('canvas');
@@ -6993,7 +6556,7 @@ export const musholaZones = [];
     const disposedMats = new Set();
     const disposedTexs = new Set();
     const disposeMatAndTex = (m) => {
-      if (!m || sharedSet.has(m) || disposedMats.has(m)) return;
+      if (!m || m.userData?.sharedPool || sharedSet.has(m) || disposedMats.has(m)) return;
       disposedMats.add(m);
       for (const k of ['map', 'normalMap', 'bumpMap', 'roughnessMap', 'emissiveMap', 'alphaMap']) {
         const tex = m[k];
@@ -7005,6 +6568,7 @@ export const musholaZones = [];
       if (typeof m.dispose === 'function') m.dispose();
     };
     obj.traverse((ch) => {
+      if (ch.userData) ch.userData._disposed = true;
       if (ch.geometry && !sharedGeoSet.has(ch.geometry) && typeof ch.geometry.dispose === 'function') ch.geometry.dispose();
       if (ch.material) {
         if (Array.isArray(ch.material)) ch.material.forEach(disposeMatAndTex);
@@ -7246,7 +6810,7 @@ export const musholaZones = [];
       opts: { lowDetail?: boolean; variant?: 'bush' | 'tea'; contactShadow?: boolean; baseTint?: [number, number, number]; fallbackGeo?: any; fallbackMat?: any } = {}
     ) => {
       if (!spots || spots.length === 0) return;
-      const baseTint = opts.baseTint || [0.64, 0.74, 0.52];
+      const baseTint = opts.baseTint || [0.52, 0.56, 0.45];
       const dummy = new THREE.Object3D();
       const col = new THREE.Color();
       const isTea = opts.variant === 'tea';
@@ -7318,25 +6882,16 @@ export const musholaZones = [];
           return;
         }
 
-        // Compact proportional procedural foliage for non-tea bushes in Low/Medium or while GLBs load
+        // Compact proportional procedural foliage via reusable lightweight component in src/assets/environment/realistic-bush-2.ts
         const useCompact = opts.variant !== 'tea' && (!opts.fallbackGeo || opts.fallbackGeo === shrubGeo);
-        const fbGeo = useCompact ? compactBushGeo : opts.fallbackGeo;
-        const fbMat = opts.fallbackMat || treeCrownLeafMat;
-        const im = new THREE.InstancedMesh(fbGeo, fbMat, spots.length);
-        for (let i = 0; i < spots.length; i++) {
-          const sp = spots[i];
-          dummy.position.set(sp.x, sp.y, sp.z);
-          dummy.rotation.set(0, sp.rotY || 0, 0);
-          dummy.scale.set(sp.sx ?? 1, sp.sy ?? 1, sp.sz ?? 1);
-          dummy.updateMatrix();
-          im.setMatrixAt(i, dummy.matrix);
-          const t = sp.tint ?? 1;
-          col.setRGB(baseTint[0] * t, baseTint[1] * t, baseTint[2] * t);
-          im.setColorAt(i, col);
-        }
-        im.instanceMatrix.needsUpdate = true;
-        if (im.instanceColor) im.instanceColor.needsUpdate = true;
-        bushGroup.add(im);
+        spawnRealisticBushField(THREE, bushGroup, spots, {
+          compact: useCompact,
+          withStems: useCompact,
+          contactShadow: useCompact && opts.contactShadow !== false,
+          baseTint,
+          geoOverride: useCompact ? compactBushGeo : opts.fallbackGeo,
+          matOverride: useCompact ? undefined : (opts.fallbackMat || treeCrownLeafMat)
+        });
       };
 
       const initGlb = !!(RT.useGlbTrees && glbTreeReady);
@@ -7344,12 +6899,12 @@ export const musholaZones = [];
       activeFoliageSwappers.push({ group: bushGroup, lastGlb: initGlb, apply: renderBushes });
     },
     spawnGlbTree: (parent: any, x: number, y: number, z: number, sc: number, rotY: number, opts: { barkHex?: number; leafHex?: number } = {}) => {
-      const grp = new THREE.Group();
-      grp.position.set(x, y, z);
-      grp.rotation.y = rotY;
-      grp.scale.setScalar(sc);
       const useGlb = !!(RT.useGlbTrees && glbTreeReady && glbSharedAssets.treeTrunkNear.length > 0 && glbSharedAssets.oakBarkMat && glbSharedAssets.oakLeafMat);
       if (useGlb) {
+        const grp = new THREE.Group();
+        grp.position.set(x, y, z);
+        grp.rotation.y = rotY;
+        grp.scale.setScalar(sc);
         const h = Math.abs(Math.imul(Math.floor(x * 47) ^ Math.floor(z * 113), 2654435761)) >>> 0;
         const idx = h % glbSharedAssets.treeTrunkNear.length;
         const bMat = glbSharedAssets.oakBarkMat.clone();
@@ -7358,16 +6913,14 @@ export const musholaZones = [];
         lMat.color.setHex(opts.leafHex ?? 0xffffff);
         grp.add(new THREE.Mesh(glbSharedAssets.treeTrunkNear[idx], bMat));
         if (glbSharedAssets.treeLeafNear[idx]) grp.add(new THREE.Mesh(glbSharedAssets.treeLeafNear[idx], lMat));
-      } else {
-        const bMat = oakBarkMat.clone();
-        bMat.color.setHex(opts.barkHex ?? 0x3a2f26);
-        const lMat = (treeCrownLeafMat || pineCrownLeafMat).clone();
-        lMat.color.setHex(opts.leafHex ?? 0x162417);
-        grp.add(new THREE.Mesh(forkedTrunkGeo, bMat));
-        grp.add(new THREE.Mesh(broadleafCrownGeo, lMat));
+        parent.add(grp);
+        return grp;
       }
-      parent.add(grp);
-      return grp;
+      return createReusableTree(THREE, parent, 'oak', {
+        x, y, z, scale: sc, rotY,
+        barkHex: opts.barkHex ?? 0x3a2f26,
+        leafHex: opts.leafHex ?? 0x162417
+      });
     },
     spawnTreeInstances: (
       parent: any,
@@ -7375,7 +6928,7 @@ export const musholaZones = [];
       opts: { baseLeafTint?: [number, number, number] } = {}
     ) => {
       if (!spots || spots.length === 0) return;
-      const baseLeafTint = opts.baseLeafTint || [0.84, 0.96, 0.74];
+      const baseLeafTint = opts.baseLeafTint || [0.54, 0.58, 0.48];
       const dummy = new THREE.Object3D();
       const col = new THREE.Color();
       const treeGroup = new THREE.Group();
@@ -7426,26 +6979,26 @@ export const musholaZones = [];
           }
           return;
         }
-        const tIm = new THREE.InstancedMesh(forkedTrunkGeo, oakBarkMat, spots.length);
-        const lIm = new THREE.InstancedMesh(broadleafCrownGeo, treeCrownLeafMat, spots.length);
-        for (let i = 0; i < spots.length; i++) {
-          const sp = spots[i];
-          const sc = sp.sc ?? 1;
-          dummy.position.set(sp.x, sp.y, sp.z);
-          dummy.rotation.set(0, sp.rotY || 0, 0);
-          dummy.scale.setScalar(sc);
-          dummy.updateMatrix();
-          tIm.setMatrixAt(i, dummy.matrix);
-          lIm.setMatrixAt(i, dummy.matrix);
-          const t = sp.tint ?? 1;
-          col.setRGB(baseLeafTint[0] * t, baseLeafTint[1] * t, baseLeafTint[2] * t);
-          lIm.setColorAt(i, col);
+        const secMix: Array<{ variant: 'oak' | 'umbrella' | 'birch' | 'gnarled' | 'cypress'; tint: [number, number, number]; list: typeof spots }> = [
+          { variant: 'oak', tint: baseLeafTint, list: [] },
+          { variant: 'umbrella', tint: [baseLeafTint[0] * 0.94, baseLeafTint[1] * 0.95, baseLeafTint[2] * 0.92], list: [] },
+          { variant: 'birch', tint: [baseLeafTint[0] * 1.05, baseLeafTint[1] * 1.03, baseLeafTint[2] * 0.96], list: [] },
+          { variant: 'gnarled', tint: [baseLeafTint[0] * 0.90, baseLeafTint[1] * 0.92, baseLeafTint[2] * 0.88], list: [] },
+          { variant: 'cypress', tint: [baseLeafTint[0] * 0.84, baseLeafTint[1] * 0.92, baseLeafTint[2] * 0.92], list: [] }
+        ];
+        for (let si = 0; si < spots.length; si++) {
+          const sp = spots[si];
+          const pick = Math.abs(Math.round((sp.x * 0.37 + sp.z * 0.71) + si * 3)) % secMix.length;
+          secMix[pick].list.push(sp);
         }
-        tIm.instanceMatrix.needsUpdate = true;
-        lIm.instanceMatrix.needsUpdate = true;
-        if (lIm.instanceColor) lIm.instanceColor.needsUpdate = true;
-        treeGroup.add(tIm);
-        treeGroup.add(lIm);
+        for (const bucket of secMix) {
+          if (bucket.list.length === 0) continue;
+          spawnTreeFieldChunked(THREE, treeGroup, bucket.list, {
+            variant: bucket.variant,
+            chunkSize: 48,
+            baseLeafTint: bucket.tint
+          });
+        }
       };
 
       const initGlb = !!(RT.useGlbTrees && glbTreeReady);
@@ -7465,7 +7018,8 @@ export const musholaZones = [];
     createGlbCrowbar: () => createGlbCrowbarMesh(),
     createGlbBarrel: (kind = 'auto', height = 0.92) => createGlbBarrelMesh(kind, height),
     createCardboardBox: (seed = 0) => createCardboardBoxMesh(seed),
-    createItemAura: (opts) => createItemYellowAura(opts)
+    createItemAura: (opts) => createItemYellowAura(opts),
+    getTunnelSystem: () => tunnelSys
   };
 
   export function prefetchOuterSector(sectorKey) {

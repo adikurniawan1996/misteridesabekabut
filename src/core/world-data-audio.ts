@@ -423,13 +423,15 @@ export function queryNearestRoad(wx, wz) {
 }
 
 export const WARUNG_FRAME = roadFrames[Math.floor(0.145 * ROAD_SAMPLES)];
+// Shift Warung Mbah Sari ~13m back along -tangent (away from both Checkpoint 1 Gapura at 0.145 and Pasar Malam turnoff at 0.148)
+// and push further off the asphalt edge (+7.2m) so roof eaves & banyan never clip the road or gapura!
 export const WARUNG_POS = {
-  x: WARUNG_FRAME.x + WARUNG_FRAME.rx * (WARUNG_FRAME.halfW + 4.4),
+  x: WARUNG_FRAME.x - WARUNG_FRAME.tx * 13.0 + WARUNG_FRAME.rx * (WARUNG_FRAME.halfW + 7.2),
   y: WARUNG_FRAME.y,
-  z: WARUNG_FRAME.z + WARUNG_FRAME.rz * (WARUNG_FRAME.halfW + 4.4),
+  z: WARUNG_FRAME.z - WARUNG_FRAME.tz * 13.0 + WARUNG_FRAME.rz * (WARUNG_FRAME.halfW + 7.2),
   heading: WARUNG_FRAME.heading
 };
-export const isNearWarungArea = (px, pz) => Math.hypot(px - WARUNG_POS.x, pz - WARUNG_POS.z) < 13.5;
+export const isNearWarungArea = (px, pz) => Math.hypot(px - WARUNG_POS.x, pz - WARUNG_POS.z) < 16.0;
 
 // Off-Road Exploration Anchors (4 Horror Mystery Zones + 3 Central Inhabited Villages)
 export function makeExploreAnchor(id, t, latSign, latDist, clearRad, name) {
@@ -492,7 +494,7 @@ export const EXPLORE_ANCHORS = {
   villageNorth: makeBranchAnchor('villageNorth', 2, 0.45, 1, 36.0, 32.0, 'Dusun Simpang Utara'),
   pasarMalam: makeBranchAnchor('pasarMalam', 3, 0.42, 1, 34.0, 50.0, 'Pasar Malam Desa Berkabut'),
   teaEstate: makeBranchAnchor('teaEstate', 9, 0.58, 1, 22.0, 26.0, 'Gudang Pengeringan Kebun Teh'),
-  garduTimur: makeBranchAnchor('garduTimur', 4, 0.72, 1, 14.0, 16.0, 'Gardu Listrik & Bukit Timur'),
+  garduTimur: makeBranchAnchor('garduTimur', 4, 0.72, 1, 14.0, 22.0, 'Gardu Listrik & Bukit Timur'),
   kiosBensinEceran: makeBranchAnchor('kiosBensinEceran', 5, 0.425, 1, 10.5, 13.0, 'Kios Bensin Eceran Pak Mamat'),
   bangunanKosongMakam: makeBranchAnchor('bangunanKosongMakam', 5, 0.485, 1, 24.5, 32.0, 'Dusun Kosong Pra-Makam'),
   kuburanKeramat: makeBranchAnchor('kuburanKeramat', 5, 0.56, 1, 39.0, 48.0, 'Kompleks Kuburan Keramat'),
@@ -1332,7 +1334,7 @@ if (canvas && canvas.addEventListener) {
     RT.needsPausedRender = true;
   }, false);
 }
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.0));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, RT.qualityMode === 'low' ? 0.75 : 1.0));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
